@@ -1,5 +1,6 @@
 {
-	# 工业区可以很大，强制加载范围则按在线团队限额。
+	# 从领地往外送电时，把两端设备、端子和电塔所在区块都认领到同一队。
+	# 只被架空线跨过的区块无需认领。
 	disable_protection: false
 	no_wilderness: false
 	piston_protection: true
@@ -7,9 +8,11 @@
 	pvp_mode: "per_team"
 	long_range_tracker_interval: 40
 	claiming: {
+		# 每人可认领 204800 个区块，组队后按成员额度相加，最多 819200 个。
+		# 认领不自动强制加载。强制加载仍为每人 9 个、每队最多 36 个。
 		party_limit_mode: "sum"
-		max_claimed_chunks: 1024
-		hard_team_claim_limit: 4096
+		max_claimed_chunks: 204800
+		hard_team_claim_limit: 819200
 		max_idle_days_before_unclaim: 0.0d
 	}
 	force_loading: {

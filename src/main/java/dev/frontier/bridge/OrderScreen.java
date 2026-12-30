@@ -1,6 +1,7 @@
 package dev.frontier.bridge;
 
 import dev.frontier.client.FrontierUi;
+import dev.frontier.client.FrontierWidgets;
 import dev.frontier.vault.VaultClient;
 import java.util.List;
 import java.util.Locale;
@@ -57,9 +58,10 @@ public final class OrderScreen extends Screen {
         w = Math.min(width-8,400);
         x = (width-w)/2;
         y = (height-232)/2;
-        addRenderableWidget(Button.builder(text("back"),button -> onClose()).bounds(x,y+208,76,18).build());
-        book = addRenderableWidget(Button.builder(text("book"),button -> locate()).bounds(x+80,y+208,88,18).build());
-        pick = addRenderableWidget(Button.builder(text("pick"),button -> pick()).bounds(x+172,y+208,w-172,18).build());
+        addRenderableWidget(FrontierWidgets.button(x,y+208,76,18,text("back"),button -> onClose()));
+        book = addRenderableWidget(FrontierWidgets.button(x+80,y+208,88,18,text("book"),button -> locate()));
+        pick = addRenderableWidget(FrontierWidgets.button(x+172,y+208,w-172,18,text("pick"),button -> pick())
+                .style(FrontierWidgets.PRIMARY));
         book.active = pick.active = false;
         refresh();
     }

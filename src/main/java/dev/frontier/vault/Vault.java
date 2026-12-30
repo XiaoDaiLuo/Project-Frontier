@@ -3,6 +3,7 @@ package dev.frontier.vault;
 import dev.frontier.core.IndustryLedger;
 import dev.frontier.grid.ClaimAccess;
 import java.util.*;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,19 +13,26 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import static dev.frontier.vault.VaultRules.*;
 
 /** All requests originate from a real player or a previously authorized, bounded device. */
 public final class Vault {
     private Vault(){}
+    private static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(BuiltInRegistries.MENU,"frontier");
+    static final Supplier<MenuType<VaultCraftMenu>> CRAFT=MENUS.register("vault_craft",
+        ()->IMenuTypeExtension.create(VaultCraftMenu::client));
     public static void init(IEventBus bus){
+        MENUS.register(bus);
         VaultSync.init(bus);
         UploadPort.init(bus);
     }

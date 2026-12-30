@@ -1,19 +1,20 @@
 package dev.frontier.vault;
 
 import dev.frontier.client.FrontierUi;
+import dev.frontier.client.FrontierWidgets;
 import dev.frontier.industry.FieldPlan;
-import dev.frontier.industry.GuideSearch;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 import static dev.frontier.vault.VaultRules.*;
 import static dev.frontier.vault.VaultSync.*;
@@ -27,7 +28,9 @@ final class VaultScreen extends Screen {
     private static final String[] SOURCES={"bag","private","team"};
     private final AbstractContainerMenu menu;
     private final List<String> rows=new ArrayList<>();
-    private Map<String,Integer> plan=Map.of();
+    private final Map<String,ItemStack> icons=new HashMap<>();
+    private final Map<String,String> names=new HashMap<>();
+    private Map<String,Integer> plan=Map.of(),mainBag=Map.of(),fullBag=Map.of();
     private CompoundTag data;
     private Stage tier;
     private int x,y,src=1,mode,filter,first,mask;
@@ -41,6 +44,7 @@ final class VaultScreen extends Screen {
     VaultScreen(CompoundTag initial,AbstractContainerMenu menu){
         super(Component.translatable("screen.frontier.vault"));
         this.menu=menu;this.data=initial;this.tier=tier(initial);
+        if(initial.getInt("craftSource")==2&&tier.team().total()>0&&initial.getBoolean("main"))src=2;
         if(initial.contains("port")){
             mode=INTAKE;src=2;filter=4;selected=initial.getCompound("port").getString("item");
         }
@@ -56,11 +60,16 @@ final class VaultScreen extends Screen {
     private static String tr(String key,Object... args){
         return Component.translatable("screen.frontier.vault."+key,args).getString();
     }
-    private void button(String title,int dx,int dy,int width,boolean enabled,Runnable task){
-        var b=Button.builder(text(title),btn->{
+    private FrontierWidgets.Action button(String title,int dx,int dy,int width,boolean enabled,Runnable task){
+        var b=FrontierWidgets.button(x+dx,y+dy,width,17,text(title),btn->{
             if(btn.active&&minecraft.screen==this&&children().contains(btn))task.run();
-        }).bounds(x+dx,y+dy,width,17).build();
-        b.active=enabled;addRenderableWidget(b);
+        });
+        b.active=enabled;return addRenderableWidget(b);
+    }
+    private void section(String label,int dx,int width,int next,int source){
+        boolean current=mode==next&&src==source;
+        button(tr(label),dx,27,width,!current,()->tab(next,source))
+            .style(current?FrontierWidgets.SELECTED:FrontierWidgets.NORMAL);
     }
     // EditBox also calls its responder for cursor movement and changes to a selection.
     private static void onTextEdit(EditBox field,Consumer<String> changed){
@@ -81,7 +90,7 @@ final class VaultScreen extends Screen {
             existing.setPosition(x+dx,y+dy);
             return addRenderableWidget(existing);
         }
-        var field=new EditBox(font,x+dx,y+dy,48,15,text(tr("quantity")));
+        var field=FrontierWidgets.field(font,x+dx,y+dy,48,15,text(tr("quantity")));
         field.setMaxLength(4);field.setFilter(s->s.matches("[0-9]{0,4}"));field.setValue(String.valueOf(n));
         onTextEdit(field,value->forgetConfirmation());
         return addRenderableWidget(field);
@@ -118,23 +127,40 @@ final class VaultScreen extends Screen {
             else if(reply)mask=people.getCompound(member).getInt("rights");
         }
         if(reset||reply||member.isEmpty()&&mode==PEOPLE)rebuildWidgets();
-        else updateList(false);
-    }
-    private int bag(String id){
-        return bag(id,hotbar?0:9);
-    }
-    private int bag(String id,int start){
-        int n=0;
-        for(int i=start;i<36;i++){
-            var s=minecraft.player.getInventory().getItem(i);
-            if(!s.isEmpty()&&s.is(Vault.item(id))&&Vault.accepts(s))n+=s.getCount();
+        else{
+            int count=rows.size();
+            updateList(false);
+            // A teammate can add the first item or remove the selected one with our page open.
+            if(count!=rows.size()||mode!=PEOPLE&&!selected.isEmpty()&&!rows.contains(selected))rebuildWidgets();
         }
-        return n;
     }
-    private boolean present(String id){
-        return plan.containsKey(id)||page().getCompound("stock").contains(id)||page().getCompound("available").contains(id)
-            ||data.getCompound("box").contains(id)||bag(id,0)>0
-            ||src==2&&data.getCompound("s1").getCompound("available").contains(id);
+    private boolean scanBag(){
+        Map<String,Integer> main=new HashMap<>(),all=new HashMap<>();
+        for(int i=0;i<36;i++){
+            var s=minecraft.player.getInventory().getItem(i);
+            if(!Vault.accepts(s))continue;
+            String id=Vault.key(s.getItem());
+            all.merge(id,s.getCount(),Integer::sum);
+            if(i>=9)main.merge(id,s.getCount(),Integer::sum);
+        }
+        if(mainBag.equals(main)&&fullBag.equals(all))return false;
+        mainBag=main;fullBag=all;return true;
+    }
+    private int bag(String id){return (hotbar?fullBag:mainBag).getOrDefault(id,0);}
+    private Set<String> common(){
+        var ids=new HashSet<>(fullBag.keySet());
+        ids.addAll(plan.keySet());
+        ids.addAll(page().getCompound("stock").getAllKeys());
+        ids.addAll(page().getCompound("available").getAllKeys());
+        ids.addAll(data.getCompound("box").getAllKeys());
+        if(src==2)ids.addAll(data.getCompound("s1").getCompound("available").getAllKeys());
+        return ids;
+    }
+    private ItemStack icon(String id){
+        return icons.computeIfAbsent(id,key->{
+            var stack=Vault.item(key).getDefaultInstance();
+            return Vault.accepts(stack)?stack:ItemStack.EMPTY;
+        });
     }
     private void updateList(boolean choose){
         rows.clear();
@@ -145,27 +171,33 @@ final class VaultScreen extends Screen {
                 member=rows.get(0);mask=people.getCompound(member).getInt("rights");
             }
         }else{
+            scanBag();
             plan=FieldPlan.materials();
+            var term=VaultSearch.query(query);
+            var present=filter==0&&term.isEmpty()?common():null;
             for(var row:IDS.entrySet()){
                 String id=row.getKey();
+                if(present!=null&&!present.contains(id))continue;
+                if(filter>0&&filter<4&&row.getValue()!=filter-1)continue;
                 if(src==1&&tier.mine().total()==0&&!page().getCompound("stock").contains(id))continue;
                 if(src==2&&page().getInt("rights")==0)continue;
-                var s=Vault.item(id).getDefaultInstance();
-                if(!Vault.accepts(s)||!GuideSearch.matches(id,s.getHoverName().getString(),query))continue;
-                if(filter==0&&query.isBlank()&&!present(id))continue;
-                if(filter>0&&filter<4&&row.getValue()!=filter-1)continue;
+                if(!term.isEmpty()&&!term.matches(id,names.computeIfAbsent(id,k->Vault.item(k).getDescription().getString())))continue;
+                if(icon(id).isEmpty())continue;
                 rows.add(id);
             }
+            if(!term.isEmpty())rows.sort(Comparator.comparingInt(term::rank));
             if(!plan.isEmpty())rows.sort(Comparator.comparing(id->!plan.containsKey(id)));
             if(choose&&!rows.contains(selected))selected=rows.isEmpty()?"":rows.get(0);
         }
         first=Math.clamp(first,0,Math.max(0,rows.size()-ROWS));
     }
+    // Open without a keyboard target. Tab and direct clicks still use vanilla navigation.
+    @Override protected void setInitialFocus(){}
     @Override protected void rebuildWidgets(){
-        var editing=getFocused();
+        var editing=getFocused() instanceof EditBox field&&field.canConsumeInput()?field:null;
         super.rebuildWidgets();
         // Retain the same editing object, including its caret, selection and horizontal scroll.
-        if(editing instanceof EditBox)setFocused(children().contains(editing)?editing:null);
+        if(editing!=null&&children().contains(editing)&&getFocused()==null)setFocused(editing);
     }
     @Override protected void init(){
         x=(width-W)/2;y=(height-H)/2;
@@ -176,21 +208,27 @@ final class VaultScreen extends Screen {
             form=mode;formSource=src;formItem=selected;
             forgetConfirmation();
         }
-        button(tr("use_bag"),154,6,61,data.getInt("selected")!=0,()->submit(BUILD_FROM,0,"",0,0));
-        if(VaultClient.quests!=null)button(tr("quests"),218,6,55,true,()->{onClose();VaultClient.quests.run();});
-        button("×",277,6,31,true,this::onClose);
-        button(tr("private"),8,27,68,src!=1||mode!=GOODS,()->tab(GOODS,1));
+        boolean unlocked=tier.mine().total()>0;
+        // Opening the real menu replaces the whole modal stack via Minecraft.setScreen.
+        // Popping it ourselves would also close the container the server is validating.
+        button(tr(unlocked?"craft":"craft.locked"),135,6,55,unlocked&&allowed(TAKE),()->submit(OPEN_CRAFT,src,"",0,0))
+            .style(FrontierWidgets.PRIMARY)
+            .setTooltip(Tooltip.create(text(tr(!unlocked?"craft.unlock":allowed(TAKE)?"craft.open":"craft.denied"))));
+        button(tr("use_bag"),193,6,49,data.getInt("selected")!=0,()->submit(BUILD_FROM,0,"",0,0));
+        if(VaultClient.quests!=null)button(tr("quests"),245,6,41,true,()->{onClose();VaultClient.quests.run();});
+        button("×",289,6,19,true,this::onClose);
+        section("private",8,68,GOODS,1);
         if(tier.team().total()>0&&data.getBoolean("main")){
-            button(tr("team"),79,27,68,src!=2||mode!=GOODS,()->tab(GOODS,2));
-            if(data.contains("people"))button(tr("members"),150,27,75,mode!=PEOPLE,()->tab(PEOPLE,2));
-            if(data.contains("port"))button(tr("port.tab"),228,27,80,mode!=INTAKE,()->tab(INTAKE,2));
+            section("team",79,68,GOODS,2);
+            if(data.contains("people"))section("members",150,75,PEOPLE,2);
+            if(data.contains("port"))section("port.tab",228,80,INTAKE,2);
         }
-        button(tr("prev"),9,196,47,first>0,()->scroll(-ROWS));
-        button(tr("next"),103,196,47,first+ROWS<rows.size(),()->scroll(ROWS));
+        button(tr("prev"),9,196,39,first>0,()->scroll(-ROWS));
+        button(tr("next"),111,196,39,first+ROWS<rows.size(),()->scroll(ROWS));
         if(mode==PEOPLE){permissions();return;}
         if(search==null){
-            search=new EditBox(font,x+10,y+52,92,15,text(tr("search")));
-            search.setMaxLength(50);search.setHint(text(tr("hint")));search.setValue(query);
+            search=FrontierWidgets.field(font,x+10,y+52,92,15,text(tr("search")));
+            search.setMaxLength(80);search.setHint(text(tr("hint")));search.setValue(query);
             onTextEdit(search,s->{
                 if(query.equals(s))return;
                 query=s;first=0;forgetConfirmation();
@@ -209,9 +247,11 @@ final class VaultScreen extends Screen {
         if(mode==QUOTAS){
             int cap=page().getCompound("cap").contains(selected)?Math.min(value("cap"),size.each()):size.each();
             amount=number(amount,255,86,cap);second=number(second,255,105,value("keep"));
-            button("应用单项",163,124,140,true,()->submit(LIMITS,src,selected,number(amount),number(second)));
+            button("应用单项",163,124,140,true,()->submit(LIMITS,src,selected,number(amount),number(second)))
+                .style(FrontierWidgets.PRIMARY);
             category=number(category,255,146,page().getInt("limit"+IDS.get(selected)));
-            button("应用分类上限",163,164,140,true,()->submit(CATEGORY,src,selected,number(category),0));
+            button("应用分类上限",163,164,140,true,()->submit(CATEGORY,src,selected,number(category),0))
+                .style(FrontierWidgets.PRIMARY);
             button("返回存取",163,191,140,true,()->{mode=GOODS;rebuildWidgets();});
         }else if(mode==INTAKE){
             var port=data.getCompound("port");
@@ -220,33 +260,35 @@ final class VaultScreen extends Screen {
             int initial=UploadPort.spent(port)?Math.clamp(port.getInt("received"),1,8192):Math.max(0,port.getInt("left"));
             second=number(second,255,99,initial);
             button(tr("port.apply"),163,150,70,true,()->confirm(PORT,2,selected,number(amount),number(second),
-                number(second)==0?tr("port.warn_auto"):tr("port.warn_limit",second.getValue())));
+                number(second)==0?tr("port.warn_auto"):tr("port.warn_limit",second.getValue())))
+                .style(FrontierWidgets.PRIMARY);
             button(tr("port.pause"),236,150,67,port.contains("item"),()->submit(PAUSE,2,"",0,0));
             if(data.contains("people")){
                 button(tr(port.getBoolean("managed")?"port.exit":"port.manage"),163,190,70,
                     port.contains("item"),()->submit(MANAGED,2,"",port.getBoolean("managed")?0:1,0));
                 button(tr("port.release"),236,190,67,port.contains("item")&&!port.getBoolean("managed"),
-                    ()->confirm(RELEASE,2,"",0,0,tr("port.warn_release")));
+                    ()->confirm(RELEASE,2,"",0,0,tr("port.warn_release"))).style(FrontierWidgets.DANGER);
             }
         }else{
             amount=quantities[src]=number(quantities[src],190,99,64);
             button("1",242,98,26,true,()->amount.setValue("1"));
-            int needed=Math.max(0,plan.getOrDefault(selected,0)-bag(selected,0));
+            int needed=Math.max(0,plan.getOrDefault(selected,0)-fullBag.getOrDefault(selected,0));
             button(needed>0?"缺口":"64",270,98,33,true,()->amount.setValue(""+(needed>0?Math.min(1024,needed):64)));
-            button("背包存入",163,118,70,allowed(STORE),()->store(DEPOSIT,hotbar?1:0));
+            button("背包存入",163,118,70,allowed(STORE),()->store(DEPOSIT,hotbar?1:0)).style(FrontierWidgets.PRIMARY);
             button("箱页存入",236,118,67,allowed(STORE)&&data.contains("box"),()->store(BOX,data.getInt("state")));
-            button("取到背包",163,137,70,allowed(TAKE),()->submit(WITHDRAW,src,selected,number(amount),0));
+            button("取到背包",163,137,70,allowed(TAKE),()->submit(WITHDRAW,src,selected,number(amount),0))
+                .style(FrontierWidgets.PRIMARY);
             button(hotbar?"含快捷栏":"跳过快捷",236,137,67,true,()->{
                 hotbar=!hotbar;forgetConfirmation();rebuildWidgets();
-            });
+            }).style(hotbar?FrontierWidgets.ACCENT:FrontierWidgets.NORMAL);
             if(src==2)button("从私仓捐入",163,157,75,allowed(STORE),
-                ()->confirm(DONATE,2,selected,number(amount),0,"捐入公仓后不可撤回"));
+                ()->confirm(DONATE,2,selected,number(amount),0,"捐入公仓后不可撤回")).style(FrontierWidgets.ACCENT);
             if(src==1&&tier.mine().total()==0)
                 button("取消旧保留",163,157,140,value("keep")>0,()->submit(LIMITS,1,selected,0,0));
             else button("配额保底",src==2?241:163,157,src==2?62:140,allowed(STORE)&&(src==1||data.contains("people")),
                     ()->{mode=QUOTAS;rebuildWidgets();});
             button("用此仓施工",163,177,140,allowed(CONSTRUCT)&&data.getInt("selected")!=src,
-                ()->submit(BUILD_FROM,src,"",0,0));
+                ()->submit(BUILD_FROM,src,"",0,0)).style(data.getInt("selected")==src?FrontierWidgets.SELECTED:FrontierWidgets.NORMAL);
         }
     }
     private void store(int action,int extra){
@@ -260,14 +302,16 @@ final class VaultScreen extends Screen {
             int bit=1<<i;
             button(((mask&bit)==0?"－ ":"＋ ")+RIGHTS[i],163+i%2*72,74+i/2*19,70,true,()->{
                 mask^=bit;confirm="";rebuildWidgets();
-            });
+            }).style((mask&bit)==0?FrontierWidgets.NORMAL:FrontierWidgets.PRIMARY);
         }
-        button("保存授权",163,173,70,true,()->confirm(GRANT,2,member,mask,0,"变更会暂停此人旧委托"));
-        button("全撤",236,173,67,true,()->confirm(GRANT,2,member,0,0,"撤销此人全部权限"));
+        button("保存授权",163,173,70,true,()->confirm(GRANT,2,member,mask,0,"变更会暂停此人旧委托"))
+            .style(FrontierWidgets.PRIMARY);
+        button("全撤",236,173,67,true,()->confirm(GRANT,2,member,0,0,"撤销此人全部权限"))
+            .style(FrontierWidgets.DANGER);
     }
     @Override public void tick(){
         if(minecraft.player==null||minecraft.player.containerMenu!=menu){onClose();return;}
-        if(searchChanged)rebuildWidgets();
+        if(searchChanged||mode!=PEOPLE&&minecraft.player.tickCount%5==0&&scanBag())rebuildWidgets();
     }
     private void scroll(int by){
         first=Math.clamp(first+by,0,Math.max(0,rows.size()-ROWS));rebuildWidgets();
@@ -281,12 +325,32 @@ final class VaultScreen extends Screen {
         int row=first+(int)(my-y-69)/18;
         return row<rows.size()?row:-1;
     }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(!(getFocused() instanceof EditBox field)||!field.canConsumeInput())return super.keyPressed(key,scan,mods);
+        if(key==GLFW.GLFW_KEY_TAB){
+            field.setHighlightPos(field.getCursorPosition());
+            return super.keyPressed(key,scan,mods);
+        }
+        if(key==GLFW.GLFW_KEY_ESCAPE||key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){
+            field.setHighlightPos(field.getCursorPosition());
+            setFocused(null);
+        }else field.keyPressed(key,scan,mods);
+        return true;
+    }
     @Override public boolean mouseClicked(double mx,double my,int button){
+        boolean blurred=false;
+        if(getFocused() instanceof EditBox field&&!field.isMouseOver(mx,my)){
+            field.setHighlightPos(field.getCursorPosition());
+            setFocused(null);blurred=true;
+        }
+        if(button==1&&search!=null&&search.isMouseOver(mx,my)){
+            search.setValue("");setFocused(search);return true;
+        }
         int row=hit(mx,my);
         if(row<0||button!=0){
             boolean used=super.mouseClicked(mx,my,button);
             if(getFocused()!=null&&!children().contains(getFocused()))setFocused(null);
-            return used;
+            return used||blurred;
         }
         if(searchChanged)return true;
         if(mode==PEOPLE){member=rows.get(row);mask=data.getCompound("people").getCompound(member).getInt("rights");}
@@ -319,7 +383,7 @@ final class VaultScreen extends Screen {
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
         g.fill(0,0,width,height,0xb0061119);
         FrontierUi.panel(g,x,y,W,H);FrontierUi.header(g,x+4,y+4,W-8,21);
-        line(g,tr("header",tier.name(),tr(SOURCES[data.getInt("selected")])),13,10,138,WHITE);
+        line(g,tr("header",tier.name(),tr(SOURCES[data.getInt("selected")])),13,10,119,WHITE);
         FrontierUi.well(g,x+6,y+47,147,168);FrontierUi.card(g,x+156,y+47,154,168);
         if(mode==PEOPLE)line(g,"队伍 "+data.getString("team"),12,55,134,AMBER);
         int hover=hit(mx,my);
@@ -330,12 +394,13 @@ final class VaultScreen extends Screen {
                 g.fill(x+9,y+dy,x+150,y+dy+17,i==hover?0xff385964:0xff28615e);
             if(mode==PEOPLE)line(g,data.getCompound("people").getCompound(id).getString("name"),13,dy+4,129,WHITE);
             else{
-                var stack=Vault.item(id).getDefaultInstance();g.renderItem(stack,x+10,y+dy);
+                var stack=icon(id);g.renderItem(stack,x+10,y+dy);
                 line(g,stack.getHoverName().getString(),29,dy+4,87,plan.containsKey(id)?AMBER:WHITE);
                 if(allowed(VIEW))line(g,String.valueOf(page().getCompound("stock").getInt(id)),119,dy+4,30,MINT);
             }
         }
-        line(g,rows.isEmpty()?"0":(first+1)+"/"+rows.size(),59,201,43,GREY);
+        String range=rows.isEmpty()?"0":(first+1)+"/"+rows.size();
+        line(g,range,79-font.width(range)/2,201,61,GREY);
         if(mode==PEOPLE){
             line(g,member.isEmpty()?"暂无可授权成员":data.getCompound("people").getCompound(member).getString("name"),164,55,139,WHITE);
             line(g,"施工、取包可转出实物",164,154,139,AMBER);
@@ -343,8 +408,9 @@ final class VaultScreen extends Screen {
         }else if(mode==INTAKE){
             renderPort(g);
         }else if(selected.isEmpty()){
-            line(g,tier.mine().total()==0?"交清 D01 开我的储备":tr("empty"),164,66,139,AMBER);
-            line(g,tier.mine().total()==0?"试验台可投带或手交":"试试全部，或输入名称",164,87,139,WHITE);
+            boolean common=filter==0&&query.isBlank();
+            line(g,tier.mine().total()==0?"交清 D01 开我的储备":tr(common?"no_common":"empty"),164,66,139,AMBER);
+            line(g,tier.mine().total()==0?"试验台可投带或手交":tr(common?"common_tip":"empty_tip"),164,87,139,WHITE);
             if(src==2&&!allowed(VIEW))line(g,"查看库存需领队授权",164,110,139,GREY);
         }else{
             line(g,Vault.item(selected).getDescription().getString(),164,54,139,WHITE);
@@ -359,12 +425,12 @@ final class VaultScreen extends Screen {
                 if(allowed(VIEW))line(g,"共 "+page().getInt("used")+"/"+tier.size(src).total()+" · 单项 "+tier.size(src).each(),164,199,139,WHITE);
             }
         }
-        String footer=message.isBlank()?(src==2?tr("ownership",data.getString("team")):"D01 开私仓，M1 开公仓，D03 可上传余料"):message;
+        String footer=message.isBlank()?(src==2?tr("ownership",data.getString("team")):tr("unlock_hint")):message;
         if(message.isBlank()&&mode==GOODS&&plan.containsKey(selected))
-            footer="投影本步需 "+plan.get(selected)+" 件 · 背包含快捷栏还缺 "+Math.max(0,plan.get(selected)-bag(selected,0));
+            footer="投影本步需 "+plan.get(selected)+" 件 · 背包含快捷栏还缺 "+Math.max(0,plan.get(selected)-fullBag.getOrDefault(selected,0));
         line(g,footer,11,218,295,confirm.isEmpty()?MINT:AMBER);
         super.render(g,mx,my,partial);
-        if(hover>=0&&mode!=PEOPLE)g.renderTooltip(font,new ItemStack(Vault.item(rows.get(hover))),mx,my);
+        if(hover>=0&&mode!=PEOPLE)g.renderTooltip(font,icon(rows.get(hover)),mx,my);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float partial){}

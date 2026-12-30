@@ -11,6 +11,7 @@ import dev.frontier.research.ResearchRules.Node;
 import dev.frontier.research.ResearchRules.Sample;
 import dev.frontier.tech.Technology;
 import dev.frontier.vault.VaultClient;
+import dev.frontier.vault.VaultCraftScreen;
 import net.neoforged.neoforge.fluids.FluidStack;
 import mezz.jei.api.*;
 import mezz.jei.api.gui.builder.*;
@@ -21,6 +22,7 @@ import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.recipe.*;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.*;
+import mezz.jei.api.runtime.IRecipesGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -55,6 +57,9 @@ public class FrontierJei implements IModPlugin {
         r.addRecipeCatalysts(DELIVERY,Dispatch.BOARD.get().asItem());
         for(var type:List.of(SAMPLE,STUDY,DEVICES))r.addRecipeCatalysts(type,Industry.item("trial_bench"));
     }
+    @Override public void registerGuiHandlers(IGuiHandlerRegistration registration){
+        VaultCraftJei.registerGui(registration);
+    }
     @Override public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime){
         PlannerScreen.lookupKey=(key,scan)->{
             var pressed=InputConstants.getKey(key,scan);
@@ -86,6 +91,8 @@ public class FrontierJei implements IModPlugin {
         PlannerScreen.lookup=null;PlannerScreen.lookupKey=null;
     }
     @Override public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration){
+        registration.addRecipeTransferHandler(new VaultCraftJei(registration.getTransferHelper()),
+            mezz.jei.api.constants.RecipeTypes.CRAFTING);
         types.forEach((machine,type)->registration.addRecipeTransferHandler(
             new Load(machine,type,registration.getTransferHelper()),type));
     }
@@ -117,7 +124,7 @@ public class FrontierJei implements IModPlugin {
         info(r,"trial_head","精密、高能和星际试样还需安装光读头。");
         info(r,"wire_spool","原架线钳。依次点两端，每成功接一跨消耗 1 根导线。先点一端，再潜行点另一端剪线。已付线退回原付款人或原仓。");
         info(r,"surveyor","施工放样。副手放建材，右击铺设，潜行右击换形。投影和选起点不扣料。");
-        info(r,"upload_port","D01 开我的储备，D01 和 M1 开团队公仓。D03 可装余料上传口，背面接带、顶部供电。选定一种物料和上限，每件 20 FE。公仓自动交科研另需 A1 和指定限额。");
+        info(r,"upload_port","D01 开我的储备和 3×3 合成。点 JEI 的 + 填一份，按住 Shift 点 + 尽量多填，手动取成品。D01 和 M1 开团队公仓，合成需取包权限。D03 可装余料上传口，背面接带、顶部供电。选定一种物料和上限，每件 20 FE。公仓自动交科研另需 A1 和指定限额。");
         info(r,"power_bay","D11 后在复材织造机固定工艺。D15 只收 5 件成品，合用 30 个承力框架和 25 根绕组母排。900 张铁板是框架线的用量，无须另交。");
         info(r,"load_frame","D08 后在机电装配台固定工艺。用于 D09、D11、D13 直交及配电舱段。");
         info(r,"wound_bus","D09 后在机电装配台固定工艺。用于 D10、D12、D13 直交及配电舱段。");
@@ -167,11 +174,14 @@ public class FrontierJei implements IModPlugin {
         }
     }
     private static void jump(IRecipeExtrasBuilder b,int x,int y,int width,String code,boolean vault){
-        b.addTooltipArea(x,y,width,14).setTooltip(Component.literal(vault?"请求打开材料仓":"查看本队科研 "+code+" · 交货请到试验台"));
+        b.addTooltipArea(x,y,width,14).setTooltip(Component.literal(vault?"打开材料仓 · 从合成终端进入时返回终端":"查看本队科研 "+code+" · 交货请到试验台"));
         b.addInputHandler(new Link(new ScreenRectangle(x,y,width,14),()->{
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.level==null||mc.getConnection()==null)return;
-            if(vault)VaultClient.open();else ResearchClient.open(code);
+            if(!vault)ResearchClient.open(code);
+            else if(mc.screen instanceof IRecipesGui gui&&gui.getParentScreen().orElse(null) instanceof VaultCraftScreen terminal
+                    &&terminal.getMenu()==mc.player.containerMenu)mc.screen.onClose();
+            else VaultClient.open();
         }));
     }
     private static void actions(IRecipeExtrasBuilder b,int y,String code,boolean vault){
@@ -318,6 +328,9 @@ public class FrontierJei implements IModPlugin {
             if(values.isEmpty())g.drawString(font,"无",26,y-13,0xff425b61,false);
         }
         private static boolean lot(Node n){return n.code().equals("D01")||n.code().equals("M1");}
+        private static String effect(Node n){
+            return n.code().equals("D01")?n.effect()+" · 个人仓 3×3 合成":n.effect();
+        }
         private static String progress(Node n,View v){
             var p=JeiForecast.progress(n,v.paid());
             String a=p.goods()==0?"":tr("delivery",p.paid(),p.goods());
@@ -344,7 +357,7 @@ public class FrontierJei implements IModPlugin {
             String prev=String.join(" + ",n.requires());
             if(lot(n))prev+=" + 首车";
             line(g,v.ready()?progress(n,v):prev.isEmpty()?"主世界试验台":"前置 "+prev,3,73,150,GOLD);
-            g.drawString(f,f.plainSubstrByWidth(n.effect(),150),3,83,0xff9fe5dc,false);
+            g.drawString(f,f.plainSubstrByWidth(effect(n),150),3,83,0xff9fe5dc,false);
             compare(g,TOGGLE,mx,my,v,v.ready()?reason(n,v):tr("order"),v.ready()&&!v.grants().contains(n.code()));
             buttons(g,LINKS,n.code(),false);
         }
@@ -354,7 +367,8 @@ public class FrontierJei implements IModPlugin {
         }
         @Override public void getTooltip(ITooltipBuilder t,Node n,IRecipeSlotsView slots,double x,double y){
             if(y<71||y>=TOGGLE+14||y>=TOGGLE&&x>=98)return;
-            t.add(Component.literal(n.effect()));
+            t.add(Component.literal(effect(n)));
+            if(lot(n))t.add(Component.literal("D01 和 M1 开团队公仓，合成需取包权限"));
             var v=JeiTeamView.current();
             if(v.ready()){
                 t.add(Component.literal(progress(n,v)));
@@ -375,7 +389,7 @@ public class FrontierJei implements IModPlugin {
         for(String id:List.of("kiln","loom","turbo_drill","refinery","weaver","collider","fusion_core","uplink"))
             list.add(new Device(id,Technology.machineRequired(id),"可预制和放置，投产时查本队许可"));
         list.add(new Device("launch_pad","D15","需实船、发射坪及足额电力"));
-        list.add(new Device("upload_port","D03","D01 开个人仓，另有 M1 开公仓"));
+        list.add(new Device("upload_port","D03","D01 开个人仓合成，M1 开公仓"));
         list.add(new Device("line_tap","M2","登记塔链，保留真实接线与限额"));
         list.add(new Device("control_board","M4","登记本队分厂，核查供电与领地"));
         for(String id:List.of("haul_head","haul_beam","haul_bay","haul_motor","haul_dry"))

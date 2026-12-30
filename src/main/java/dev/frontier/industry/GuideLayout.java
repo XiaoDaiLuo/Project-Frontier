@@ -131,7 +131,7 @@ final class GuideLayout {
             .unit(0,2,"trial_bench",SOUTH)
             .step("分出多余粗铁","左下桶放余铁。分流器朝东，右边放回收桶。出口轮流收料，堵住就跳过，不能替代保留箱。")
             .feed(-4,2,"minecraft:raw_iron").unit(-2,2,"splitter",EAST).store(-2,3,"")
-            .step("一条带交 D01","M0 和首车完成后，向东接试验台西口。选 D01、粗铁，确认上限。总共只交 50，可分批或手交。")
+            .step("一条带交 D01","M0 和首车完成后，向东接试验台西口。选 D01、粗铁，确认上限。可分批手交。交满 50 份，按 J → 材料仓 → 合成终端。")
             .unit(-1,2,"belt",EAST)
             .step("双口制样","先停带清料，手填 12 粗铁和 6 粗铜，供 4 FE/t 制读 6 份断口。M1 后铜带朝西进东口，D02 另交 100 粗铜。")
             .unit(0,1,"hearth_generator",SOUTH).unit(1,2,"belt",WEST).store(2,2,"minecraft:raw_copper");

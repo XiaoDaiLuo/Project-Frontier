@@ -1,10 +1,10 @@
 package dev.frontier.grid;
 
 import dev.frontier.client.FrontierUi;
+import dev.frontier.client.FrontierWidgets;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -33,9 +33,11 @@ final class WireControls extends Screen {
         if (!(event.getScreen() instanceof GridScreen meter) || !meter.getMenu().kind.node()) return;
         int left = (meter.width - GridMenu.WIDTH) / 2;
         int top = (meter.height - GridMenu.HEIGHT) / 2;
-        event.addListener(Button.builder(text("tab"), button -> {
+        var tab = FrontierWidgets.button(Math.max(0, left - 40), top + 4, 40, 20, text("tab"), button -> {
             if (meter.getMenu().getCarried().isEmpty()) Minecraft.getInstance().pushGuiLayer(new WireControls(meter.getMenu()));
-        }).bounds(Math.max(0, left - 40), top + 4, 40, 20).tooltip(Tooltip.create(text("title"))).build());
+        });
+        tab.setTooltip(Tooltip.create(text("title")));
+        event.addListener(tab);
     }
 
     static void report(WirePanel.Report report) {
@@ -53,11 +55,18 @@ final class WireControls extends Screen {
         y = (height - H) / 2;
         for (int i = 0; i < 5; i++) {
             int action = i;
-            addRenderableWidget(Button.builder(text("action." + i), b -> send(action))
-                .bounds(x + 9 + (i % 3) * 95, y + 151 + (i / 3) * 22, 92, 20)
-                .tooltip(Tooltip.create(text("help." + i))).build());
+            int style = switch (action) {
+                case TowerNetwork.RUN -> FrontierWidgets.PRIMARY;
+                case TowerNetwork.RETURN -> FrontierWidgets.ACCENT;
+                case TowerNetwork.STOP -> FrontierWidgets.DANGER;
+                default -> FrontierWidgets.NORMAL;
+            };
+            var button = FrontierWidgets.button(x + 9 + (i % 3) * 95, y + 151 + (i / 3) * 22, 92, 20,
+                text("action." + i), b -> send(action)).style(style);
+            button.setTooltip(Tooltip.create(text("help." + i)));
+            addRenderableWidget(button);
         }
-        addRenderableWidget(Button.builder(text("back"), b -> onClose()).bounds(x + 199, y + 173, 92, 20).build());
+        addRenderableWidget(FrontierWidgets.button(x + 199, y + 173, 92, 20, text("back"), b -> onClose()));
         send(TowerNetwork.CHECK);
     }
 

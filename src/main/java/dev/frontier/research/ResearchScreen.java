@@ -210,7 +210,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
                 label(g,"先拿齐 16 粗铁，再交 12 粗铁和 8 粗铜。",body+9,y+3,bw-17,MUTE);
                 y+=15;
             }
-            if(y+15<=end)label(g,node.delivery()?"余下粗铁分批交给试验台，或用左口接带。":
+            if(y+15<=end)label(g,node.delivery()?"分批交或接左口。交清后按 J 进材料仓合成。":
                     "手填 12 粗铁、6 粗铜，后方供 4 FE/t。",body+9,y+3,bw-17,INK);
         }else if(node.code().equals("M0")){
             note(g,y,"备料","圆石 1、导线 2，放入主背包",false,null);

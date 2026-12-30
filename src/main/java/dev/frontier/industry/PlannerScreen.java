@@ -1,5 +1,6 @@
 package dev.frontier.industry;
 
+import dev.frontier.client.FrontierWidgets;
 import dev.frontier.research.ResearchClient;
 import dev.frontier.research.ResearchRules;
 import dev.frontier.research.ResearchRules.Node;
@@ -264,6 +265,13 @@ public final class PlannerScreen extends Screen {
         }
         return false;
     }
+    // Opening J with a key should leave shortcuts active. Click or Tab starts editing.
+    @Override protected void setInitialFocus(){}
+    @Override protected void rebuildWidgets(){
+        boolean editing=filter!=null&&getFocused()==filter&&filter.isFocused();
+        super.rebuildWidgets();
+        if(editing&&getFocused()==null&&children().contains(filter))setFocused(filter);
+    }
     @Override protected void init(){
         entryX=Integer.MIN_VALUE;moved=false;
         w=Math.min(524,width-10);h=Math.min(332,height-10);
@@ -273,11 +281,26 @@ public final class PlannerScreen extends Screen {
         construction=FieldPlan.materials();
         if(online())StudyState.request();
         if(projection()&&construction.isEmpty())target=ResearchRules.NODES.get("M0").id();
-        String text=filter==null?"":filter.getValue();
-        filter=addRenderableWidget(new EditBox(font,x+9,y+31,aside-17,16,Component.literal("搜索产物、交货号或试样")));
-        filter.setMaxLength(64);filter.setHint(Component.literal("名称 / 拼音"));
-        filter.setResponder(this::filter);filter.setValue(text);filter(text);rebuild();
-        offset=Math.max(0,Math.min(products.size()-visible,products.indexOf(target)-visible/2));
+        boolean fresh=filter==null;
+        int first=offset;
+        if(fresh){
+            filter=FrontierWidgets.field(font,x+9,y+31,aside-17,16,Component.literal("搜索产物、交货号或试样"));
+            filter.setMaxLength(64);filter.setHint(Component.literal("名称 / 拼音"));
+            filter.setResponder(this::filter);
+        }else{
+            filter.setPosition(x+9,y+31);
+            if(filter.getWidth()!=aside-17){
+                // Reflow the visible text without resetting the selection anchor or query.
+                int cursor=filter.getCursorPosition();
+                filter.setWidth(aside-17);
+                filter.setCursorPosition(0);
+                filter.setCursorPosition(cursor);
+            }
+        }
+        addRenderableWidget(filter);
+        filter(filter.getValue());rebuild();
+        if(fresh)first=products.indexOf(target)-visible/2;
+        offset=Math.clamp(first,0,Math.max(0,products.size()-visible));
     }
     private Catalog.Process recipe(){
         var options=OPTIONS.get(target);
@@ -669,7 +692,7 @@ public final class PlannerScreen extends Screen {
         chip(g,mx,my,x+5,y+4,27,"科研",false,online()?"查看本队科研 "+code:"进入世界后查看本队进度",
             "只读导航 · 交货请到本队试验台");
         chip(g,mx,my,x+33,y+4,37,"材料仓",false,online()?"请求打开材料仓":"进入世界后使用材料仓",
-            "D01 开个人储备 · 再完成 M1 开公仓");
+            "D01 开我的储备和 3×3 合成终端","D01 和 M1 都完成后开团队公仓");
         tabButton(g,mx,my,x+71,y+4,aside-69,"备料",studyList,"查试样、订单、主业留料或当前投影",
             "§7按短码、名称或材料搜索。");
         tabButton(g,mx,my,x+aside-39,stockY(),35,"天穹",sky(),"八港全程备货 · 含 24 轮联试","§7不含联运凭证和基建。");
@@ -810,11 +833,18 @@ public final class PlannerScreen extends Screen {
         else start=Math.clamp(start+inc,0,Math.max(0,rows.size()-rowsVisible));
         return true;
     }
+    private void finishEditing(){
+        if(filter.isFocused())filter.setHighlightPos(filter.getCursorPosition());
+        setFocused(null);
+    }
     @Override public boolean mouseClicked(double mx,double my,int button){
-        if(filter.isMouseOver(mx,my))return super.mouseClicked(mx,my,button);
+        if(filter.isMouseOver(mx,my)){
+            if(button==1){filter.setValue("");setFocused(filter);return true;}
+            return super.mouseClicked(mx,my,button);
+        }
+        finishEditing();
         if(button==1&&!trail.isEmpty()){pop();return true;}
         if(button!=0)return super.mouseClicked(mx,my,button);
-        setFocused(null);
         if(inside(mx,my,x+w-26,y+4,19,16)){onClose();return true;}
         if(inside(mx,my,x+5,y+4,27,16)){
             if(online())ResearchClient.open(researchCode());else list(2);
@@ -925,7 +955,9 @@ public final class PlannerScreen extends Screen {
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
         if(filter.isFocused()){
-            if(key==GLFW.GLFW_KEY_ESCAPE){setFocused(null);return true;}
+            if(key==GLFW.GLFW_KEY_ESCAPE||key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){
+                finishEditing();return true;
+            }
             return super.keyPressed(key,scan,mods);
         }
         if(key==GLFW.GLFW_KEY_ESCAPE&&!trail.isEmpty()){pop();return true;}

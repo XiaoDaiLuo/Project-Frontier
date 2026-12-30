@@ -1,5 +1,6 @@
 package dev.frontier.haul;
 
+import dev.frontier.client.FrontierWidgets;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -70,14 +71,20 @@ final class StationScreen extends Screen {
     private boolean draft() { return home() && !linked() && view.hasUUID("Motor"); }
     private boolean manage() { return view.getBoolean("Manager"); }
     private void rebuild() { clearWidgets(); pending=null; init(); }
-    private Button button(int dx,int dy,int width,Component title,boolean enabled,Runnable run) {
-        Button b = Button.builder(title,z->run.run()).bounds(x+dx,y+dy,width,17).build();
+    private FrontierWidgets.Action button(int dx,int dy,int width,Component title,boolean enabled,Runnable run) {
+        var b = FrontierWidgets.button(x+dx,y+dy,width,17,title,z->run.run());
         b.active = enabled;
         return addRenderableWidget(b);
     }
     private void command(int dx,int dy,int width,String op,boolean enabled) {
         boolean doubleClick = Set.of("detach","release","remove","drain","register").contains(op);
-        Button b = Button.builder(tr("btn."+op),clicked->{
+        int style = switch (op) {
+            case "register","start","resume" -> FrontierWidgets.PRIMARY;
+            case "end","next","seal","drain","repair" -> FrontierWidgets.ACCENT;
+            case "detach","release","remove","pause" -> FrontierWidgets.DANGER;
+            default -> FrontierWidgets.NORMAL;
+        };
+        var b = FrontierWidgets.button(x+dx,y+dy,width,17,tr("btn."+op),clicked->{
             boolean confirmed = pending==clicked;
             if (pending!=null) pending.setMessage(original);
             pending = null;
@@ -86,14 +93,14 @@ final class StationScreen extends Screen {
                 original = clicked.getMessage();
                 clicked.setMessage(tr("confirm"));
             } else send(op,"");
-        }).bounds(x+dx,y+dy,width,17).build();
+        }).style(style);
         b.active = enabled && manage();
         if (doubleClick) b.setTooltip(Tooltip.create(tr("double")));
         if ("ks".equals(op)) b.setTooltip(Tooltip.create(tr("coast")));
         addRenderableWidget(b);
     }
     private EditBox field(int dx,int dy,int width,String value,int max) {
-        EditBox box = new EditBox(font,x+dx,y+dy,width,15,Component.literal(value));
+        EditBox box = FrontierWidgets.field(font,x+dx,y+dy,width,15,Component.literal(value));
         box.setMaxLength(max);
         box.setValue(value);
         box.setTextColor(CYAN);
@@ -108,7 +115,8 @@ final class StationScreen extends Screen {
         group = Math.clamp(group,0,Math.min(3,groups().size()));
         for (int i=0;i<4;i++) {
             int dest = i;
-            button(7+i*75,23,74,tr("tab."+i),tab!=i,()->{tab=dest; group=0; rebuild();});
+            button(7+i*75,23,74,tr("tab."+i),tab!=i,()->{tab=dest; group=0; rebuild();})
+                    .style(tab==i ? FrontierWidgets.SELECTED : FrontierWidgets.NORMAL);
         }
         if (tab==0) {
             name = field(9,126,144,"",18);
@@ -133,7 +141,7 @@ final class StationScreen extends Screen {
             button(116,150,49,Component.literal("KS "+(slot+1)),true,()->{slot=(slot+1)%3; rebuild();});
             button(169,150,66,tr("btn.save"),draft() && manage(),()->send("reviewSave",name.getValue()));
             button(239,150,67,tr("btn.apply"),draft() && manage() && view.contains("Plan"+(slot+1)),
-                    ()->send("reviewApply",""));
+                    ()->send("reviewApply","")).style(FrontierWidgets.PRIMARY);
         } else if (tab==2) {
             carButtons();
             if (car==0) return;
@@ -142,8 +150,9 @@ final class StationScreen extends Screen {
             for (int j=0;j<4;j++) {
                 int dest = j;
                 String label = j<groups().size() ? String.valueOf(j+1) : "+";
-                button(8+27*j,71,25,Component.literal(label),j!=group && (j<groups().size() ||
-                        j==groups().size() && draft() && dry),()->{group=dest; rebuild();});
+                boolean available = j<groups().size() || j==groups().size() && draft() && dry;
+                button(8+27*j,71,25,Component.literal(label),j!=group && available,()->{group=dest; rebuild();})
+                        .style(j==group && available ? FrontierWidgets.SELECTED : FrontierWidgets.NORMAL);
             }
             String key = groupData.getString("Key");
             fields[0] = field(9,94,208,key,72);
@@ -176,7 +185,7 @@ final class StationScreen extends Screen {
                     var values = new StringJoiner(",");
                     for (var f : fields) values.add(f.getValue().strip());
                     send("group",values.toString());
-                });
+                }).style(FrontierWidgets.PRIMARY);
                 command(159,146,147,"remove",draft() && groups().size()>1 && group<groups().size());
             }
         } else {
@@ -198,7 +207,8 @@ final class StationScreen extends Screen {
             String type = cars().getCompound(i-1).getString("Kind").toLowerCase(Locale.ROOT);
             var label = Component.literal(i+" ");
             if (!type.isEmpty()) label.append(tr("short."+type));
-            button(8+(i-1)*50,48,48,label,i!=car && i<=cars().size(),()->{car=choice; group=0; rebuild();});
+            button(8+(i-1)*50,48,48,label,i!=car && i<=cars().size(),()->{car=choice; group=0; rebuild();})
+                    .style(i==car ? FrontierWidgets.SELECTED : FrontierWidgets.NORMAL);
         }
     }
 
@@ -210,7 +220,8 @@ final class StationScreen extends Screen {
         boolean write = plan.getBoolean("Write");
         button(8,201,104,tr("back"),true,()->send("dismiss",""));
         button(121,201,185,tr(write ? plan.contains("Replace")?"overwrite":"accept_save" : "accept_apply"),
-                draft() && manage(),()->send(write?"save":"apply",plan.getUUID("Ticket").toString()));
+                draft() && manage(),()->send(write?"save":"apply",plan.getUUID("Ticket").toString()))
+                .style(write && plan.contains("Replace") ? FrontierWidgets.DANGER : FrontierWidgets.PRIMARY);
     }
 
     private static String visit(int index, int count) {
@@ -278,7 +289,6 @@ final class StationScreen extends Screen {
         g.fill(x+1,y+1,x+W-1,y+H-1,BG);
         g.fill(x+1,y+1,x+W-1,y+20,PLATE);
         if (view.contains("Review")) { review(g,mx,my,view.getCompound("Review")); return; }
-        g.fill(x+7+75*tab,y+40,x+81+75*tab,y+42,CYAN);
         line(g,8,6,tr("title"),CYAN,107);
         line(g,118,6,Component.literal(view.getString("Name")),TEXT,134);
         line(g,254,6,tr(manage()?"edit":"read"),GOLD,52);
