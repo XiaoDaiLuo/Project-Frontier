@@ -158,7 +158,12 @@ public final class VaultCraftScreen extends AbstractContainerScreen<VaultCraftMe
     }
     public boolean searchFocused(){return search!=null&&search.canConsumeInput();}
     @Override public boolean keyPressed(int key,int scan,int mods){
-        if(!searchFocused())return super.keyPressed(key,scan,mods);
+        if(!searchFocused()){
+            // Keep vanilla slot shortcuts ahead of a conflicting custom vault binding.
+            if(VaultClient.matches(minecraft.options.keyInventory,key,scan,mods))
+                return VaultClient.closeKey(this,key,scan,mods);
+            return super.keyPressed(key,scan,mods)||VaultClient.closeKey(this,key,scan,mods);
+        }
         if(key==GLFW.GLFW_KEY_TAB){
             search.setHighlightPos(search.getCursorPosition());
             return super.keyPressed(key,scan,mods);
@@ -175,6 +180,7 @@ public final class VaultCraftScreen extends AbstractContainerScreen<VaultCraftMe
         return super.mouseScrolled(x,y,dx,dy);
     }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(VaultClient.closeMouse(this,button))return true;
         captured&=~(1<<button);
         if(!search.isMouseOver(x,y)){
             if(getFocused()==search)search.setHighlightPos(search.getCursorPosition());

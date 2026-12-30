@@ -16,7 +16,12 @@ ROOT = TOOLS.parent
 
 
 def check_pair(folder, version, mods, pinned, common, extra, personal):
-    client, dedicated = folder / pack.CLIENT, folder / pack.SERVER
+    client, dedicated = (folder / name for name in pack.archive_names(version))
+    names = {client.name, dedicated.name}
+
+    def references(text):
+        return set(re.findall(r'ProjectFrontier-[A-Za-z0-9.-]+\.zip', text))
+
     assert (folder / 'SHA256SUMS.txt').read_bytes() == ''.join(
         f'{pack.sha(f)}  {f.name}\n' for f in (client, dedicated)).encode('ascii')
     core = folder / f'frontier-{version}.jar'
@@ -37,12 +42,16 @@ def check_pair(folder, version, mods, pinned, common, extra, personal):
         for z, prefix in [(c, 'overrides/'), (s, '')]:
             assert z.testzip() is None and len(z.namelist()) == len({n.casefold() for n in z.namelist()})
             assert z.read(prefix + 'mods/' + core.name) == core.read_bytes()
-            if pack.GUIDE in common:
+            if z is s or pack.GUIDE in common:
                 text = z.read(prefix + 'README-zh.md').decode('utf8')
                 assert version in text and pack.GUIDE in text and '1.1.1-r3' not in text
-                assert z.read(prefix + pack.GUIDE)
+                refs = references(text)
+                assert client.name in refs and refs <= names, (z.filename, refs)
         for name, src in common.items():
-            assert c.read('overrides/' + name) == s.read(name) == src.read_bytes(), name
+            expected_bytes = pack.guide_bytes(src, version) if name == pack.GUIDE else src.read_bytes()
+            assert c.read('overrides/' + name) == s.read(name) == expected_bytes, name
+            if name == pack.GUIDE:
+                assert references(expected_bytes.decode('utf8')) == names, name
         for name, src in extra.items():
             assert c.read('overrides/' + name) == src.read_bytes(), name
         assert f'eula={str(personal).lower()}' in s.read('eula.txt').decode().splitlines()

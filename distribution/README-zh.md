@@ -8,7 +8,7 @@
 | Java | 64 位 Java 21 |
 | 核心 | `mods/frontier-@VERSION@.jar` |
 
-**首测请使用空目录和新世界。** 让玩家用 CurseForge 或 Prism Launcher 单独导入配套的 `ProjectFrontier-Client-CurseForge.zip`。合成终端需要双端同版，请让所有玩家重新导入配套客户端。版本、存档兼容范围和已知限制见包内的 `docs/1.2首测说明.md`。保留原服务器与原存档。如需验证旧档，先正常停服并做完整备份，仅在独立目录使用副本。切勿覆盖原服、混装核心或用旧版打开首测保存过的世界。
+**首测请使用空目录和新世界。** 让玩家用 CurseForge 或 Prism Launcher 单独导入配套的 `ProjectFrontier-Client-CurseForge-@VERSION@.zip`。合成终端需要双方至少使用 1.2.3。此次修复只改客户端鼠标与按键，服主无需为此重建世界。版本、存档兼容范围和已知限制见包内的 `docs/1.2首测说明.md`。保留原服务器与原存档。如需验证旧档，先正常停服并做完整备份，仅在独立目录使用副本。切勿覆盖原服、混装核心或用旧版打开首测保存过的世界。
 
 ## 开服前核对
 

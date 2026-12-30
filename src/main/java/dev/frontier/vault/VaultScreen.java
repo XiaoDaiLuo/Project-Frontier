@@ -326,7 +326,8 @@ final class VaultScreen extends Screen {
         return row<rows.size()?row:-1;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
-        if(!(getFocused() instanceof EditBox field)||!field.canConsumeInput())return super.keyPressed(key,scan,mods);
+        if(!(getFocused() instanceof EditBox field)||!field.canConsumeInput())
+            return VaultClient.closeKey(this,key,scan,mods)||super.keyPressed(key,scan,mods);
         if(key==GLFW.GLFW_KEY_TAB){
             field.setHighlightPos(field.getCursorPosition());
             return super.keyPressed(key,scan,mods);
@@ -338,6 +339,7 @@ final class VaultScreen extends Screen {
         return true;
     }
     @Override public boolean mouseClicked(double mx,double my,int button){
+        if(VaultClient.closeMouse(this,button))return true;
         boolean blurred=false;
         if(getFocused() instanceof EditBox field&&!field.isMouseOver(mx,my)){
             field.setHighlightPos(field.getCursorPosition());

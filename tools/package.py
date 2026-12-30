@@ -12,11 +12,10 @@ import zipfile
 
 import dango
 import package_server as server
+from package_server import archive_names
 from stablezip import Archive
 
 ROOT = Path(__file__).resolve().parents[1]
-CLIENT = 'ProjectFrontier-Client-CurseForge.zip'
-SERVER = 'ProjectFrontier-Server.zip'
 GUIDE = 'docs/1.2首测说明.md'
 SHARED_CONFIG = {
     'config/ftbchunks-world.snbt', 'config/ftbteams-server.snbt', 'config/terralith.json',
@@ -32,7 +31,7 @@ QUESTS = 'config/ftbquests/quests/'
 def version_from(root):
     values = re.findall(r'^\s*frontierVersion\s*=\s*(\S+)\s*$',
                         (root / 'gradle.properties').read_text('utf8'), re.M)
-    if len(values) != 1 or not re.fullmatch(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?', values[0]):
+    if len(values) != 1 or not server.VERSION_PATTERN.fullmatch(values[0]):
         raise ValueError('Expected one frontierVersion in gradle.properties')
     if tuple(map(int, values[0].split('.')[:2])) < (1, 2):
         raise ValueError('The first-test package cannot use a legacy core')
@@ -40,6 +39,7 @@ def version_from(root):
 
 
 VERSION = version_from(ROOT)
+CLIENT, SERVER = archive_names(VERSION)
 CANDIDATE = Path('release') / VERSION
 
 
@@ -137,20 +137,31 @@ def sha(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
+def guide_bytes(source, version):
+    # Keep the original UTF-8 line endings when rendering the shared guide.
+    return server.archive_references(source.read_bytes().decode('utf8'), version).encode('utf8')
+
+
 def assemble(root, stage, meta, mods, common, extra, core, readme, pinned, args):
+    version = meta['version']
+    client_name, server_name = archive_names(version)
     stage.mkdir(exist_ok=True, parents=True)
-    if args.client and ((stage / SERVER).exists() or (stage / 'SHA256SUMS.txt').exists()):
+    if args.client and ((stage / server_name).exists() or (stage / 'SHA256SUMS.txt').exists()):
         raise ValueError('Use a separate --output for a client-only build instead of splitting an existing pair')
     if any(p.name != core.name for p in stage.glob('frontier-*.jar')):
         raise ValueError('Output already contains another Frontier version. Choose a new --output')
     with tempfile.TemporaryDirectory(dir=stage, prefix='assembling-') as raw:
         work = Path(raw)
-        client = work / CLIENT
-        dedicated = work / SERVER
+        client = work / client_name
+        dedicated = work / server_name
+        if GUIDE in common and (client_name, server_name) != server.LEGACY_ARCHIVES:
+            guide = work / Path(GUIDE).name
+            guide.write_bytes(guide_bytes(common[GUIDE], version))
+            common = {**common, GUIDE: guide}
         write_client(client, meta, mods, common, extra, core, readme)
         outputs = [client]
         if not args.client:
-            server.build(dedicated, root, meta['version'], pinned, core, common, False)
+            server.build(dedicated, root, version, pinned, core, common, False)
             standalone = work / core.name
             standalone.write_bytes(core.read_bytes())
             with zipfile.ZipFile(client) as c, zipfile.ZipFile(dedicated) as s:

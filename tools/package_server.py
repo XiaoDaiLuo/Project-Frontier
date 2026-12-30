@@ -21,6 +21,27 @@ OFFICIAL = {'maven.neoforged.net', 'piston-data.mojang.com', 'libraries.minecraf
             'repo.maven.apache.org'}
 
 
+VERSION_PATTERN = re.compile(r'([0-9]+)\.([0-9]+)\.([0-9]+)(?:-[0-9A-Za-z.-]+)?')
+LEGACY_ARCHIVES = ('ProjectFrontier-Client-CurseForge.zip', 'ProjectFrontier-Server.zip')
+
+
+def archive_names(version):
+    """Keep historical names through 1.2.3. Include the full version starting with 1.2.3-fix."""
+    match = VERSION_PATTERN.fullmatch(version)
+    if not match:
+        raise ValueError(f'Invalid Frontier version: {version}')
+    if version != '1.2.3-fix' and tuple(map(int, match.groups())) <= (1, 2, 3):
+        return LEGACY_ARCHIVES
+    return tuple(f'{name.removesuffix(".zip")}-{version}.zip' for name in LEGACY_ARCHIVES)
+
+
+def archive_references(text, version):
+    """Expand only the two archive names in the current player-facing instructions."""
+    for old, new in zip(LEGACY_ARCHIVES, archive_names(version)):
+        text = text.replace(old, new)
+    return text
+
+
 def public_url(url, hosts):
     parsed = urlsplit(url)
     if (parsed.scheme != 'https' or parsed.netloc not in hosts or parsed.query
@@ -119,7 +140,7 @@ def render(path, version, **values):
         text = text.replace(f'@{key}@', str(value))
     if re.search(r'@[A-Z]+@', text):
         raise ValueError(f'Unfilled field: {path}')
-    return text
+    return archive_references(text, version) if path.suffix == '.md' else text
 
 
 def settings(dist, version, pinned, personal):
