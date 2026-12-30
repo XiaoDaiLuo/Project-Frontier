@@ -9,8 +9,6 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.*;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -24,6 +22,7 @@ public final class WorkshopScreen extends Screen {
         SELECT=0xff286064,GOLD=0xffffb666,MINT=0xff72e5c1,SUB=0xffa8c9cf,BRIGHT=0xfffff7e8;
     private final Screen back;
     private final List<Lesson> guides=Lesson.catalog();
+    private final Map<Integer,Lesson> views=new HashMap<>();
     private final LinkedHashMap<String,Integer> legend=new LinkedHashMap<>();
     private final Map<String,ItemStack> symbols=new HashMap<>();
     private final Map<String,String> labels=new HashMap<>();
@@ -44,7 +43,7 @@ public final class WorkshopScreen extends Screen {
     }
     private final List<ItemStack> covers=guides.stream().map(g->Industry.item(g.icon).getDefaultInstance()).toList();
     public WorkshopScreen(Screen parent){super(Component.literal("装配图解"));back=parent;}
-    private Lesson lesson(){return guides.get(page);}
+    private Lesson lesson(){return views.computeIfAbsent(page,n->FieldPlan.forBook(guides.get(n),n));}
     @Override protected void init(){
         w=Math.min(660,width-10);h=Math.min(412,height-10);
         x=(width-w)/2;y=(height-h)/2;foot=y+h-77;
@@ -55,7 +54,7 @@ public final class WorkshopScreen extends Screen {
     private void update(){
         hint="";
         step=Mth.clamp(step,0,lesson().steps.size()-1);legend.clear();symbols.clear();labels.clear();
-        int rows=font.split(Component.literal(lesson().steps.get(step).body()),w-21).size();
+        int rows=font.split(Component.literal(lesson().instructions(step)),w-21).size();
         foot=y+h-Math.max(77,47+rows*10);
         vh=foot-vy-5;
         restrainPan();
@@ -206,7 +205,7 @@ public final class WorkshopScreen extends Screen {
             }
         }
         g.pose().popPose();
-        detail=pick;
+        if(pick!=null)detail=pick;
     }
     private void resetView(){
         yaw=-33;pitch=27;zoom=1f;panX=panY=0;
@@ -215,7 +214,6 @@ public final class WorkshopScreen extends Screen {
         float xspan=vw*(zoom-.6f)/2,yspan=vh*(zoom-.6f)/2;
         panX=Mth.clamp(panX,-xspan,xspan);panY=Mth.clamp(panY,-yspan,yspan);
     }
-    private final Map<Mill.Motion,ModelResourceLocation> motionIds=new IdentityHashMap<>();
     // Animated belts, shafts and wheels are separate baked parts in the real
     // renderer. Render those pieces on the same pivot, even at the title menu.
     private void motion(Lesson.Part p,PoseStack pose,MultiBufferSource buffers,double age){
@@ -223,17 +221,19 @@ public final class WorkshopScreen extends Screen {
         if(d==null||d.motion==null||d.motion.length==0)return;
         var renderer=minecraft.getBlockRenderer().getModelRenderer();
         var rand=net.minecraft.util.RandomSource.create(42);
+        boolean mirrored=Mill.mirrored(p.state());
         pose.pushPose();
-        pose.translate(p.x()-d.core.x,p.y()-d.core.y,p.z()-d.core.z);
+        pose.translate(p.x(),p.y(),p.z());
+        MillRenderer.orient(pose,d,Mill.facing(p.state()),mirrored);
         for(var member:d.motion){
             if(member.idleOnly)continue;
             double cycles=age/member.period+member.phase;
             float t=(float)(cycles-Math.floor(cycles));
             if(member.pulse!=null&&(t<member.pulse[0]||t>=member.pulse[1]))continue;
-            var id=motionIds.computeIfAbsent(member,m->ModelResourceLocation.standalone(ResourceLocation.parse(m.model)));
-            var model=minecraft.getModelManager().getModel(id);
+            var model=MillRenderer.model(member,mirrored);
+            if(model==null)continue;
             pose.pushPose();
-            MillRenderer.transform(pose,member,t);
+            MillRenderer.transform(pose,member,t,mirrored);
             for(RenderType rt:model.getRenderTypes(p.state(),rand,ModelData.EMPTY)){
                 var buf=buffers.getBuffer(rt==RenderType.translucent()?Sheets.translucentCullBlockSheet():Sheets.cutoutBlockSheet());
                 renderer.renderModel(pose.last(),buf,p.state(),model,1,1,1,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,ModelData.EMPTY,rt);
@@ -334,6 +334,12 @@ public final class WorkshopScreen extends Screen {
         int side=x+w-legendX-7;
         dev.frontier.client.FrontierUi.card(g,legendX,vy,side,vh);
         text(g,"本步新增",legendX+8,vy+7,MINT);
+        if(lesson().hasMills){
+            key(g,mx,my,x+w-50,vy+2,39,lesson().mirrored?"镜像图":"普通图",lesson().mirrored);
+            if(hit(mx,my,x+w-50,vy+2,39,17))detail=Component.literal(FieldPlan.on(page)?
+                "本图已投影，按 P 取消后可切换。":
+                "点击左右翻转图纸。瞄准图中独有的机型定位时沿用实机。放置前手持整机按 "+MillPreview.mirrorKeyName()+" 切换。");
+        }
         int index=0,row=Math.clamp((vh-23)/Math.max(1,legend.size()),14,20);hovered=null;
         for(var id:legend.keySet()){
             int top=vy+22+index++*row;
@@ -363,7 +369,7 @@ public final class WorkshopScreen extends Screen {
         if(selectedStep>=0)detail=Component.literal(lesson().steps.get(selectedStep).name());
         int bar=13;
         for(int i=0;i<lesson().steps.size();i++)area(g,x+w-9-(lesson().steps.size()-i)*bar,foot+9,bar-3,3,i==selectedStep?GOLD:i<=step?MINT:PLATE);
-        var lines=font.split(Component.literal(stage.body()),w-21);
+        var lines=font.split(Component.literal(lesson().instructions(step)),w-21);
         for(int i=0;i<lines.size();i++)g.drawString(font,lines.get(i),x+10,foot+20+i*10,SUB,false);
         key(g,mx,my,x+8,y+h-23,61,"上一步",false);
         int start=minecraft.level==null?mid-32:mid-66;
@@ -371,7 +377,9 @@ public final class WorkshopScreen extends Screen {
         if(minecraft.level!=null){
             key(g,mx,my,mid+2,y+h-23,64,FieldPlan.on(page)?"取消投影":"施工投影",true);
             if(hit(mx,my,mid+2,y+h-23,64,17)){
-                detail=Component.literal(!hint.isEmpty()?hint:FieldPlan.on(page)?"P 清除投影": "P 从准星处沿朝向投影 · Alt + 滚轮切步骤");
+                detail=Component.literal(!hint.isEmpty()?hint:FieldPlan.on(page)?"P 清除投影":lesson().mirrored?
+                    "P 从准星处投影，图中东侧朝向视线 · Alt + 滚轮切步骤":
+                    "P 从准星处沿朝向投影 · Alt + 滚轮切步骤");
             }
         }
         if(hit(mx,my,start,y+h-23,64,17))detail=Component.literal("V 俯视 · Shift 滚轮缩放 · 中键拖动 · 右键复位");
@@ -385,7 +393,7 @@ public final class WorkshopScreen extends Screen {
             }
             g.renderTooltip(font,Component.literal(label),mx,my);
         }
-        else if(detail!=null)g.renderTooltip(font,detail,mx,my);
+        else if(detail!=null)g.renderTooltip(font,font.split(detail,Math.min(270,width-28)),mx,my);
     }
     @Override public boolean mouseClicked(double mx,double my,int button){
         if(indexOpen){
@@ -400,6 +408,12 @@ public final class WorkshopScreen extends Screen {
         if(button!=0)return super.mouseClicked(mx,my,button);
         if(hit(mx,my,x+w-27,y+5,19,17))onClose();
         else if(hit(mx,my,x+8,y+5,50,17))toggleIndex();
+        else if(lesson().hasMills&&hit(mx,my,x+w-50,vy+2,39,17)){
+            if(!FieldPlan.on(page)){
+                views.put(page,lesson().version(!lesson().mirrored));
+                update();
+            }
+        }
         else if(minecraft.level!=null&&hit(mx,my,x+w/2+2,y+h-23,64,17))project();
         else if(hit(mx,my,x+w/2-(minecraft.level==null?32:66),y+h-23,64,17))angle();
         else if(stepAt(mx,my)>=0)change(stepAt(mx,my));

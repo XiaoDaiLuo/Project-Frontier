@@ -49,24 +49,45 @@ final class Lesson {
     final List<Part> blocks;
     final List<GuideLayout.Step> steps;
     final List<GuideLayout.Cable> cables;
+    final boolean mirrored,hasMills;
+    private final GuideLayout original;
+    private Lesson other;
 
     static List<Lesson> catalog(){
-        return GuideLayout.catalog().stream().map(Lesson::new).toList();
+        return GuideLayout.catalog().stream().map(layout->new Lesson(layout,false)).toList();
     }
-    private Lesson(GuideLayout design){
+    private Lesson(GuideLayout original,boolean mirrored){
+        this.original=original;
+        this.mirrored=mirrored;
+        var design=mirrored?original.reflected():original;
         name=design.name;
         icon=design.icon;
         steps=List.copyOf(design.steps);
         cables=List.copyOf(design.cables);
-        blocks=design.parts.stream().map(n->bake(n,design)).toList();
+        blocks=design.parts.stream().map(n->bake(n,design,mirrored)).toList();
+        hasMills=blocks.stream().anyMatch(Part::large);
+    }
+    Lesson version(boolean reflect){
+        if(!hasMills||reflect==mirrored)return this;
+        if(other==null){
+            other=new Lesson(original,reflect);
+            other.other=this;
+        }
+        return other;
+    }
+    String instructions(int step){
+        var body=steps.get(step).body();
+        if(!body.contains("{"))return body;
+        return body.replace("{rotate}",MillPreview.keyName()).replace("{mirror}",MillPreview.mirrorKeyName())
+            .replace("{sneak}",net.minecraft.client.Minecraft.getInstance().options.keyShift.getTranslatedKeyMessage().getString());
     }
 
-    private static Part bake(GuideLayout.Node node,GuideLayout scene){
+    private static Part bake(GuideLayout.Node node,GuideLayout scene,boolean mirrored){
         String key=node.key();
         BlockPos p=node.pos();
         boolean large=Mill.supports(key);
-        var body=large?Mill.states(key,p,node.side(),true):Map.of(p,single(node,scene));
-        var ports=large?Mill.ports(key,p,node.side()):List.<Mill.Port>of();
+        var body=large?Mill.states(key,p,node.side(),true,mirrored):Map.of(p,single(node,scene));
+        var ports=large?Mill.ports(key,p,node.side(),mirrored):List.<Mill.Port>of();
         AABB hull=new AABB(p);
         for(BlockPos cell:body.keySet())hull=hull.minmax(new AABB(cell));
         return new Part(p.getX(),p.getY(),p.getZ(),key,body.get(p),node.step(),p,body,ports,hull,node.stock());

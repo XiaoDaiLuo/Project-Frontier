@@ -4,7 +4,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -17,8 +19,35 @@ final class MillControls {
         bus.addListener(MillControls::register);
         NeoForge.EVENT_BUS.addListener(MillControls::reset);
     }
-    static int turns(Player p){return p==null?0:p.getPersistentData().getByte(KEY)&3;}
-    static void set(Player p,int n){p.getPersistentData().putByte(KEY,(byte)(n&3));}
+    private static final String CARGO="freight_container";
+    static InteractionHand hand(Player p) {
+        if(p==null||p.isSpectator())return null;
+        var hand=p.getMainHandItem().isEmpty()?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND;
+        return key(p.getItemInHand(hand)).isEmpty()?null:hand;
+    }
+    private static String key(ItemStack stack) {
+        if(stack.getItem() instanceof MillItem item)return item.key();
+        return stack.is(Industry.FREIGHT.get().asItem())?CARGO:"";
+    }
+    static String held(Player p) {
+        var hand=hand(p);
+        return hand==null?"":key(p.getItemInHand(hand));
+    }
+    // Per-player session settings. A different machine, belt or crate never
+    // inherits the previous machine's turn or mirror.
+    private static String field(String key){return CARGO.equals(key)?KEY:"frontier:mill_pose/"+key;}
+    static int turns(Player p){return turns(p,held(p));}
+    static int turns(Player p,String key){return p==null?0:p.getPersistentData().getByte(field(key))&3;}
+    static boolean mirrored(Player p){return mirrored(p,held(p));}
+    static boolean mirrored(Player p,String key) {
+        return p!=null && Mill.supports(key) && (p.getPersistentData().getByte(field(key))&4)!=0;
+    }
+    static void set(Player p,int n){set(p,n,false);}
+    static void set(Player p,int n,boolean mirror) {
+        String key=held(p);
+        if(n<0||n>3||key.isEmpty()||mirror&&!Mill.supports(key))return;
+        p.getPersistentData().putByte(field(key),(byte)(n|(mirror?4:0)));
+    }
     private static final String BELT="frontier:belt_direction";
     private static final String SLOPE="frontier:belt_slope";
     static Direction belt(Player p) {
@@ -36,7 +65,9 @@ final class MillControls {
         p.getPersistentData().putByte(SLOPE,(byte)(face!=null&&face.getAxis().isVertical()?0:Integer.signum(slope)));
     }
     private static void reset(PlayerEvent.PlayerLoggedInEvent e){
-        set(e.getEntity(),0);
+        var data=e.getEntity().getPersistentData();
+        data.remove(KEY);
+        for(String key:Mill.DESIGNS.keySet())data.remove(field(key));
         belt(e.getEntity(),null);
     }
     record BeltDirection(Direction face,int slope) implements CustomPacketPayload {
@@ -50,15 +81,26 @@ final class MillControls {
             });
         public Type<BeltDirection> type(){return ID;}
     }
-    record Orient(int turns) implements CustomPacketPayload {
+    record Orient(String key,int turns,boolean mirrored) implements CustomPacketPayload {
         static final Type<Orient> ID=new Type<>(Industry.id("turn_mill"));
         static final StreamCodec<RegistryFriendlyByteBuf,Orient> CODEC=StreamCodec.of(
-            (out,n)->out.writeByte(n.turns()&3),buf->new Orient(buf.readUnsignedByte()&3));
+            (out,n)->out.writeUtf(n.key,32).writeByte(n.turns<0||n.turns>3?255:n.turns|(n.mirrored?4:0)),
+            buf->{
+                String key=buf.readUtf(32);
+                int bits=buf.readUnsignedByte();
+                // Preserve reserved bits as invalid turns. Never mask malformed
+                // packets into a valid change of the player's placement settings.
+                return new Orient(key,bits&~4,(bits&4)!=0);
+            });
         public Type<Orient> type(){return ID;}
     }
     private static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("2").playToServer(BeltDirection.ID,BeltDirection.CODEC,(packet,ctx)->belt(ctx.player(),packet.face(),packet.slope()));
-        event.registrar("2").playToServer(Orient.ID,Orient.CODEC,(packet,ctx)->set(ctx.player(),packet.turns()));
+        event.registrar("3").playToServer(Orient.ID,Orient.CODEC,(packet,ctx)->{
+            Player player=ctx.player();
+            if(player.mayBuild() && !player.isSpectator() && player.containerMenu==player.inventoryMenu
+                    && packet.key.equals(held(player)))set(player,packet.turns,packet.mirrored);
+        });
     }
 }
 

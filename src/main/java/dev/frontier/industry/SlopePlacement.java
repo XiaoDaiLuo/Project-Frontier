@@ -56,7 +56,7 @@ final class SlopePlacement {
                     || !Mill.permits(p,pos,other)) return false;
             var base=Mill.anchor(pos,other);
             return BeltSlope.loaded(level,base) && (!(level instanceof ServerLevel w) || ClaimAccess.sameClaim(w,pos,base))
-                && Mill.complete(level,base,level.getBlockState(base));
+                && Mill.sameAssembly(other,level.getBlockState(base)) && Mill.complete(level,base,level.getBlockState(base));
         }
         if (other.getBlock() instanceof FreightContainer) {
             var base=FreightContainer.origin(pos,other);

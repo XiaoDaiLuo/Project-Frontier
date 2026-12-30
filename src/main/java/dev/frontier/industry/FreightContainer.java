@@ -44,7 +44,7 @@ public final class FreightContainer extends Block implements EntityBlock {
     @Override protected BlockState rotate(BlockState s,Rotation r){return s.setValue(FACE,r.rotate(s.getValue(FACE)));}
     @Override public BlockState getStateForPlacement(BlockPlaceContext context){
         return defaultBlockState().setValue(FACE,Mill.turn(context.getHorizontalDirection().getOpposite(),
-            MillControls.turns(context.getPlayer())));
+            MillControls.turns(context.getPlayer(),"freight_container")));
     }
     public static BlockPos origin(BlockPos pos,BlockState state){
         return pos.subtract(OFFSETS[Mill.rotation(state.getValue(FACE))][state.getValue(CELL)]);

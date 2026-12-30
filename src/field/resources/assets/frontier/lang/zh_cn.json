@@ -162,6 +162,7 @@
   "field.frontier.build.result": "已铺 %1$s  /  缺料 %2$s  /  受阻 %3$s",
   "field.frontier.print.count": "图纸已记载 %s 个方块",
   "field.frontier.print.locked": "  ·  含 %s 项固定工艺",
+  "field.frontier.print.mirrored": "  ·  镜像机 %s 台",
   "field.frontier.print.restored": "  ·  已固定 %s 台",
   "field.frontier.print.skipped": "有 %s 台新机的工艺未能恢复，请在面板中重新选择",
   "field.frontier.print.process": "记录固定工艺 · 只应用到新建的同型机器",

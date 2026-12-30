@@ -30,7 +30,7 @@ final class Unit {
     final CompoundTag page;
     final Work work;
     final int batch, speed, slope;
-    final boolean formed;
+    final boolean formed, mirrored;
     private Catalog.Process process;
     private Work.Recipe recipe;
     private Work.Part ore;
@@ -79,6 +79,8 @@ final class Unit {
         inlet = slope < 0 ? pos.above() : pos;
         outlet = slope > 0 ? pos.above() : pos;
         formed = page.getBoolean("Formed");
+        mirrored = page.getBoolean("Mirrored");
+        check(formed == Mill.supports(name) && (formed ? face.getAxis().isHorizontal() : !mirrored), "机身方向异常");
         var footprint = page.getCompound("Cells");
         var owners = page.getCompound("Claims");
         for (var k : footprint.getAllKeys()) {
@@ -92,15 +94,20 @@ final class Unit {
         }
         check(cells.containsKey(pos) && cells.containsKey(inlet) && cells.containsKey(outlet), "占格不完整");
         check(owners.size() == claims.size(), "领地凭证与占格不符");
-        if (formed) check(cells.containsKey(pos.below()) &&
-                cells.keySet().containsAll(Mill.states(name,pos,face,false).keySet()), "机身或基座记录不完整");
+        if (formed) {
+            check(cells.containsKey(pos.below()), "基座记录不完整");
+            // Symmetric footprints can have opposite hatches. Validate every
+            // recorded cell before the ledger can run with the site unloaded.
+            Mill.states(name,pos,face,false,mirrored).forEach((at,state) ->
+                    check(Site.matchesCell(state,cells.get(at)), "机身记录与方向不符"));
+        }
         if (name.equals("quench") || kind == Kind.PUMP) {
             check(cells.containsKey(pos.below()),"源液记录缺失");
             for (var side : Direction.values()) if (side != Direction.UP)
                 check(cells.containsKey(pos.below().relative(side)),"井壁记录不完整");
         }
         if (external()) check(cells.size() == 1,"端口占格不符");
-        if (formed) for (var h : Mill.ports(name,pos,face)) {
+        if (formed) for (var h : Mill.ports(name,pos,face,mirrored)) {
             check(cells.containsKey(h.pos()), "机身开口不完整");
             hatches.put(h.pos(),h);
             if (h.role().equals("power")) sockets.add(h);
@@ -311,7 +318,7 @@ final class Unit {
     long[] bindingEpochs() {
         Set<Long> chunks = new LinkedHashSet<>();
         chunks.add(ChunkPos.asLong(pos));
-        if (formed) for (BlockPos cell : Mill.states(name,pos,face,false).keySet())
+        if (formed) for (BlockPos cell : Mill.states(name,pos,face,false,mirrored).keySet())
             chunks.add(ChunkPos.asLong(cell));
         return chunks.stream().mapToLong(k -> claims.getOrDefault(k,0L)).toArray();
     }

@@ -8,7 +8,7 @@
 | Java | 64 位 Java 21 |
 | 核心 | `mods/frontier-@VERSION@.jar` |
 
-**首测请使用空目录和新世界。** 让玩家用 CurseForge 或 Prism Launcher 单独导入配套的 `ProjectFrontier-Client-CurseForge.zip`。版本、存档兼容范围和已知限制见包内的 `docs/1.2首测说明.md`。保留原服务器与原存档。如需验证旧档，先正常停服并做完整备份，仅在独立目录使用副本。切勿覆盖原服、混装核心或用旧版打开首测保存过的世界。
+**首测请使用空目录和新世界。** 让玩家用 CurseForge 或 Prism Launcher 单独导入配套的 `ProjectFrontier-Client-CurseForge.zip`。整机放置协议已更新，客户端与服务端须使用同版核心，不支持与旧版混连。版本、存档兼容范围和已知限制见包内的 `docs/1.2首测说明.md`。保留原服务器与原存档。如需验证旧档，先正常停服并做完整备份，仅在独立目录使用副本。切勿覆盖原服、混装核心或用旧版打开首测保存过的世界。
 
 ## 第一次开服
 

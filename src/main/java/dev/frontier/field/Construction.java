@@ -4,6 +4,8 @@ import dev.frontier.bridge.WarehousePlacement;
 import dev.frontier.core.IndustryLedger;
 import dev.frontier.industry.Mill;
 import dev.frontier.industry.MillItem;
+import dev.frontier.industry.MillPlan;
+import dev.frontier.industry.MillShell;
 import dev.frontier.sky.ClientChunks;
 import dev.frontier.grid.ClaimAccess;
 import dev.frontier.vault.Vault;
@@ -39,17 +41,26 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Both the preview and the server use this bounded planner. The server trusts no target
- * list from the client. Stamps carry block IDs, relative orientations and optional
+ * list from the client. Stamps carry block IDs, relative orientations, local mirrors and optional
  * fixed-process identifiers. No block entities, stock, components, owners or power.
  */
 final class Construction {
     private Construction() {}
     enum Mode { PAD3, PAD5, LINE, WALL, RISE, PIER, RING, RECLAIM }
     enum Flag { READY, MISSING, OCCUPIED, MATCHED, RECLAIM, COPY }
-    record Cell(BlockPos pos, Block block, Direction direction, Flag flag, String process) {
-        Cell(BlockPos pos,Block block,Direction direction,Flag flag) { this(pos,block,direction,flag,""); }
+    record Cell(BlockPos pos, Block block, Direction direction, Flag flag, String process, boolean mirrored) {
+        Cell(BlockPos pos,Block block,Direction direction,Flag flag) { this(pos,block,direction,flag,"",false); }
+        BlockItemStateProperties placement() {
+            var properties = orient(block, direction);
+            // Explicitly pin either handedness, independent of the builder's last manual placement.
+            return block.asItem() instanceof MillItem ? properties.with(Mill.MIRRORED,mirrored) : properties;
+        }
+        boolean placed(Player player) {
+            return block.asItem() instanceof MillItem ? matchesMachine(player,pos,block,direction,mirrored)
+                    : player.level().getBlockState(pos).is(block);
+        }
     }
-    record Pattern(int index, Block block, Direction relative, String process) {}
+    record Pattern(int index, Block block, Direction relative, String process, boolean mirrored) {}
     record BuildResult(int built, int restored, int skipped) {}
     record Plan(List<Cell> cells, BlockPos anchor, boolean capture, boolean crossesBoundary, boolean resuming, int source) {
         Plan(List<Cell> cells, BlockPos anchor, boolean capture) { this(cells,anchor,capture,false,false,0); }
@@ -59,9 +70,11 @@ final class Construction {
             return n;
         }
         int work() { return crossesBoundary ? 0 : count(Flag.READY) + count(Flag.RECLAIM); }
+        long mirrored() { return cells.stream().filter(Cell::mirrored).count(); }
     }
     static final String PRINT = "frontier_plan";
     static final String PROCESS = "process";
+    private static final String MIRRORED = "mirrored";
     static final int VOLUME = 5 * 5 * 3;
     private static final Set<String> PROCESS_PLANTS = Set.of("roller","kiln","loom","retort","refinery",
             "weaver","collider","uplink","quench");
@@ -170,10 +183,24 @@ final class Construction {
             t.putString("block", BuiltInRegistries.BLOCK.getKey(cell.block()).toString());
             Direction relative = turn(cell.direction(), -facing.get2DDataValue());
             if (relative != null) t.putInt("facing", relative.get3DDataValue());
+            if (cell.mirrored()) t.putBoolean(MIRRORED,true);
             if (!cell.process().isEmpty()) t.putString(PROCESS,cell.process());
             output.add(t);
         }
         return output;
+    }
+
+    // Reject invalid orientations before from3DDataValue can wrap them onto a different face.
+    // A null direction keeps that machine blocked in the preview without reserving stock.
+    private static Direction machineFacing(CompoundTag t) {
+        if (!t.contains("facing",Tag.TAG_INT)) return null;
+        int id = t.getInt("facing");
+        if (id < 0 || id > 5) return null;
+        Direction face = Direction.from3DDataValue(id);
+        if (!face.getAxis().isHorizontal()) return null;
+        if (t.contains(MIRRORED) && (!t.contains(MIRRORED,Tag.TAG_BYTE)
+                || t.getByte(MIRRORED) < 0 || t.getByte(MIRRORED) > 1)) return null;
+        return face;
     }
 
     /** Share the same validated entries between the shopping list and placement. */
@@ -190,10 +217,13 @@ final class Construction {
             Block block = BuiltInRegistries.BLOCK.get(key);
             if (block == null || !printable(block)) continue;
             seen[index] = true;
-            Direction relative = t.contains("facing") ? Direction.from3DDataValue(t.getInt("facing")) : null;
+            boolean machine = block.asItem() instanceof MillItem;
+            Direction relative = machine ? machineFacing(t)
+                    : t.contains("facing") ? Direction.from3DDataValue(t.getInt("facing")) : null;
+            boolean mirrored = machine && relative != null && t.getByte(MIRRORED)==1;
             // Drawings predating process locks have no such tag. Bad optional
             // metadata must not prevent otherwise valid blocks from being built.
-            entries.add(new Pattern(index,block,relative,validated(block,t.getString(PROCESS))));
+            entries.add(new Pattern(index,block,relative,validated(block,t.getString(PROCESS)),mirrored));
         }
         return entries;
     }
@@ -205,8 +235,9 @@ final class Construction {
         if (!ClientChunks.loaded(level,hit)) return new Plan(cells,hit,false);
         if(blueprint) {
             BlockState surface=level.getBlockState(hit);
-            if(surface.getBlock() instanceof dev.frontier.industry.MillShell && dev.frontier.industry.Mill.permits(player,hit,surface)) {
-                var core=dev.frontier.industry.Mill.anchor(hit,surface);
+            if(surface.getBlock() instanceof MillShell && Mill.permits(player,hit,surface)) {
+                var core=Mill.anchor(hit,surface);
+                if (!Mill.sameAssembly(surface,level.getBlockState(core))) return new Plan(cells,hit,player.isShiftKeyDown());
                 if(player.isShiftKeyDown())hit=core;
                 else {
                     BlockPos resume=SurveyorItem.resumeAnchor(player,tool,true,core);
@@ -223,14 +254,13 @@ final class Construction {
                 boolean ok = ClaimAccess.canEdit(player, p);
                 BlockState s = ok ? level.getBlockState(p) : null;
                 if (s != null && !GuardedRampBlock.upper(s) && printable(s.getBlock())
-                        && (!dev.frontier.industry.Mill.formed(s) || dev.frontier.industry.Mill.permits(player,p,s) &&
-                        dev.frontier.industry.Mill.complete(level,p,s))) {
+                        && (!Mill.formed(s) || Mill.permits(player,p,s) && Mill.complete(level,p,s))) {
                     // Client previews and cells denied by ClaimAccess never read a machine.
                     Block b=s.getBlock();
                     String process=player instanceof ServerPlayer && supportsProcess(b)
                             && level.getBlockEntity(p) instanceof ProcessPreset machine
                             ? validated(b,machine.copyProcessKey()) : "";
-                    cells.add(new Cell(p,b,orientation(s),Flag.COPY,process));
+                    cells.add(new Cell(p,b,orientation(s),Flag.COPY,process,b.asItem() instanceof MillItem && Mill.mirrored(s)));
                 } else cells.add(new Cell(p, null, null, Flag.OCCUPIED));
             }
             return new Plan(cells, hit, true);
@@ -260,10 +290,10 @@ final class Construction {
             var available = stock(player, source, entries.stream().map(e -> e.block().asItem()).toList());
             for (Pattern entry : entries) {
                 Direction facing = turn(entry.relative(), front.get2DDataValue());
-                Cell cell=test(player,point(anchor,front,entry.index()),entry.block(),facing,available,source);
-                if (cell.flag()==Flag.READY && !entry.process().isEmpty())
-                    cell=new Cell(cell.pos(),cell.block(),cell.direction(),cell.flag(),entry.process());
-                cells.add(cell);
+                BlockPos pos = point(anchor,front,entry.index());
+                // Rotating the whole drawing changes the front, never the machine's local left/right choice.
+                Flag flag = test(player,pos,entry.block(),facing,entry.mirrored(),available,source);
+                cells.add(new Cell(pos,entry.block(),facing,flag,flag==Flag.READY ? entry.process() : "",entry.mirrored()));
             }
             return new Plan(cells,anchor,false,false,resuming,source);
         }
@@ -313,7 +343,7 @@ final class Construction {
                 if (track && (staircase || mode==Mode.LINE) && !cells.isEmpty() &&
                         level instanceof net.minecraft.server.level.ServerLevel server &&
                         !ClaimAccess.sameClaim(server,cells.getLast().pos(),p)) crossesBoundary=true;
-                Cell cell = test(player, p, material, facing, available, source);
+                Cell cell = new Cell(p, material, facing, test(player, p, material, facing, false, available, source));
                 if (mode == Mode.PIER) {
                     if (cell.flag()==Flag.OCCUPIED || cell.flag()==Flag.MATCHED && (!resuming || extending)) break outer;
                     if (cell.flag()!=Flag.MATCHED) extending=true;
@@ -332,32 +362,43 @@ final class Construction {
         return ClaimAccess.canEdit(player,p) && Routing.surrounded(player.level(),p);
     }
 
-    private static Cell test(Player p, BlockPos pos, Block block, Direction facing, Map<Item,Integer> available, int source) {
+    private static boolean matchesMachine(Player player, BlockPos pos, Block block, Direction facing, boolean mirrored) {
+        Level level = player.level();
+        if (!ClientChunks.loaded(level,pos)) return false;
+        BlockState state = level.getBlockState(pos);
+        return state.is(block) && Mill.facing(state)==facing && Mill.mirrored(state)==mirrored
+                && Mill.permits(player,pos,state) && Mill.complete(level,pos,state);
+    }
+
+    private static Flag test(Player p, BlockPos pos, Block block, Direction facing, boolean mirrored,
+                             Map<Item,Integer> available, int source) {
         Level level = p.level();
-        if (!editable(p,pos)) return new Cell(pos, block, facing, Flag.OCCUPIED);
-        BlockState actual = level.getBlockState(pos);
-        BlockState target = orient(block, facing).apply(block.defaultBlockState());
-        if(block.asItem() instanceof dev.frontier.industry.MillItem mill) {
-            if(facing==null||!facing.getAxis().isHorizontal())return new Cell(pos,block,facing,Flag.OCCUPIED);
-            if(actual.is(block)&&dev.frontier.industry.Mill.facing(actual)==facing&&dev.frontier.industry.Mill.complete(level,pos,actual)
-                    &&dev.frontier.industry.Mill.permits(p,pos,actual))return new Cell(pos,block,facing,Flag.MATCHED);
-            if(!dev.frontier.industry.MillPlan.printable(p,mill.key(),pos,facing))return new Cell(pos,block,facing,Flag.OCCUPIED);
-        } else if (actual.is(block) && !GuardedRampBlock.upper(actual) && orientation(actual) == orientation(target)) return new Cell(pos, block, facing, Flag.MATCHED);
-        if (!open(actual) || !target.canSurvive(level, pos) || !level.isUnobstructed(target, pos, CollisionContext.of(p))
-            || block instanceof GuardedRampBlock && (!ClaimAccess.canEdit(p,pos.above()) || !GuardedRampBlock.clearance(level,pos,target,p))) {
-            return new Cell(pos, block, facing, Flag.OCCUPIED);
+        if (!editable(p,pos)) return Flag.OCCUPIED;
+        if (block.asItem() instanceof MillItem mill) {
+            if (facing==null || !facing.getAxis().isHorizontal()) return Flag.OCCUPIED;
+            if (matchesMachine(p,pos,block,facing,mirrored)) return Flag.MATCHED;
+            // The assembled cells have their own collision shapes, including the core.
+            if (!MillPlan.printable(p,mill.key(),pos,facing,mirrored)) return Flag.OCCUPIED;
+        } else {
+            BlockState actual = level.getBlockState(pos);
+            BlockState target = orient(block, facing).apply(block.defaultBlockState());
+            if (actual.is(block) && !GuardedRampBlock.upper(actual) && orientation(actual) == orientation(target)) return Flag.MATCHED;
+            if (!open(actual) || !target.canSurvive(level, pos) || !level.isUnobstructed(target, pos, CollisionContext.of(p))
+                || block instanceof GuardedRampBlock && (!ClaimAccess.canEdit(p,pos.above()) || !GuardedRampBlock.clearance(level,pos,target,p))) {
+                return Flag.OCCUPIED;
+            }
         }
         if (!p.hasInfiniteMaterials()) {
             if (source == 2 && p instanceof ServerPlayer sp) {
                 var team = IndustryLedger.team(sp);
                 if (team == null || !team.equals(IndustryLedger.claim(sp.serverLevel(),pos)))
-                    return new Cell(pos,block,facing,Flag.OCCUPIED);
+                    return Flag.OCCUPIED;
             }
             int left = available.getOrDefault(block.asItem(), 0);
-            if (left <= 0) return new Cell(pos, block, facing, Flag.MISSING);
+            if (left <= 0) return Flag.MISSING;
             available.put(block.asItem(), left - 1);
         }
-        return new Cell(pos, block, facing, Flag.READY);
+        return Flag.READY;
     }
 
     static int apply(ServerPlayer player, Plan plan) {
@@ -368,13 +409,9 @@ final class Construction {
         BlockPos pos = cell.pos();
         var level = player.serverLevel();
         if (cell.block().asItem() instanceof MillItem mill) {
-            if (!dev.frontier.industry.MillPlan.printable(player,mill.key(),pos,cell.direction())) return false;
-            var footprint = Mill.states(mill.key(),pos,cell.direction(),false).keySet();
-            return WarehousePlacement.place(player,source,ctx,footprint,() -> {
-                var state = level.getBlockState(pos);
-                return state.is(cell.block()) && Mill.facing(state)==cell.direction() && Mill.complete(level,pos,state)
-                        && Mill.permits(player,pos,state);
-            });
+            if (!MillPlan.printable(player,mill.key(),pos,cell.direction(),cell.mirrored())) return false;
+            var footprint = Mill.states(mill.key(),pos,cell.direction(),false,cell.mirrored()).keySet();
+            return WarehousePlacement.place(player,source,ctx,footprint,() -> cell.placed(player));
         }
         boolean ramp = cell.block() instanceof GuardedRampBlock;
         var footprint = ramp ? Set.of(pos,pos.above()) : Set.of(pos);
@@ -415,19 +452,19 @@ final class Construction {
             // Context-sensitive replaceability (for example layered snow)
             // must not redirect a paid placement one block above the preview.
             if (!new BlockPlaceContext(ctx).getClickedPos().equals(p)) continue;
-            BlockItemStateProperties rotation = orient(cell.block(), cell.direction());
+            BlockItemStateProperties rotation = cell.placement();
             BlockItemStateProperties previous = material.get(DataComponents.BLOCK_STATE);
             try {
                 if (!rotation.isEmpty()) material.set(DataComponents.BLOCK_STATE, rotation);
-                boolean placed = source == 0 ? material.useOn(ctx).consumesAction() && level.getBlockState(p).is(cell.block())
+                boolean placed = source == 0 ? material.useOn(ctx).consumesAction() && player.level()==level && cell.placed(player)
                         : fromWarehouse(player,cell,source,ctx);
                 if (placed) {
                     ++count;
                     // Only after a successful, paid placement. Never write to a
                     // pre-existing machine, a failed placement or a denied area.
                     if (!cell.process().isEmpty()) {
-                        if (player.level()==level && ClaimAccess.canEdit(player,p) && level.getBlockState(p).is(cell.block())
-                                && Mill.permits(player,p,level.getBlockState(p)) && supportsProcess(cell.block())
+                        if (player.level()==level && supportsProcess(cell.block())
+                                && matchesMachine(player,p,cell.block(),cell.direction(),cell.mirrored())
                                 && level.getBlockEntity(p) instanceof ProcessPreset machine
                                 && machine.restoreProcessKey(cell.process())) ++restored;
                         else ++skipped;

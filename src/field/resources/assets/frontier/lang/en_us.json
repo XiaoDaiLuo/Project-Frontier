@@ -162,6 +162,7 @@
   "field.frontier.build.result": "Placed %1$s  /  Missing %2$s  /  Blocked %3$s",
   "field.frontier.print.count": "Blueprint holds %s blocks",
   "field.frontier.print.locked": "  ·  %s locked processes",
+  "field.frontier.print.mirrored": "  ·  %s mirrored",
   "field.frontier.print.restored": "  ·  %s processes set",
   "field.frontier.print.skipped": "Could not restore %s processes. Select them in the new machines.",
   "field.frontier.print.process": "Copies locked processes to newly placed machines of the same type.",

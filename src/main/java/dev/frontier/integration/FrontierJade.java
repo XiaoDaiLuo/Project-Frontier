@@ -39,8 +39,7 @@ public final class FrontierJade implements IWailaPlugin {
             var level=a.getLevel();
             if(!level.hasChunkAt(p))return current;
             var s=level.getBlockState(p);
-            if(!Mill.formed(s)||s.getBlock() instanceof MillShell||!Mill.key(s).equals(Mill.key(a.getBlockState()))
-                ||Mill.facing(s)!=Mill.facing(a.getBlockState()))return current;
+            if(!Mill.sameAssembly(a.getBlockState(),s))return current;
             return r.blockAccessor().from(a).hit(a.getHitResult().withPosition(p)).blockState(s)
                 .blockEntity(()->level.getBlockEntity(p)).build();
         });

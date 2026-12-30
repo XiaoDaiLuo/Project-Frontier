@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CLIENT = 'ProjectFrontier-Client-CurseForge.zip'
 SERVER = 'ProjectFrontier-Server.zip'
 GUIDE = 'docs/1.2首测说明.md'
-CANDIDATE = Path('release/1.2.0-beta.1')
 SHARED_CONFIG = {
     'config/ftbchunks-world.snbt', 'config/ftbteams-server.snbt', 'config/terralith.json',
     'config/inventorysorter-server.toml', 'config/spark/config.json',
@@ -38,6 +37,10 @@ def version_from(root):
     if tuple(map(int, values[0].split('.')[:2])) < (1, 2):
         raise ValueError('The first-test package cannot use a legacy core')
     return values[0]
+
+
+VERSION = version_from(ROOT)
+CANDIDATE = Path('release') / VERSION
 
 
 def destination(root, output):
@@ -166,13 +169,13 @@ def main(argv=None):
         raise SystemExit('Archive validation is required')
     parser = argparse.ArgumentParser(description=__doc__)
     paths = parser.add_mutually_exclusive_group()
-    paths.add_argument('--candidate', action='store_true', help='Use release/1.2.0-beta.1 (default)')
+    paths.add_argument('--candidate', action='store_true', help=f'Use {CANDIDATE.as_posix()} (default)')
     paths.add_argument('--output', type=Path, default=CANDIDATE, help='Separate folder under release/')
     parser.add_argument('--client', action='store_true', help='Create only the CurseForge / Prism import archive')
     parser.add_argument('--check-inputs', action='store_true', help='Audit cached dependencies and list pending inputs without writing')
     args = parser.parse_args(argv)
 
-    version = version_from(ROOT)
+    version = VERSION
     stage = destination(ROOT, args.output)
     core = ROOT / 'build/libs' / f'frontier-{version}.jar'
     mods = json.loads((ROOT / 'mods.lock.json').read_bytes())

@@ -44,13 +44,13 @@ public final class DrillBlock extends Block implements EntityBlock {
     DrillBlock(boolean turbo, Properties props) {
         super(props);
         this.turbo = turbo;
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false).setValue(Mill.ASSEMBLED,false).setValue(BlockStateProperties.WATERLOGGED,false));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false).setValue(Mill.ASSEMBLED,false).setValue(Mill.MIRRORED,false).setValue(BlockStateProperties.WATERLOGGED,false));
     }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT, Mill.ASSEMBLED, BlockStateProperties.WATERLOGGED); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT, Mill.ASSEMBLED, Mill.MIRRORED, BlockStateProperties.WATERLOGGED); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
     @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
-    @Override protected BlockState mirror(BlockState s, Mirror m) { return s.setValue(FACING, m.mirror(s.getValue(FACING))); }
+    @Override protected BlockState mirror(BlockState s, Mirror m) { return Mill.formed(s) ? Mill.mirror(s,m) : s.setValue(FACING, m.mirror(s.getValue(FACING))); }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter b, BlockPos p, CollisionContext c) { return Mill.formed(s)?Mill.shape(s):BODY; }
     @Override protected net.minecraft.world.level.material.FluidState getFluidState(BlockState s) {
         return s.getValue(BlockStateProperties.WATERLOGGED)?net.minecraft.world.level.material.Fluids.WATER.getSource(false):super.getFluidState(s);

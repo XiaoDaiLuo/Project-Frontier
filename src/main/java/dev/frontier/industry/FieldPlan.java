@@ -44,15 +44,17 @@ public final class FieldPlan {
     private long sampled=-1;
     private FieldPlan(Level level,Lesson d,int page,int step,BlockPos target,Direction look){
         dimension=level.dimension();diagram=d;this.page=page;this.step=step;ahead=look;
-        rotation=switch(look){
+        rotation=rotationFor(look);
+        root=target.subtract(d.blocks.getFirst().anchor().rotate(rotation));
+    }
+    private static Rotation rotationFor(Direction look){
+        return switch(look){
             case SOUTH->Rotation.CLOCKWISE_90;case WEST->Rotation.CLOCKWISE_180;
             case NORTH->Rotation.COUNTERCLOCKWISE_90;default->Rotation.NONE;
         };
-        var first=d.blocks.getFirst();
-        root=target.subtract(new BlockPos(first.x(),first.y(),first.z()).rotate(rotation));
     }
     static boolean on(int n){return active!=null&&active.page==n;}
-    static String title(){return active==null?"施工投影":active.diagram.name+" · "+active.diagram.steps.get(active.step).name();}
+    static String title(){return active==null?"施工投影":active.diagram.name+(active.diagram.mirrored?"（镜像）":"")+" · "+active.diagram.steps.get(active.step).name();}
     static String researchCode(){
         if(active==null)return "";
         return switch(active.diagram.icon){
@@ -94,43 +96,82 @@ public final class FieldPlan {
             return "这里需涡轮钻机和 160 FE/t。星辉看第 15 节，第一课请选铁、铜等普通矿。";
         return "";
     }
+    // The first block is the normal pin. An unambiguous machine in a mill
+    // layout can also align an existing line. Never guess between two kilns.
+    private static int machinePin(Lesson d,BlockState state){
+        if(!d.hasMills||!Mill.formed(state))return -1;
+        String key=Mill.key(state);
+        int found=-1;
+        for(int i=0;i<d.blocks.size();i++){
+            var p=d.blocks.get(i);
+            if(!p.large()||!p.key().equals(key))continue;
+            if(found!=-1)return -2;
+            found=i;
+        }
+        return found;
+    }
+    static Lesson forBook(Lesson d,int page){
+        if(on(page))return active.diagram;
+        var mc=Minecraft.getInstance();
+        if(!d.hasMills||mc.player==null||mc.level==null)return d;
+        if(mc.player.pick(6.0,1f,d.blocks.getFirst().key().equals("lava")) instanceof BlockHitResult ray&&ray.getType()==HitResult.Type.BLOCK){
+            var pos=ray.getBlockPos();
+            var state=mc.level.getBlockState(pos);
+            if(state.getBlock() instanceof dev.frontier.field.DepositBlock)state=mc.level.getBlockState(pos.above());
+            if(machinePin(d,state)>=0)return d.version(Mill.mirrored(state));
+        }
+        return d.version(MillControls.mirrored(mc.player));
+    }
     static String toggle(Lesson d,int n,int s){
         var mc=Minecraft.getInstance();
-        if(mc.level==null||mc.player==null)return "进入世界后，对准地面按 H 打开图解。";
+        var guide=IndustryClient.GUIDE.getTranslatedKeyMessage().getString();
+        if(mc.level==null||mc.player==null)return "进入世界后，对准地面按 "+guide+" 打开图解。";
         if(on(n)){active=null;return "";}
         var first=d.blocks.getFirst();
         boolean liquid=first.key().equals("water")||first.key().equals("lava");
         var hit=mc.player.pick(6.0,1f,liquid);
         if(!(hit instanceof BlockHitResult ray)||hit.getType()!=HitResult.Type.BLOCK)
-            return "靠近起点，对准第一格的地面或已有方块，再按 H。";
+            return "靠近起点，对准第一格的地面或已有方块，再按 "+guide+"。";
         BlockPos target=ray.getBlockPos();
         var state=mc.level.getBlockState(target);
         Direction heading=mc.player.getDirection();
-        if(first.large()&&first.key().equals(Mill.key(state))){
-            target=Mill.anchor(target,state);
+        int pin=machinePin(d,state);
+        if(pin==-2)return "图中有多台同型机器，请瞄准第一格或图中独有的机型定位。";
+        if(pin>=0){
+            var anchor=Mill.anchor(target,state);
+            if(!ClientChunks.loaded(mc.level,anchor)||!Mill.sameAssembly(state,mc.level.getBlockState(anchor)))
+                return "请靠近机器，检查机身和底座是否完整。";
+            d=d.version(Mill.mirrored(state));
             heading=Mill.facing(state).getClockWise();
+            var delta=d.blocks.get(pin).anchor().subtract(d.blocks.getFirst().anchor());
+            target=anchor.subtract(delta.rotate(rotationFor(heading)));
+            if(first.key().endsWith("_deposit")&&(!ClientChunks.loaded(mc.level,target)
+                    ||!matchesDeposit(first,mc.level.getBlockState(target))))return "图中矿点与现场不符，请对准露天资源点定位。";
         }else if(first.key().endsWith("_deposit")){
             if(Mill.key(state).endsWith("drill")){
                 target=Mill.anchor(target,state).below();
+                if(!ClientChunks.loaded(mc.level,target))return "请靠近钻机，等矿点加载后再投影。";
                 state=mc.level.getBlockState(target);
             }
-            if(!matchesDeposit(first,state))return "请对准露天资源点或已有钻机，再按 H。";
-            if(first.key().equals("iron_deposit")){
-                String issue=starterIssue(mc.level,target);
-                if(!issue.isEmpty()){active=null;return issue;}
-            }
+            if(!matchesDeposit(first,state))return "请对准露天资源点或已有钻机，再按 "+guide+"。";
             // The drill may have been targeted via a shell cell or the deposit below it.
             var drill=mc.level.getBlockState(target.above());
-            if(Mill.key(drill).endsWith("drill")&&Mill.anchor(target.above(),drill).equals(target.above()))
+            if(Mill.key(drill).endsWith("drill")&&Mill.anchor(target.above(),drill).equals(target.above())){
                 heading=Mill.facing(drill).getClockWise();
+                d=d.version(Mill.mirrored(drill));
+            }
         }else if(liquid){
             var f=state.getFluidState();
             if(!f.isSource()||!f.is(first.key().equals("lava")?Fluids.LAVA:Fluids.WATER))
-                return "本节要先挖井。请瞄准"+first.label()+"再按 H。";
+                return "本节要先挖井。请瞄准"+first.label()+"再按 "+guide+"。";
         }else if(first.key().equals("matrix_bank")&&state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(Industry.id("launch_pad")))){
             target=target.below();
         }else if(!crate(first,state)&&!(input(first)&&depot(state))&&!state.is(first.state().getBlock())&&!state.canBeReplaced()){
             target=target.relative(ray.getDirection());
+        }
+        if(first.key().equals("iron_deposit")){
+            String issue=starterIssue(mc.level,target);
+            if(!issue.isEmpty()){active=null;return issue;}
         }
         active=new FieldPlan(mc.level,d,n,s,target,heading);
         active.sample(mc);return "";
@@ -185,24 +226,32 @@ public final class FieldPlan {
         if(closest==null)return "";
         var v=closest.pos.subtract(plan.origin);
         var terms=new StringBuilder("图解  ");
-        if(distance==0)terms.append("白点吻合");
+        boolean wrongMirror=plan.mirrored!=active.diagram.mirrored;
+        if(distance==0)terms.append(wrongMirror?"镜像不符":"白点吻合");
         else {
             if(v.getX()!=0)terms.append(v.getX()>0?"东":"西").append(Math.abs(v.getX())).append(" ");
             if(v.getZ()!=0)terms.append(v.getZ()>0?"南":"北").append(Math.abs(v.getZ())).append(" ");
             if(v.getY()!=0)terms.append(v.getY()>0?"上":"下").append(Math.abs(v.getY())).append(" ");
         }
         int turns=Math.floorMod(Mill.rotation(closest.facing)-Mill.rotation(plan.face),4);
+        if(wrongMirror)terms.append("  ·  ").append(MillPreview.mirrorKeyName()).append(active.diagram.mirrored?" 开镜像":" 关镜像");
         if(turns>0)terms.append("  ·  ").append(rotate).append(" ×").append(turns).append(" 朝").append(Lesson.compass(closest.facing));
-        else if(distance==0&&plan.clear())terms.append("  ·  右击安装");
+        else if(distance==0&&!wrongMirror&&plan.clear())terms.append("  ·  右击安装");
         else if(distance!=0)terms.append("  ·  潜行精调");
         return terms.toString();
     }
     private Map<BlockPos,BlockState> blocks(Cell c){
-        if(c.part.large())return Mill.states(c.part.key(),c.pos,c.facing,false);
+        if(c.part.large())return Mill.states(c.part.key(),c.pos,c.facing,false,diagram.mirrored);
         BlockState state=c.part.state();
         if(c.facing!=null&&state.hasProperty(BlockStateProperties.FACING))state=state.setValue(BlockStateProperties.FACING,c.facing);
         else if(c.facing!=null&&state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))state=state.setValue(BlockStateProperties.HORIZONTAL_FACING,c.facing);
         else state=state.rotate(rotation);
+        if(state.getBlock() instanceof PipeBlock){
+            // Pipe elbows store absolute input faces in addition to the output.
+            var ports=net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION;
+            for(var side:Direction.Plane.HORIZONTAL)
+                state=state.setValue(ports.get(rotation.rotate(side)),c.part.state().getValue(ports.get(side)));
+        }
         return Map.of(c.pos,state);
     }
     static void materialize(Minecraft mc,RenderLevelStageEvent event){
@@ -278,6 +327,8 @@ public final class FieldPlan {
         boolean placed=state.is(part.state().getBlock());
         if(placed&&!Mill.formed(state))return new Check(TURN,at,"旧机需重放");
         boolean drill=part.key().endsWith("drill");
+        if(placed&&Mill.mirrored(state)!=diagram.mirrored)
+            return new Check(TURN,at,diagram.mirrored?"需要镜像机":"需要非镜像机");
         if(placed&&Mill.facing(state)!=face)return new Check(TURN,at,drill?"对准现机重开投影":"转向后重放");
         BlockPos under=at.below();
         if(!ClientChunks.loaded(level,under))return judged(OTHER);
@@ -292,15 +343,15 @@ public final class FieldPlan {
                 return new Check(BLOCKED,under,"下方要熔岩源");
         }else if(!placed&&!base.isFaceSturdy(level,under,Direction.UP)&&!(base.getBlock() instanceof dev.frontier.field.DepositBlock))
             return new Check(BLOCKED,under,"锚点下需垫实");
-        if(!placed&&MillPlan.printable(mc.player,part.key(),at,face))return judged(FREE);
+        if(!placed&&MillPlan.printable(mc.player,part.key(),at,face,diagram.mirrored))return judged(FREE);
         boolean unloaded=false;
         for(var c:design.cells){
-            var cell=design.at(at,face,c);
+            var cell=design.at(at,face,c,diagram.mirrored);
             if(outside(level,cell))return new Check(BLOCKED,cell,"超出建筑范围");
             if(!ClientChunks.loaded(level,cell)){unloaded=true;continue;}
             var actual=level.getBlockState(cell);
             if(placed){
-                if(!design.matches(actual,c,face))return new Check(BLOCKED,cell,"机身不完整");
+                if(!design.matches(actual,c,face,diagram.mirrored))return new Check(BLOCKED,cell,"机身不完整");
             }else if(actual.hasBlockEntity()||!actual.canBeReplaced()||!actual.getFluidState().isEmpty()
                 &&!(drill&&actual.getFluidState().is(Fluids.WATER)&&actual.getFluidState().isSource())){
                 return new Check(BLOCKED,cell,"占用");
@@ -394,7 +445,7 @@ public final class FieldPlan {
             if(facing!=null)name+=" · 朝"+Lesson.compass(facing);
             AABB hull=p.at(root,rotation);
             if(p.key().equals("pylon"))hull=hull.expandTowards(0,3,0);
-            var ports=p.large()?Mill.ports(p.key(),pos,facing):List.<Mill.Port>of();
+            var ports=p.large()&&check.color()!=TURN?Mill.ports(p.key(),pos,facing,diagram.mirrored):List.<Mill.Port>of();
             visible.add(new Cell(p,pos,facing,check.color(),name,hull,ports,check.fault(),check.reason()));
             taking.add(pos);
             total++;
@@ -405,7 +456,12 @@ public final class FieldPlan {
         // current step adds a line, a power source, or a cable terminal against it.
         for(var part:diagram.blocks)if(part.step()<step&&part.large()){
             var anchor=root.offset(part.anchor().rotate(rotation));
-            for(var port:Mill.ports(part.key(),anchor,expected(part)))
+            if(!ClientChunks.loaded(mc.level,anchor))continue;
+            var state=mc.level.getBlockState(anchor);
+            var face=expected(part);
+            if(Mill.formed(state)&&(!state.is(part.state().getBlock())||Mill.facing(state)!=face
+                    ||Mill.mirrored(state)!=diagram.mirrored))continue;
+            for(var port:Mill.ports(part.key(),anchor,face,diagram.mirrored))
                 if(taking.contains(port.pos().relative(port.face())))references.add(port);
         }
     }
@@ -502,11 +558,11 @@ public final class FieldPlan {
         active.status(mc,event.getGuiGraphics());
     }
     private void status(Minecraft mc,net.minecraft.client.gui.GuiGraphics g){
-        String label="图解 "+(page+1)+"  ·  "+(step+1)+"/"+diagram.steps.size()+"  "+diagram.steps.get(step).name();
+        String label=(diagram.mirrored?"镜像图解 ":"图解 ")+(page+1)+"  ·  "+(step+1)+"/"+diagram.steps.size()+"  "+diagram.steps.get(step).name();
         String detail;
         int color=FREE;
         String help=IndustryClient.GUIDE.getTranslatedKeyMessage().getString()+" 图解  ·  Alt + 滚轮换步  ·  "
-            +IndustryClient.PLAN.getTranslatedKeyMessage().getString()+" 备料  ·  向"+Lesson.compass(ahead);
+            +IndustryClient.PLAN.getTranslatedKeyMessage().getString()+" 备料  ·  "+(diagram.mirrored?"图东朝":"向")+Lesson.compass(ahead);
         if(focus!=null){
             color=focus.color;
             detail=switch(color){case FIT->"吻合";case BLOCKED->"占用";case TURN->"检查朝向或模式";case OTHER->"待加载";default->"待放";};
@@ -519,14 +575,14 @@ public final class FieldPlan {
                     focusPort.pos().relative(focusPort.face()).toShortString();
             }else if(focus.part.large()){
                 help="锚点 "+focus.pos.toShortString()+"  ·  "+focus.part.dimensions()+"  ·  "
-                    +Component.keybind("key.frontier.orient").getString()+" 转向";
+                    +MillPreview.keyName()+" 转向  "+MillPreview.mirrorKeyName()+" 镜像";
             }
          }else if(total==0){
             boolean cut=diagram.cables.stream().anyMatch(c->c.removal()==step);
             long spans=diagram.cables.stream().filter(c->c.step()==step).count();
             detail=cut?"拆红线 · 右击一端，再潜行右击另一端":spans>0?"用架线盘接 "+spans+" 跨 · 备导线 "+spans+" 根":
                 diagram.icon.equals("haul_head")&&step+1==diagram.steps.size()?"母站存足 2,944 FE · 单圈试车 · 查收 16 圆石":
-                diagram.icon.equals("haul_head")?"在母站挂车配货，再验线、登记":diagram.steps.get(step).body();
+                diagram.icon.equals("haul_head")?"在母站挂车配货，再验线、登记":diagram.instructions(step);
             color=cut?0xff7959:TURN;
         }
         else if(pending>0){

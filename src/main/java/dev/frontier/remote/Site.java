@@ -48,7 +48,16 @@ final class Site {
     static String signature(BlockState s) {
         // Research controls its activity indicator independently.
         if (s.hasProperty(BlockStateProperties.LIT)) s = s.setValue(BlockStateProperties.LIT,false);
+        // Version 1 pages predate the mirrored property. Keep their exact
+        // signatures for ordinary machines, including waterlogged drills.
+        if (s.hasProperty(Mill.MIRRORED) && !Mill.mirrored(s))
+            return s.toString().replace(",mirrored=false","");
         return s.toString();
+    }
+
+    static boolean matchesCell(BlockState expected, String saved) {
+        return signature(expected).equals(saved) || expected.hasProperty(BlockStateProperties.WATERLOGGED)
+                && signature(expected.setValue(BlockStateProperties.WATERLOGGED,true)).equals(saved);
     }
 
     static void authority(ServerPlayer p, UUID team, BlockPos at) {
@@ -91,15 +100,20 @@ final class Site {
         check(entity != null && !entity.isRemoved() && !(entity instanceof Shell),"设备未就绪");
         String reason = "需要完整设备 " + pos.toShortString();
         boolean formed = Mill.formed(state);
+        if (Mill.formed(part)) check(Mill.sameAssembly(part,state), reason);
+        boolean mirrored = formed && Mill.mirrored(state);
         var face = state.getBlock() instanceof LineBlock ? state.getValue(LineBlock.FACE) : Mill.facing(state);
         Set<BlockPos> cells = new LinkedHashSet<>();
         cells.add(pos);
         if (formed) {
-            cells.addAll(Mill.states(name,pos,face,false).keySet());
+            cells.addAll(Mill.states(name,pos,face,false,mirrored).keySet());
             for (var cell : cells) local(level,cell);
-            check(Mill.complete(level,pos,state), reason);
+            check(cells.contains(at) && Mill.complete(level,pos,state), reason);
             cells.add(pos.below());
             var base = local(level,pos.below()).getBlockState(pos.below());
+            // Locking a single cell of another assembly could leave an
+            // orphan when that assembly is dismantled via a different cell.
+            check(!Mill.formed(base),"机身不能用作托管基座，请另垫一层实心方块");
             check(!base.hasBlockEntity() && (name.equals("quench") || base.getBlock() instanceof DepositBlock ||
                     base.isFaceSturdy(level,pos.below(),Direction.UP)), "请使用固定实心基座");
         } else if (Mill.supports(name)) {
@@ -114,6 +128,7 @@ final class Site {
             for (var side : Direction.values()) if (side != Direction.UP) {
                 var atWall = source.relative(side);
                 var wall = local(level,atWall).getBlockState(atWall);
+                check(!Mill.formed(wall),"托管井壁不能借用机身，请另垫实心方块 " + atWall.toShortString());
                 check(!wall.hasBlockEntity() && wall.getFluidState().isEmpty()
                         && wall.isCollisionShapeFullBlock(level,atWall) && wall.isFaceSturdy(level,atWall,side.getOpposite())
                         && !(wall.getBlock() instanceof net.minecraft.world.level.block.FallingBlock),
@@ -158,6 +173,7 @@ final class Site {
         page.putString("Type",name);
         page.putString("Face",face.getName());
         page.putBoolean("Formed",formed);
+        if (formed) page.putBoolean("Mirrored",mirrored);
         page.putInt("Slope",BeltSlope.rise(state));
         var states = new CompoundTag();
         var claims = new CompoundTag();

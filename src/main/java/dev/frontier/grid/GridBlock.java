@@ -20,6 +20,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -38,10 +40,18 @@ import org.jetbrains.annotations.Nullable;
 
 public class GridBlock extends Block implements EntityBlock {
     static final class Generator extends GridBlock {
-        Generator(Grid.Kind kind){super(kind);registerDefaultState(defaultBlockState().setValue(dev.frontier.industry.Mill.ASSEMBLED,false));}
+        Generator(Grid.Kind kind){super(kind);registerDefaultState(defaultBlockState().setValue(dev.frontier.industry.Mill.ASSEMBLED,false).setValue(dev.frontier.industry.Mill.MIRRORED,false));}
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {
             super.createBlockStateDefinition(builder);
-            builder.add(dev.frontier.industry.Mill.ASSEMBLED);
+            builder.add(dev.frontier.industry.Mill.ASSEMBLED,dev.frontier.industry.Mill.MIRRORED);
+        }
+        @Override protected BlockState rotate(BlockState state,Rotation rotation) {
+            return dev.frontier.industry.Mill.formed(state) ? state.setValue(FACING,rotation.rotate(state.getValue(FACING)))
+                    : super.rotate(state,rotation);
+        }
+        @Override protected BlockState mirror(BlockState state,Mirror mirror) {
+            return dev.frontier.industry.Mill.formed(state) ? dev.frontier.industry.Mill.mirror(state,mirror)
+                    : super.mirror(state,mirror);
         }
     }
     static final DirectionProperty FACING = BlockStateProperties.FACING;

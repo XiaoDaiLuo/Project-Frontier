@@ -44,7 +44,7 @@ public final class MillAudio {
     private record Site(BlockPos anchor, BlockState state, String key, Vec3 centre,
                         int minX, int minZ, int maxX, int maxZ) {
         static Site of(BlockPos pos, BlockState state, String key) {
-            AABB box=Mill.bounds(key,pos,Mill.facing(state));
+            AABB box=Mill.bounds(key,pos,Mill.facing(state),Mill.mirrored(state));
             return new Site(pos.immutable(),state,key,box.getCenter(),
                 Mth.floor(box.minX)>>4,Mth.floor(box.minZ)>>4,
                 (Mth.ceil(box.maxX)-1)>>4,(Mth.ceil(box.maxZ)-1)>>4);
@@ -64,7 +64,7 @@ public final class MillAudio {
             if(!(be instanceof MillUnit) || be.isRemoved())return null;
             var current=be.getBlockState();
             return current.is(state.getBlock()) && Mill.formed(current) &&
-                Mill.facing(current)==Mill.facing(state) ? current : null;
+                Mill.facing(current)==Mill.facing(state) && Mill.mirrored(current)==Mill.mirrored(state) ? current : null;
         }
     }
 

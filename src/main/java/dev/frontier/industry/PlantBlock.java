@@ -24,12 +24,12 @@ public final class PlantBlock extends Block implements EntityBlock {
         super(Properties.of().strength(3.0f,8.0f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.METAL)
             .lightLevel(s->s.getValue(LIT)?7:0).pushReaction(PushReaction.BLOCK));
         this.key=key;
-        registerDefaultState(defaultBlockState().setValue(FACE,Direction.NORTH).setValue(LIT,false).setValue(Mill.ASSEMBLED,false));
+        registerDefaultState(defaultBlockState().setValue(FACE,Direction.NORTH).setValue(LIT,false).setValue(Mill.ASSEMBLED,false).setValue(Mill.MIRRORED,false));
     }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACE,LIT,Mill.ASSEMBLED);}
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACE,LIT,Mill.ASSEMBLED,Mill.MIRRORED);}
     @Override public BlockState getStateForPlacement(BlockPlaceContext c){return defaultBlockState().setValue(FACE,c.getHorizontalDirection().getOpposite());}
     @Override protected BlockState rotate(BlockState s,Rotation r){return s.setValue(FACE,r.rotate(s.getValue(FACE)));}
-    @Override protected BlockState mirror(BlockState s,Mirror m){return rotate(s,m.getRotation(s.getValue(FACE)));}
+    @Override protected BlockState mirror(BlockState s,Mirror m){return Mill.formed(s)?Mill.mirror(s,m):rotate(s,m.getRotation(s.getValue(FACE)));}
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState s,net.minecraft.world.level.BlockGetter w,BlockPos p,net.minecraft.world.phys.shapes.CollisionContext c){
         return Mill.formed(s)?Mill.shape(s):super.getShape(s,w,p,c);
     }

@@ -30,6 +30,7 @@ import net.neoforged.neoforge.registries.*;
 public final class Mill {
     private Mill() {}
     public static final BooleanProperty ASSEMBLED = BooleanProperty.create("assembled");
+    public static final BooleanProperty MIRRORED = BooleanProperty.create("mirrored");
     static final DirectionProperty FACE = BlockStateProperties.HORIZONTAL_FACING;
     static final BooleanProperty LIT = BlockStateProperties.LIT;
     static final BooleanProperty WET = BlockStateProperties.WATERLOGGED;
@@ -52,15 +53,16 @@ public final class Mill {
         void init(Cell core, int index) {
             this.index=index;
             face=side==null?null:Objects.requireNonNull(Direction.byName(side));
-            offsets=new BlockPos[4];
-            volumes=new VoxelShape[4];
-            for(int i=0;i<4;i++) {
+            offsets=new BlockPos[8];
+            volumes=new VoxelShape[8];
+            for(int i=0;i<8;i++) {
                 offsets[i]=turn(x-core.x,y-core.y,z-core.z,i);
                 var parts=new VoxelShape[boxes.length];
                 for(int j=0;j<boxes.length;j++) {
                     double[] b=boxes[j];
                     double x1=b[0],z1=b[2],x2=b[3],z2=b[5];
-                    for(int k=0;k<i;k++) {
+                    if((i&4)!=0){x1=16-b[3];x2=16-b[0];}
+                    for(int k=0;k<(i&3);k++) {
                         double oldX1=x1,oldX2=x2,oldZ1=z1;
                         x1=16-z2; z1=oldX1; x2=16-oldZ1; z2=oldX2;
                     }
@@ -86,18 +88,21 @@ public final class Mill {
         }
         Block block() { return BuiltInRegistries.BLOCK.get(Industry.id(key)); }
         boolean drill() { return key.endsWith("drill"); }
-        boolean matches(BlockState state, Cell at, Direction direction) {
+        boolean matches(BlockState state, Cell at, Direction direction, boolean mirror) {
+            if(mirrored(state)!=mirror)return false;
             if(at==core) return state.is(block()) && formed(state) && facing(state)==direction;
             return state.is(shell.get()) && shell.get().cell(state)==at && facing(state)==direction;
         }
-        BlockState state(Cell at, Direction face, boolean lit) {
+        BlockState state(Cell at, Direction face, boolean lit, boolean mirror) {
             if(at==core) {
                 BlockState s=block().defaultBlockState().setValue(ASSEMBLED,true).setValue(LIT,lit);
-                return s.setValue(s.hasProperty(FACE)?FACE:BlockStateProperties.FACING,face);
+                return s.setValue(s.hasProperty(FACE)?FACE:BlockStateProperties.FACING,face).setValue(MIRRORED,mirror);
             }
-            return shell.get().part(at.index-1,face);
+            return shell.get().part(at.index-1,face).setValue(MIRRORED,mirror);
         }
-        BlockPos at(BlockPos anchor, Direction face, Cell c) {return anchor.offset(c.offsets[rotation(face)]);}
+        BlockPos at(BlockPos anchor, Direction face, Cell c, boolean mirror) {
+            return anchor.offset(c.offsets[rotation(face,mirror)]);
+        }
     }
     private static Map<String,Design> read() {
         var all=new LinkedHashMap<String,Design>();
@@ -136,28 +141,57 @@ public final class Mill {
         }
         return Direction.NORTH;
     }
+    public static boolean mirrored(BlockState state) {
+        return state.hasProperty(MIRRORED) && state.getValue(MIRRORED);
+    }
+    /** Structure templates mirror both the cells' world coordinates and their
+     * states. Any reflection reverses handedness, even if the front stays put. */
+    public static BlockState mirror(BlockState state,net.minecraft.world.level.block.Mirror mirror) {
+        if(mirror==net.minecraft.world.level.block.Mirror.NONE || !formed(state))return state;
+        var property=state.hasProperty(FACE)?FACE:BlockStateProperties.FACING;
+        return state.setValue(property,mirror.mirror(state.getValue(property))).cycle(MIRRORED);
+    }
+    /** Callers obtain the candidate core position with anchor(partPos,part). */
+    public static boolean sameAssembly(BlockState part,BlockState core) {
+        return formed(part) && formed(core) && !(core.getBlock() instanceof MillShell)
+            && design(part)!=null && design(part)==design(core) && facing(part)==facing(core) && mirrored(part)==mirrored(core);
+    }
+    // Low two bits = clockwise quarter turns. Bit 2 reflects the north-facing
+    // design across the core's vertical centreline BEFORE that rotation.
+    static int rotation(Direction face,boolean mirror) {
+        return rotation(face)|(mirror?4:0);
+    }
     static int rotation(Direction face) {
         return switch(face){case EAST->1;case SOUTH->2;case WEST->3;default->0;};
     }
     static Direction turn(Direction dir,int n) {
+        if(dir.getAxis().isVertical())return dir;
+        if((n&4)!=0 && dir.getAxis()==Direction.Axis.X)dir=dir.getOpposite();
         return switch(n&3){case 1->dir.getClockWise();case 2->dir.getOpposite();case 3->dir.getCounterClockWise();default->dir;};
     }
     static BlockPos turn(int x,int y,int z,int n) {
+        if((n&4)!=0)x=-x;
         return switch(n&3){case 1->new BlockPos(-z,y,x);case 2->new BlockPos(-x,y,-z);case 3->new BlockPos(z,y,-x);default->new BlockPos(x,y,z);};
     }
     public static BlockPos at(String key,BlockPos anchor,Direction face,int x,int y,int z) {
+        return at(key,anchor,face,false,x,y,z);
+    }
+    public static BlockPos at(String key,BlockPos anchor,Direction face,boolean mirror,int x,int y,int z) {
         Cell c=DESIGNS.get(key).core;
-        return anchor.offset(turn(x-c.x,y-c.y,z-c.z,rotation(face)));
+        return anchor.offset(turn(x-c.x,y-c.y,z-c.z,rotation(face,mirror)));
     }
     public static BlockPos anchor(BlockPos p,BlockState s) {
-        if(s.getBlock() instanceof MillShell shell)return p.subtract(shell.cell(s).offsets[rotation(facing(s))]);
+        if(s.getBlock() instanceof MillShell shell)return p.subtract(shell.cell(s).offsets[rotation(facing(s),mirrored(s))]);
         return p;
     }
     public static List<Port> ports(String key,BlockPos anchor,Direction face) {
+        return ports(key,anchor,face,false);
+    }
+    public static List<Port> ports(String key,BlockPos anchor,Direction face,boolean mirror) {
         var d=DESIGNS.get(key);
         if(d==null)return List.of();
         var result=new ArrayList<Port>(d.ports.length);
-        for(Cell c:d.ports)result.add(new Port(d.at(anchor,face,c),turn(c.face,rotation(face)),c.role,c.lane));
+        for(Cell c:d.ports)result.add(new Port(d.at(anchor,face,c,mirror),turn(c.face,rotation(face,mirror)),c.role,c.lane));
         return result;
     }
     public static boolean control(BlockState s) {
@@ -168,20 +202,23 @@ public final class Mill {
         Design d=design(s);
         if(d==null)return null;
         Cell c=s.getBlock() instanceof MillShell shell?shell.cell(s):d.core;
-        return c.role==null?null:new Port(p,turn(c.face,rotation(facing(s))),c.role,c.lane);
+        return c.role==null?null:new Port(p,turn(c.face,rotation(facing(s),mirrored(s))),c.role,c.lane);
     }
     public static Map<BlockPos,BlockState> states(String key,BlockPos anchor,Direction face,boolean lit) {
+        return states(key,anchor,face,lit,false);
+    }
+    public static Map<BlockPos,BlockState> states(String key,BlockPos anchor,Direction face,boolean lit,boolean mirror) {
         var d=DESIGNS.get(key);
         if(d==null || !face.getAxis().isHorizontal())return Map.of();
         Map<BlockPos,BlockState> result=new LinkedHashMap<>();
-        for(Cell c:d.cells)result.put(d.at(anchor,face,c),d.state(c,face,lit));
+        for(Cell c:d.cells)result.put(d.at(anchor,face,c,mirror),d.state(c,face,lit,mirror));
         return result;
     }
     public static VoxelShape shape(BlockState state) {
         Design d=design(state);
         if(d==null)return Shapes.block();
         Cell c=state.getBlock() instanceof MillShell shell?shell.cell(state):d.core;
-        return c.volumes[rotation(facing(state))];
+        return c.volumes[rotation(facing(state),mirrored(state))];
     }
     public static String portLabel(Port p) {
         return switch(p.role()) {
@@ -198,21 +235,25 @@ public final class Mill {
         var d=design(s);
         if(d==null)return false;
         Direction front=facing(s);
+        boolean mirror=mirrored(s);
         for(var c:d.cells){
-            var p=d.at(a,front,c);
-            if(!world.hasChunkAt(p)||!d.matches(world.getBlockState(p),c,front))return false;
+            var p=d.at(a,front,c,mirror);
+            if(!world.hasChunkAt(p)||!d.matches(world.getBlockState(p),c,front,mirror))return false;
         }
         return true;
     }
     public static net.minecraft.world.phys.AABB bounds(String key,BlockPos pos,Direction face) {
+        return bounds(key,pos,face,false);
+    }
+    public static net.minecraft.world.phys.AABB bounds(String key,BlockPos pos,Direction face,boolean mirror) {
         var d=DESIGNS.get(key);
-        return net.minecraft.world.phys.AABB.encapsulatingFullBlocks(at(key,pos,face,0,0,0),at(key,pos,face,d.w-1,d.h-1,d.d-1));
+        return net.minecraft.world.phys.AABB.encapsulatingFullBlocks(at(key,pos,face,mirror,0,0,0),at(key,pos,face,mirror,d.w-1,d.h-1,d.d-1));
     }
     public static boolean near(Player p, BlockPos pos, BlockState s, double margin) {
         if(p.canInteractWithBlock(pos,margin))return true;
         if(!formed(s))return false;
         var d=design(s);
-        if(d!=null)for(Cell c:d.cells)if(p.canInteractWithBlock(d.at(pos,facing(s),c),1.5))return true;
+        if(d!=null)for(Cell c:d.cells)if(p.canInteractWithBlock(d.at(pos,facing(s),c,mirrored(s)),1.5))return true;
         return false;
     }
     public static boolean permits(Player p,BlockPos pos,BlockState s) {
@@ -222,7 +263,7 @@ public final class Mill {
         if(d==null)return false;
         BlockPos origin=anchor(pos,s);
         for(Cell c:d.cells) {
-            BlockPos at=d.at(origin,facing(s),c);
+            BlockPos at=d.at(origin,facing(s),c,mirrored(s));
             if(!ClaimAccess.canEdit(p,at))return false;
         }
         return true;
@@ -235,8 +276,20 @@ public final class Mill {
             player.displayClientMessage(Component.literal("§c整机需要全部加载，并有权拆除每一部分。"),true);
             return;
         }
+        // Older remote registrations may lock just a roof cell as another
+        // machine's footing. Only a real dismantle needs this extra check.
+        BlockPos origin=anchor(e.getPos(),s);
+        var d=design(s);
+        for(Cell c:d.cells) {
+            var pos=d.at(origin,facing(s),c,mirrored(s));
+            if(dev.frontier.remote.RemoteWorks.managed(player.serverLevel(),pos)) {
+                e.setCanceled(true);
+                player.displayClientMessage(Component.literal("§e机身被分厂占用，请先停机交还。"),true);
+                return;
+            }
+        }
         if(!player.isCreative()&&!player.isShiftKeyDown() &&
-                player.level().getBlockEntity(anchor(e.getPos(),s)) instanceof PlantEntity plant && plant.storedLiquid()>0) {
+                player.level().getBlockEntity(origin) instanceof PlantEntity plant && plant.storedLiquid()>0) {
             e.setCanceled(true);
             player.displayClientMessage(Component.literal("§e还有 "+plant.storedLiquid()+" mB 液体。请先回收，或潜行拆除并丢弃余液。"),true);
         }
@@ -249,14 +302,15 @@ public final class Mill {
         BlockPos origin=anchor(pos,old), previous=REMOVING.get();
         if(origin.equals(previous)||!world.hasChunkAt(origin))return;
         Direction face=facing(old);
-        if(!pos.equals(origin) && !d.matches(world.getBlockState(origin),d.core,face))return;
+        boolean mirror=mirrored(old);
+        if(!pos.equals(origin) && !d.matches(world.getBlockState(origin),d.core,face,mirror))return;
         REMOVING.set(origin);
         try {
             for(Cell c:d.cells) {
-                BlockPos p=d.at(origin,face,c);
+                BlockPos p=d.at(origin,face,c,mirror);
                 if(pos.equals(p)||!world.hasChunkAt(p))continue;
                 BlockState part=world.getBlockState(p);
-                if(d.matches(part,c,face))world.removeBlock(p,false);
+                if(d.matches(part,c,face,mirror))world.removeBlock(p,false);
             }
         } finally {
             if(previous==null)REMOVING.remove();else REMOVING.set(previous);

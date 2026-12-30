@@ -142,7 +142,7 @@ final class Routing {
             if (!loaded(level,controller)) return "unloaded";
             if (!linked(level,host,controller) || !Mill.permits(p,host,state)) return "claim";
             BlockState core=level.getBlockState(controller);
-            if (!Mill.key(state).equals(Mill.key(core)) || Mill.facing(state)!=Mill.facing(core)
+            if (!Mill.sameAssembly(state,core)
                     || !Mill.complete(level,controller,core)) return "port";
             return null;
         }

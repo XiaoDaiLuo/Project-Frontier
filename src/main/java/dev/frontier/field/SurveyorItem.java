@@ -12,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -106,12 +107,19 @@ public final class SurveyorItem extends Item {
         return "build.help";
     }
 
+    static MutableComponent withMirrors(Component text, long count) {
+        var result=text.copy();
+        if (count>0) result.append(Field.text("print.mirrored",count));
+        return result;
+    }
+
     private void shoppingList(ServerPlayer player, ItemStack stack) {
         var total = new LinkedHashMap<Item, Integer>();
-        int processes=0;
+        int processes=0, mirrored=0;
         for (var entry : Construction.pattern(stack)) {
             total.merge(entry.block().asItem(),1,Integer::sum);
             if(!entry.process().isEmpty()) ++processes;
+            if(entry.mirrored()) ++mirrored;
         }
         if (total.isEmpty()) {
             player.displayClientMessage(Field.text("print.help"), true);
@@ -119,7 +127,7 @@ public final class SurveyorItem extends Item {
         }
         int source = Construction.source(player);
         var stock = Construction.stock(player,source,total.keySet());
-        var message = Field.text("print.parts").copy().withStyle(ChatFormatting.AQUA);
+        var message = withMirrors(Field.text("print.parts"),mirrored).withStyle(ChatFormatting.AQUA);
         if (source != 0) message.append(Field.text("supply." + source));
         if(processes>0) message.append(Field.text("print.locked",processes));
         int row = 0;
@@ -152,7 +160,7 @@ public final class SurveyorItem extends Item {
             else {
                 CustomData.update(DataComponents.CUSTOM_DATA, tool, tag -> {tag.put(Construction.PRINT,entries);tag.remove(RESUME);});
                 long fixed=plan.cells().stream().filter(s->!s.process().isEmpty()).count();
-                var text=Field.text("print.count", entries.size()).copy();
+                var text=withMirrors(Field.text("print.count", entries.size()),plan.mirrored());
                 if(fixed>0) text.append(Field.text("print.locked",fixed));
                 player.displayClientMessage(text, true);
                 player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, .8f, 1f);
@@ -197,8 +205,9 @@ public final class SurveyorItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext ctx, List<Component> tips, TooltipFlag flag) {
         if (blueprint) {
-            int count = ScannerItem.data(stack).getList(Construction.PRINT, Tag.TAG_COMPOUND).size();
-            tips.add(Field.text("print.count", count).copy().withStyle(ChatFormatting.AQUA));
+            var entries=Construction.pattern(stack);
+            long mirrored=entries.stream().filter(Construction.Pattern::mirrored).count();
+            tips.add(withMirrors(Field.text("print.count", entries.size()),mirrored).withStyle(ChatFormatting.AQUA));
             tips.add(Field.text("print.help").copy().withStyle(ChatFormatting.GRAY));
             tips.add(Field.text("supply.print").copy().withStyle(ChatFormatting.GRAY));
             tips.add(Field.text("print.process").copy().withStyle(ChatFormatting.GRAY));

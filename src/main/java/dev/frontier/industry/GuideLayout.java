@@ -25,6 +25,28 @@ final class GuideLayout {
     private final List<double[]> terminals = new ArrayList<>();
 
     private GuideLayout(String name, String icon) { this.name=name; this.icon=icon; }
+    // Only offered for diagrams with mills. Reflect the whole local layout before
+    // baking joints, so lines, tanks and cables stay attached to the same ports.
+    GuideLayout reflected(){
+        var result=new GuideLayout(name,icon);
+        for(var s:steps)result.step(reflectCompass(s.name),reflectCompass(s.body));
+        for(var n:parts){
+            var p=n.pos;
+            Direction side=n.side.getAxis()==Axis.X?n.side.getOpposite():n.side;
+            var part=new Node(new BlockPos(-p.getX(),p.getY(),p.getZ()),n.key,side,n.step,n.stock);
+            result.parts.add(part);
+            result.cells.put(part.pos,part);
+        }
+        // Node coordinates are cell indices. Cable ends are continuous block
+        // coordinates, reflected about the same cell centre at x = 0.5.
+        for(var c:cables)result.cables.add(new Cable(1-c.x,c.y,c.z,1-c.x2,c.y2,c.z2,c.step,c.removal));
+        return result;
+    }
+    private static String reflectCompass(String text){
+        char[] chars=text.toCharArray();
+        for(int i=0;i<chars.length;i++)chars[i]=switch(chars[i]){case '东'->'西';case '西'->'东';default->chars[i];};
+        return new String(chars);
+    }
     private GuideLayout step(String name, String text) {
         steps.add(new Step(name,text));
         return this;
@@ -136,11 +158,11 @@ final class GuideLayout {
         return new GuideLayout("第一座矿站","drill")
             .step("选一处资源点","先选铁、铜等普通矿。已有钻机按机身对位。D04 开涡轮钻机与钻石，D11 开星辉，需 160 FE/t。")
             .block(0,0,"iron_deposit")
-            .step("一件钻机，整机落地","矿点上方留出 3×3、高 4 格。脚下锚点在底面中央，向电口所在侧站开，面向矿点放一台钻机。")
+            .step("一件钻机，整机落地","矿点上方留出 3×3、高 4 格。面向矿点，底面中央白点对准矿心。手持整机按 {rotate} 转向，{mirror} 左右镜像，{sneak} + {rotate} 同时复位。")
             .add(0,1,0,"drill",NORTH)
             .step("贴住正面的电口","潜行将炭火发电机贴在钻机前脸底层中央的电口，放煤或木炭。钻机每刻取 24 FE，电源可供 48。")
             .add(0,1,-2,"hearth_generator",NORTH)
-            .step("从出料面引出矿物","从出料口直出两段带，箭头指向木桶或工业箱。潜行贴机放置，按 R 转向。按 V 看俯视图。")
+            .step("从出料面引出矿物","从出料口直出两段带，箭头指向木桶或工业箱。潜行贴机放置，按 {rotate} 转向。按 V 看俯视图。")
             .add(2,1,0,"belt",EAST).add(3,1,0,"belt",EAST).add(4,1,0,"barrel",UP);
     }
     private static GuideLayout plates(){
@@ -257,7 +279,7 @@ final class GuideLayout {
 
     private static GuideLayout plateLine(){
         var l=new GuideLayout("每分钟六十张铁板","iron_plate")
-            .step("四路粗铁","留出 16×14 平地。面对出料方向，起点木桶左侧还要两格。四桶各供每分钟 15 份粗铁，也可用收货站。");
+            .step("四路粗铁","留出 16×14 平地。图中起点木桶北侧还要两格。四桶各供每分钟 15 份粗铁，也可用收货站。");
         for(int z:new int[]{2,5,9,12})l.store(0,z,"minecraft:raw_iron");
         l.step("先两两合流","第一段带正背对料桶。两对带各转一次，左右汇到一台合流器。合流器的箭头都朝东。");
         for(int z:new int[]{4,11})l.belt(1,z-2,2,z-2,2,z).belt(1,z+1,2,z+1,2,z).unit(2,z,"merger",EAST);
@@ -287,10 +309,10 @@ final class GuideLayout {
             .feed(12,-6,"minecraft:coal").block(15,-6,"kiln")
             .step("硫磺与钢进燃料塔","钢锭先直走，再沿塔西边转到前排入口。硫磺接旁边的入口。每两桶轻质馏分加一钢一硫，做四根燃料棒。")
             .belt(17,-5,18,-5,18,0,19,0).feed(17,1,"sulfur")
-            .step("回送燃料棒","塔与分流器间用基础带。透平的燃料口紧贴前方出口，右侧放桶，左侧留空。点火放两根，另留一根备用。")
+            .step("回送燃料棒","塔与分流器间用基础带。透平的燃料口紧贴前方出口，分流器南侧放桶，北侧留空。点火放两根，另留一根备用。")
             .unit(24,1,"belt",EAST).unit(25,1,"splitter",EAST).store(25,2,"")
             .block(28,0,"fuel_turbine").block(31,-1,"accumulator")
-            .step("低压支路","在泵顶、釜和两座塔正面、两台窑正面各装一只普通端子。左上角放一座高架输电塔。")
+            .step("低压支路","在泵顶、釜和两座塔正面、两台窑正面各装一只普通端子。西北角放一座高架输电塔。")
             .top(0,6,false).tap(4,0).tap(12,-1).tap(21,-1).tap(10,-7).tap(15,-7).tower(0,-7)
             .step("接上透平和储能柜","透平正面、储能柜顶面用升压端子。先接透平到储能柜，再从透平沿两座塔、反应釜接至高架塔。")
             .tap(28,-1,true).top(31,-1,true).join(8,7,3,2,1,6)
@@ -357,7 +379,7 @@ final class GuideLayout {
             .block(0,0,"fusion_core")
             .step("先储电，再分两路","矩阵储能阵列紧贴黄口。顶面和图中侧面各装一只升压端子，空手潜行右击各一次，核对「设备 → 电网」。")
             .block(0,-1,"matrix_bank").top(0,-1,true).terminal(-1,0,-1,WEST,true)
-            .step("架一座共用塔","向图中左侧留出通道，立一座高架输电塔。四根线共用一座塔。每段以升压端子的 48 格为上限。")
+            .step("架一座共用塔","向图中西侧留出通道，立一座高架输电塔。四根线共用一座塔。每段以升压端子的 48 格为上限。")
             .tower(-15,-1)
             .step("两路同时接收","远端再放一台矩阵储能阵列。顶面和侧面各装一只升压端子，空手潜行右击各两次，核对「电网 → 设备」。")
             .block(-28,-1,"matrix_bank").top(-28,-1,true).terminal(-27,0,-1,EAST,true)
@@ -368,7 +390,7 @@ final class GuideLayout {
         return new GuideLayout("方舟总装","ark")
             .step("单独留聚变芯","聚变发电舱西侧接聚变芯。引擎工段还需 48 枚聚变芯。给发电留一箱，别把全部燃料送去造船。")
             .feed(0,1,"fusion_cell").block(5,0,"fusion_core")
-            .step("装入三大组件","左列六路异料须分箱，潜行点地放单箱。前三只依次放 8 台远航引擎、12 节栖居舱段、4 组深空观测阵列。")
+            .step("装入三大组件","六路异料须分箱，潜行点地放单箱。前三只依次放 8 台远航引擎、12 节栖居舱段、4 组深空观测阵列。")
             .feed(10,0,"drive").feed(10,1,"habitat").feed(10,2,"observatory")
             .step("再备三路配件","后面三桶依次放 8 台航电中枢、64 片复合蒙皮、16 条量子总线。留好发射控制座的材料，晚些再送主件。")
             .feed(10,3,"avionics").feed(10,4,"composite").feed(10,5,"quantum_bus")

@@ -53,6 +53,7 @@ final class MillPorts {
         final Mill.Design design;
         final Mill.Cell cell;
         final Direction face;
+        final boolean mirror;
         // A cache may first be queried while the controller chunk is sleeping.
         // Bind once on the server thread. A known stale link never follows a replacement.
         private Object epoch;
@@ -63,6 +64,7 @@ final class MillPorts {
             neighbor=side==null?point:point.relative(side);
             design=Mill.design(s);
             face=Mill.facing(s);
+            mirror=Mill.mirrored(s);
             cell=s.getBlock() instanceof MillShell part?part.cell(s):design.core;
             epoch=level instanceof ServerLevel w && w.getServer().isSameThread() && w.hasChunkAt(station)
                 && w.getBlockEntity(station) instanceof MillUnit unit?unit.integrity().epoch:null;
@@ -73,9 +75,9 @@ final class MillPorts {
                     || !world.shouldTickBlocksAt(neighbor)||!world.hasChunkAt(neighbor)
                     || !ClaimAccess.sameClaim(world,station,neighbor))return null;
             if(!(world.getBlockEntity(station) instanceof MillUnit unit)
-                    || (epoch!=null && epoch!=unit.integrity().epoch) || !design.matches(world.getBlockState(station),design.core,face)
+                    || (epoch!=null && epoch!=unit.integrity().epoch) || !design.matches(world.getBlockState(station),design.core,face,mirror)
                     || !unit.integrity().ready(world))return null;
-            if(!point.equals(station)&&!design.matches(world.getBlockState(point),cell,face))return null;
+            if(!point.equals(station)&&!design.matches(world.getBlockState(point),cell,face,mirror))return null;
             if(epoch==null)epoch=unit.integrity().epoch;
             return unit;
         }

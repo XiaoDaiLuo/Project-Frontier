@@ -78,7 +78,9 @@ public final class Research {
         if(team==null||claim!=null&&!team.equals(claim))return false;
         if(Mill.formed(state)){
             BlockPos anchor=Mill.anchor(pos,state);
-            if(!l.hasChunkAt(anchor)||!Mill.complete(l,anchor,l.getBlockState(anchor)))return false;
+            if(!l.hasChunkAt(anchor))return false;
+            var core=l.getBlockState(anchor);
+            if(!Mill.sameAssembly(state,core)||!Mill.complete(l,anchor,core))return false;
         }
         new ResearchBook(l.getServer(),team).observe(key);
         return true;

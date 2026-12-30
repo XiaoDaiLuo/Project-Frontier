@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** A land change needs an on-site renewal. Changing team also needs a durable transfer receipt. */
 public final class Binding {
@@ -22,6 +23,7 @@ public final class Binding {
     private UUID operator;
     private long epoch;
     private BlockPos[] chunks;
+    private BlockState footprint;
     private long[] claims = new long[0];
     private boolean invalid;
 
@@ -33,22 +35,24 @@ public final class Binding {
     public UUID team() { return team; }
     public long epoch() { return epoch; }
     public boolean claimed() { return claims.length > 0 && claims[0] > 0; }
+    private Iterable<BlockPos> parts(BlockState state) {
+        return Mill.states(Mill.key(state), owner.getBlockPos(), Mill.facing(state), false, Mill.mirrored(state)).keySet();
+    }
     private BlockPos[] occupied() {
-        if (chunks == null) {
+        var state = owner.getBlockState();
+        if (chunks == null || footprint != state && (Mill.formed(state) != Mill.formed(footprint)
+                || Mill.facing(state) != Mill.facing(footprint) || Mill.mirrored(state) != Mill.mirrored(footprint))) {
             var pos = owner.getBlockPos();
-            var state = owner.getBlockState();
             var unique = new LinkedHashMap<Long,BlockPos>();
             unique.put(ChunkPos.asLong(pos), pos);
             for (BlockPos offset : offsets) {
                 BlockPos cell = pos.offset(offset);
                 unique.putIfAbsent(ChunkPos.asLong(cell), cell);
             }
-            if (Mill.formed(state)) {
-                var parts = Mill.states(Mill.key(state), pos, Mill.facing(state), false);
-                for (BlockPos p : parts.keySet()) unique.putIfAbsent(ChunkPos.asLong(p), p);
-            }
+            if (Mill.formed(state)) for (BlockPos p : parts(state)) unique.putIfAbsent(ChunkPos.asLong(p), p);
             chunks = unique.values().toArray(BlockPos[]::new);
         }
+        footprint = state;
         return chunks;
     }
 
@@ -96,7 +100,7 @@ public final class Binding {
         }
         if (Mill.formed(state)) {
             if (!Mill.complete(level, pos, state)) return false;
-            if (transferred) for (var cell : Mill.states(Mill.key(state), pos, Mill.facing(state), false).keySet())
+            if (transferred) for (var cell : parts(state))
                 if (RemoteWorks.managed(level, cell)) return false;
         }
         var positions = occupied();

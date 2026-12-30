@@ -20,12 +20,12 @@ public final class MillEffects {
     private record Puff(Vec3 location,SimpleParticleType kind,SoundEvent sound,float pitch){}
     private static final List<Puff> pending=new ArrayList<>(12);
     private static long lastClick;
-    private static Vec3 pixel(Mill.Design d,BlockPos at,Direction face,int x,int y,int z) {
-        Direction east=face.getClockWise(),south=face.getOpposite();
+    private static Vec3 pixel(Mill.Design d,BlockPos at,int pose,int x,int y,int z) {
+        Direction east=Mill.turn(Direction.EAST,pose),south=Mill.turn(Direction.SOUTH,pose);
         return Vec3.atBottomCenterOf(at).add(0,y/16d-d.core.y,0)
             .relative(east,x/16d-d.core.x-.5).relative(south,z/16d-d.core.z-.5);
     }
-    static void sample(Mill.Design d,BlockPos a,Direction facing,double prev,double now) {
+    static void sample(Mill.Design d,BlockPos a,int pose,double prev,double now) {
         if(pending.size()>=10||now<=prev||now-prev>3)return;
         var mc=Minecraft.getInstance();
         if(mc.isPaused()||mc.level==null||mc.player==null||!a.closerToCenterThan(mc.player.position(),24))return;
@@ -38,24 +38,24 @@ public final class MillEffects {
             case "kiln"->{
                 if(tick%12==0){
                     boolean left=tick%24==0;
-                    pending.add(new Puff(pixel(d,a,facing,left?13:35,left?65:61,34),ParticleTypes.SMOKE,
+                    pending.add(new Puff(pixel(d,a,pose,left?13:35,left?65:61,34),ParticleTypes.SMOKE,
                         tick%96==0?SoundEvents.BLASTFURNACE_FIRE_CRACKLE:null,1.05f));
                 }
             }
             case "refinery"->{
-                if(tick%32==0)pending.add(new Puff(pixel(d,a,facing,27,110,49),ParticleTypes.CLOUD,null,1));
+                if(tick%32==0)pending.add(new Puff(pixel(d,a,pose,25,110,49),ParticleTypes.CLOUD,null,1));
             }
             case "fuel_turbine"->{
-                if(tick%15==0)pending.add(new Puff(pixel(d,a,facing,tick%30==0?53:68,65,31),ParticleTypes.SMOKE,null,1));
+                if(tick%15==0)pending.add(new Puff(pixel(d,a,pose,tick%30==0?53:68,65,31),ParticleTypes.SMOKE,null,1));
             }
             case "quench"->{
-                if(beat)pending.add(new Puff(pixel(d,a,facing,24,48,23),ParticleTypes.CLOUD,SoundEvents.FIRE_EXTINGUISH,1.42f));
+                if(beat)pending.add(new Puff(pixel(d,a,pose,24,48,23),ParticleTypes.CLOUD,SoundEvents.FIRE_EXTINGUISH,1.42f));
             }
             case "uplink"->{
-                if(beat)for(int x:new int[]{41,71})pending.add(new Puff(pixel(d,a,facing,x,39,31),ParticleTypes.ELECTRIC_SPARK,SoundEvents.SMITHING_TABLE_USE,1.18f));
+                if(beat)for(int x:new int[]{41,71})pending.add(new Puff(pixel(d,a,pose,x,39,31),ParticleTypes.ELECTRIC_SPARK,SoundEvents.SMITHING_TABLE_USE,1.18f));
             }
             case "roller"->{
-                if(beat)pending.add(new Puff(pixel(d,a,facing,35,30,24),null,SoundEvents.GRINDSTONE_USE,.75f));
+                if(beat)pending.add(new Puff(pixel(d,a,pose,35,30,24),null,SoundEvents.GRINDSTONE_USE,.75f));
             }
             case "loom","weaver","retort"->{
                 if(beat)pending.add(new Puff(Vec3.atCenterOf(a.above()),null,SoundEvents.PISTON_CONTRACT,1.25f));

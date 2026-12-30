@@ -178,6 +178,7 @@ final class Control {
                 u.page.getBoolean("Paused") ? "停机保管" : u.work.status;
         var msg = Component.translatable("block.frontier."+u.name).withStyle(net.minecraft.ChatFormatting.AQUA)
                 .append(" §7" + u.pos.toShortString());
+        if (u.mirrored) msg.append(" · 镜像");
         if (u.page.contains("Start")) msg.append(Site.loaded(p.serverLevel(),u.pos) == null ? " · 托管离屏" : " · 托管在场");
         if (u.external() && !u.page.contains("Fault") && !u.page.getBoolean("Paused")) state = "请在设备面板查看";
         msg.append("  §f" + state);

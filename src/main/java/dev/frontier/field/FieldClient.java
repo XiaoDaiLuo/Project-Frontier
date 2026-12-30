@@ -5,6 +5,7 @@ import dev.frontier.industry.BeltSlope;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.frontier.industry.Mill;
+import dev.frontier.industry.MillItem;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -228,11 +229,12 @@ final class FieldClient {
                 case RECLAIM -> 0xffff6e33;
             };
             float alpha = cell.flag() == Construction.Flag.MATCHED ? .32f : .8f;
-            if(cell.block()!=null && cell.block().asItem() instanceof dev.frontier.industry.MillItem mill && cell.direction()!=null){
-                var machine=dev.frontier.industry.Mill.bounds(mill.key(),cell.pos(),cell.direction());
+            if(cell.block()!=null && cell.block().asItem() instanceof MillItem mill
+                    && cell.direction()!=null && cell.direction().getAxis().isHorizontal()){
+                var machine=Mill.bounds(mill.key(),cell.pos(),cell.direction(),cell.mirrored());
                 box(pose,lines,eye,machine.inflate(.007),color,alpha);
                 box(pose,lines,eye,new AABB(cell.pos()).inflate(.014),0xf9ffed,alpha);
-                for(var port:dev.frontier.industry.Mill.ports(mill.key(),cell.pos(),cell.direction())){
+                for(var port:Mill.ports(mill.key(),cell.pos(),cell.direction(),cell.mirrored())){
                     var mark=port.pos().getCenter().relative(port.face(),.54);
                     int ink=switch(port.role()){
                         case "power"->0xffdc44;case "item_in"->0x49dfab;case "item_out"->0xff9c41;
@@ -409,6 +411,7 @@ final class FieldClient {
                 Construction.Plan plan = plan(player, held, tool, ray);
                 if(plan.resuming()) title=Field.text("build.resume");
                 title = title.copy().append(Component.literal("  ·  Y " + plan.anchor().getY()));
+                if(tool.blueprint) title=SurveyorItem.withMirrors(title,plan.mirrored());
                 if (plan.capture()) info = Field.text("print.count", plan.count(Construction.Flag.COPY));
                 else if (plan.count(Construction.Flag.RECLAIM) > 0) {
                     info = Field.text("build.reclaim_help", plan.work());

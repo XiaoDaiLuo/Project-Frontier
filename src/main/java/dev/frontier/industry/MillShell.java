@@ -29,12 +29,12 @@ public final class MillShell extends Block {
             .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK));
         design=d;
         index=BUILDING.get().index;
-        var initial=defaultBlockState().setValue(Mill.FACE,Direction.NORTH).setValue(index,0);
+        var initial=defaultBlockState().setValue(Mill.FACE,Direction.NORTH).setValue(Mill.MIRRORED,false).setValue(index,0);
         registerDefaultState(d.drill()?initial.setValue(Mill.WET,false):initial);
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) {
         var def=BUILDING.get();
-        b.add(def.index,Mill.FACE);
+        b.add(def.index,Mill.FACE,Mill.MIRRORED);
         if(def.wet)b.add(Mill.WET);
     }
     Mill.Cell cell(BlockState s) {return design.cells[1+s.getValue(index)];}
@@ -42,8 +42,11 @@ public final class MillShell extends Block {
     @Override protected BlockState rotate(BlockState state,Rotation rotation) {
         return state.setValue(Mill.FACE,rotation.rotate(state.getValue(Mill.FACE)));
     }
+    @Override protected BlockState mirror(BlockState state,Mirror mirror) {
+        return Mill.mirror(state,mirror);
+    }
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx) {
-        return cell(s).volumes[Mill.rotation(Mill.facing(s))];
+        return Mill.shape(s);
     }
     @Override protected FluidState getFluidState(BlockState s) {
         return s.hasProperty(Mill.WET) && s.getValue(Mill.WET)?Fluids.WATER.getSource(false):super.getFluidState(s);
@@ -61,7 +64,7 @@ public final class MillShell extends Block {
     private BlockState controller(Level w,BlockPos origin,BlockState state) {
         if(!w.hasChunkAt(origin))return null;
         BlockState s=w.getBlockState(origin);
-        return design.matches(s,design.core,Mill.facing(state))?s:null;
+        return design.matches(s,design.core,Mill.facing(state),Mill.mirrored(state))?s:null;
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack held,BlockState s,Level world,BlockPos p,
             Player player,InteractionHand hand,BlockHitResult hit) {
@@ -97,7 +100,21 @@ public final class MillShell extends Block {
         // must wake immediately even though no block entity is added here.
         if(!w.isClientSide && cell(s).role!=null)w.invalidateCapabilities(p);
     }
+    private static void recheck(net.minecraft.server.level.ServerLevel world,BlockPos anchor) {
+        var chunk=world.getChunkSource().getChunkNow(anchor.getX()>>4,anchor.getZ()>>4);
+        if(chunk!=null && chunk.getBlockEntities().get(anchor) instanceof MillUnit unit)
+            unit.integrity().changedShell();
+    }
     @Override protected void onRemove(BlockState s,Level w,BlockPos p,BlockState next,boolean moving) {
+        // Same-block state edits skip disassembly. Invalidate both possible
+        // controllers without loading chunks or scanning a shell being built.
+        if(w instanceof net.minecraft.server.level.ServerLevel server && next.is(this)
+                && (cell(s)!=cell(next) || Mill.facing(s)!=Mill.facing(next) || Mill.mirrored(s)!=Mill.mirrored(next))){
+            var oldAnchor=Mill.anchor(p,s);
+            var newAnchor=Mill.anchor(p,next);
+            recheck(server,oldAnchor);
+            if(!newAnchor.equals(oldAnchor))recheck(server,newAnchor);
+        }
         if(!w.isClientSide && cell(s).role!=null)w.invalidateCapabilities(p);
         Mill.disassemble(s,w,p,next);
         super.onRemove(s,w,p,next,moving);

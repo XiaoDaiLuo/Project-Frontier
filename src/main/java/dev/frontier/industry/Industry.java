@@ -137,7 +137,9 @@ public final class Industry {
             if(!p.getInventory().contains(stack)&&!p.addItem(stack))p.drop(stack,false);
         });
         p.sendSystemMessage(Component.literal("§6◆ 拓境工业 §f第一班次  §7/  §b打开任务书 §7· §f先领报到奖励。用 2 块石料、木棍和煤炭或木炭做勘探仪。圆石、安山岩、花岗岩、闪长岩可混用。"));
-        p.sendSystemMessage(Component.literal("§7组队后再提交团队工程。按 §eM §7查看地图，§e/ftbteams party create 队名 §7创建队伍。"));
+        p.sendSystemMessage(Component.literal("§7组队后再提交团队工程。空手按 ").append(Component.keybind("key.ftbchunks.map").withColor(0xffdd55))
+            .append(" §7查看地图，手持整机按 ").append(Component.keybind("key.frontier.mirror").withColor(0xffdd55))
+            .append(" §7左右镜像。§e/ftbteams party create 队名 §7创建队伍。"));
         p.sendSystemMessage(Component.literal("§7按 §eH §7看图解（第 4 节双点铺带），§eJ §7规划产线，§e/frontier site §7预选厂区。确认后使用 §e/frontier site travel §7迁入。"));
         tag.putBoolean("frontier:intro",true);p.getPersistentData().put(Player.PERSISTED_NBT_TAG,tag);
     }

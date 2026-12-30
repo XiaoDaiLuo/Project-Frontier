@@ -51,6 +51,9 @@ final class PipeBlock extends LineBlock {
                     Direction aim=src.getValue(FACE);
                     input=aim==side.getOpposite()||link.manifold&&side.getAxis()==
                         (aim.getAxis().isHorizontal()?aim.getClockWise().getAxis():Direction.Axis.X);
+                }else if(side==end.getOpposite() && Mill.formed(src)){
+                    var port=Mill.port(at,src);
+                    input=port!=null && port.face()==end && port.role().equals("fluid_out");
                 }else if(side==end.getOpposite()&&src.hasBlockEntity())input=true;
             }
             state=state.setValue(PORT[side.ordinal()],input);

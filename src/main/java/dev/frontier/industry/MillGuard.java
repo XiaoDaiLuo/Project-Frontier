@@ -33,7 +33,7 @@ public final class MillGuard {
         var orientation=Mill.facing(owner.getBlockState());
         for(var part:plan.ports) {
             if(part==plan.core)continue;
-            BlockPos pos=plan.at(origin,orientation,part);
+            BlockPos pos=plan.at(origin,orientation,part,Mill.mirrored(owner.getBlockState()));
             // In particular, the *adjacent* port chunk can still be ticking.
             // Invalidation itself doesn't need a loaded chunk or a ticket.
             world.invalidateCapabilities(pos);
@@ -41,6 +41,7 @@ public final class MillGuard {
     }
     private Mill.Design design;
     private Direction face;
+    private boolean mirror;
     private BlockPos[] remote, cells;
     private BlockPos control;
     private boolean examineSignal=true;
@@ -50,6 +51,7 @@ public final class MillGuard {
     private void prepare() {
         design=Mill.design(owner.getBlockState());
         face=Mill.facing(owner.getBlockState());
+        mirror=Mill.mirrored(owner.getBlockState());
         healthy=false;
         auditAt=Long.MIN_VALUE;
         if(design==null)return;
@@ -57,7 +59,7 @@ public final class MillGuard {
         BlockPos pos=owner.getBlockPos();
         cells=new BlockPos[design.cells.length];
         for(var c:design.cells) {
-            BlockPos p=design.at(pos,face,c);
+            BlockPos p=design.at(pos,face,c,mirror);
             cells[c.index]=p;
             if((((p.getX()^pos.getX())|(p.getZ()^pos.getZ()))>>4)!=0)chunks.put(ChunkPos.asLong(p),p);
         }
@@ -68,6 +70,10 @@ public final class MillGuard {
     // One marked, accessible position for redstone on every design, even
     // when the controller is buried underneath a four- or six-block drill.
     void changedSignal(){examineSignal=true;}
+    void changedShell(){
+        auditAt=Long.MIN_VALUE;
+        examineSignal=true;
+    }
     public boolean signalPending(){return examineSignal;}
     public boolean powered(net.minecraft.world.level.Level level) {
         examineSignal=false;
@@ -82,14 +88,14 @@ public final class MillGuard {
               !(owner.getLevel() instanceof ServerLevel level) ||
               !level.hasChunksAt(control.offset(-2,0,-2),control.offset(2,0,2)))return;
         var state=level.getBlockState(control);
-        if(design.matches(state,design.control,face))
+        if(design.matches(state,design.control,face,mirror))
             level.updateNeighbourForOutputSignal(control,state.getBlock());
     }
     public boolean ready(ServerLevel level) {
         if(invalidated||owner.isRemoved()||owner.getLevel()!=level)return false;
         var state=owner.getBlockState();
         if(!Mill.formed(state))return true;
-        if(design==null || face!=Mill.facing(state))prepare();
+        if(design==null || face!=Mill.facing(state) || mirror!=Mill.mirrored(state))prepare();
         if(design==null)return false;
         for(BlockPos p:remote) {
             if(!level.shouldTickBlocksAt(p)||!level.hasChunkAt(p)||!ClaimAccess.sameClaim(level,owner.getBlockPos(),p)) {
@@ -102,7 +108,7 @@ public final class MillGuard {
         if(now>=auditAt) {
             healthy=true;
             for(int i=1;i<cells.length;i++) {
-                if(!design.matches(level.getBlockState(cells[i]),design.cells[i],face)){healthy=false;break;}
+                if(!design.matches(level.getBlockState(cells[i]),design.cells[i],face,mirror)){healthy=false;break;}
             }
             auditAt=now+(healthy?200+Math.floorMod(owner.getBlockPos().hashCode(),73):8);
         }

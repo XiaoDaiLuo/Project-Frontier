@@ -24,7 +24,7 @@ abstract class QuestAssembly {
         if(!(state.getBlock() instanceof MillShell)||!Mill.permits(player,point,state))return point;
         var origin=Mill.anchor(point,state);
         var core=level.getBlockState(origin);
-        return Mill.formed(core) && Mill.key(core).equals(Mill.key(state)) && Mill.facing(core)==Mill.facing(state)?origin:point;
+        return Mill.sameAssembly(state,core)?origin:point;
     }
 }
 
