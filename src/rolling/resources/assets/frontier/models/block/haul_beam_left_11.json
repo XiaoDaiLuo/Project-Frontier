@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"frontier:models/block/haul_beam_left_11.obj","automatic_culling":false,"flip_v":false,"ambientocclusion":false,"render_type":"minecraft:cutout","textures":{"particle":"frontier:block/haul_steel"}}

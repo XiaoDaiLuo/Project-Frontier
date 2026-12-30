@@ -1,7 +1,12 @@
 package dev.frontier.field;
 
+import dev.frontier.bridge.WarehousePlacement;
+import dev.frontier.core.IndustryLedger;
+import dev.frontier.industry.Mill;
+import dev.frontier.industry.MillItem;
 import dev.frontier.sky.ClientChunks;
 import dev.frontier.grid.ClaimAccess;
+import dev.frontier.vault.Vault;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -46,8 +51,8 @@ final class Construction {
     }
     record Pattern(int index, Block block, Direction relative, String process) {}
     record BuildResult(int built, int restored, int skipped) {}
-    record Plan(List<Cell> cells, BlockPos anchor, boolean capture, boolean crossesBoundary, boolean resuming) {
-        Plan(List<Cell> cells, BlockPos anchor, boolean capture) { this(cells,anchor,capture,false,false); }
+    record Plan(List<Cell> cells, BlockPos anchor, boolean capture, boolean crossesBoundary, boolean resuming, int source) {
+        Plan(List<Cell> cells, BlockPos anchor, boolean capture) { this(cells,anchor,capture,false,false,0); }
         int count(Flag status) {
             int n = 0;
             for (Cell cell : cells) if (cell.flag() == status) ++n;
@@ -93,8 +98,20 @@ final class Construction {
             && !b.defaultBlockState().hasBlockEntity();
     }
 
+    static int source(Player p) {
+        return p.hasInfiniteMaterials() ? 0 : Vault.source(p);
+    }
+
     static Map<Item,Integer> stock(Player p) {
+        return stock(p, source(p), List.of(p.getOffhandItem().getItem()));
+    }
+
+    static Map<Item,Integer> stock(Player p, int source, Iterable<Item> materials) {
         Map<Item,Integer> counts = new IdentityHashMap<>();
+        if (source != 0) {
+            for (Item item : materials) counts.computeIfAbsent(item, key -> Vault.preview(p, source, key, "build"));
+            return counts;
+        }
         for (ItemStack stack : p.getInventory().items) {
             if (plain(stack)) counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
         }
@@ -185,7 +202,8 @@ final class Construction {
         List<Cell> cells = new ArrayList<>();
         Direction front = player.getDirection();
         Level level = player.level();
-        if(blueprint&&ClientChunks.loaded(level,hit)) {
+        if (!ClientChunks.loaded(level,hit)) return new Plan(cells,hit,false);
+        if(blueprint) {
             BlockState surface=level.getBlockState(hit);
             if(surface.getBlock() instanceof dev.frontier.industry.MillShell && dev.frontier.industry.Mill.permits(player,hit,surface)) {
                 var core=dev.frontier.industry.Mill.anchor(hit,surface);
@@ -236,16 +254,18 @@ final class Construction {
         List<Cell> cells=new ArrayList<>();
         Direction front=player.getDirection();
         Level level=player.level();
-        Map<Item,Integer> available = stock(player);
+        int source = source(player);
         if (blueprint) {
-            for (Pattern entry : pattern(tool)) {
+            var entries = pattern(tool);
+            var available = stock(player, source, entries.stream().map(e -> e.block().asItem()).toList());
+            for (Pattern entry : entries) {
                 Direction facing = turn(entry.relative(), front.get2DDataValue());
-                Cell cell=test(player,point(anchor,front,entry.index()),entry.block(),facing,available);
+                Cell cell=test(player,point(anchor,front,entry.index()),entry.block(),facing,available,source);
                 if (cell.flag()==Flag.READY && !entry.process().isEmpty())
                     cell=new Cell(cell.pos(),cell.block(),cell.direction(),cell.flag(),entry.process());
                 cells.add(cell);
             }
-            return new Plan(cells,anchor,false,false,resuming);
+            return new Plan(cells,anchor,false,false,resuming,source);
         }
 
         Mode mode = SurveyorItem.mode(tool);
@@ -262,6 +282,7 @@ final class Construction {
             return new Plan(cells, hit, false);
         }
 
+        var available = stock(player, source, List.of(material.asItem()));
         boolean track = material.defaultBlockState().is(Field.TRACKS);
         if (material instanceof GuardedRampBlock && (mode == Mode.PIER || mode == Mode.WALL)) return new Plan(cells,anchor,false);
         boolean staircase = track && mode == Mode.RISE;
@@ -292,7 +313,7 @@ final class Construction {
                 if (track && (staircase || mode==Mode.LINE) && !cells.isEmpty() &&
                         level instanceof net.minecraft.server.level.ServerLevel server &&
                         !ClaimAccess.sameClaim(server,cells.getLast().pos(),p)) crossesBoundary=true;
-                Cell cell = test(player, p, material, facing, available);
+                Cell cell = test(player, p, material, facing, available, source);
                 if (mode == Mode.PIER) {
                     if (cell.flag()==Flag.OCCUPIED || cell.flag()==Flag.MATCHED && (!resuming || extending)) break outer;
                     if (cell.flag()!=Flag.MATCHED) extending=true;
@@ -300,7 +321,7 @@ final class Construction {
                 cells.add(cell);
             }
         }
-        return new Plan(cells,anchor,false,crossesBoundary,resuming);
+        return new Plan(cells,anchor,false,crossesBoundary,resuming,source);
     }
 
     private static boolean open(BlockState s) {
@@ -311,7 +332,7 @@ final class Construction {
         return ClaimAccess.canEdit(player,p) && Routing.surrounded(player.level(),p);
     }
 
-    private static Cell test(Player p, BlockPos pos, Block block, Direction facing, Map<Item,Integer> available) {
+    private static Cell test(Player p, BlockPos pos, Block block, Direction facing, Map<Item,Integer> available, int source) {
         Level level = p.level();
         if (!editable(p,pos)) return new Cell(pos, block, facing, Flag.OCCUPIED);
         BlockState actual = level.getBlockState(pos);
@@ -327,6 +348,11 @@ final class Construction {
             return new Cell(pos, block, facing, Flag.OCCUPIED);
         }
         if (!p.hasInfiniteMaterials()) {
+            if (source == 2 && p instanceof ServerPlayer sp) {
+                var team = IndustryLedger.team(sp);
+                if (team == null || !team.equals(IndustryLedger.claim(sp.serverLevel(),pos)))
+                    return new Cell(pos,block,facing,Flag.OCCUPIED);
+            }
             int left = available.getOrDefault(block.asItem(), 0);
             if (left <= 0) return new Cell(pos, block, facing, Flag.MISSING);
             available.put(block.asItem(), left - 1);
@@ -338,21 +364,51 @@ final class Construction {
         return build(player,plan).built();
     }
 
+    private static boolean fromWarehouse(ServerPlayer player, Cell cell, int source, UseOnContext ctx) {
+        BlockPos pos = cell.pos();
+        var level = player.serverLevel();
+        if (cell.block().asItem() instanceof MillItem mill) {
+            if (!dev.frontier.industry.MillPlan.printable(player,mill.key(),pos,cell.direction())) return false;
+            var footprint = Mill.states(mill.key(),pos,cell.direction(),false).keySet();
+            return WarehousePlacement.place(player,source,ctx,footprint,() -> {
+                var state = level.getBlockState(pos);
+                return state.is(cell.block()) && Mill.facing(state)==cell.direction() && Mill.complete(level,pos,state)
+                        && Mill.permits(player,pos,state);
+            });
+        }
+        boolean ramp = cell.block() instanceof GuardedRampBlock;
+        var footprint = ramp ? Set.of(pos,pos.above()) : Set.of(pos);
+        return WarehousePlacement.place(player,source,ctx,footprint,() -> {
+            var state = level.getBlockState(pos);
+            var target = orient(cell.block(),cell.direction()).apply(cell.block().defaultBlockState());
+            return state.is(cell.block()) && orientation(state)==orientation(target) && !GuardedRampBlock.upper(state)
+                    && (!ramp || GuardedRampBlock.upper(level.getBlockState(pos.above())));
+        });
+    }
+
     /** Called from onItemUseFirst, never inside a nested NeoForge block snapshot capture.
      * Each paid block takes the normal BlockItem + PlaceEvent + rollback path. */
     static BuildResult build(ServerPlayer player, Plan plan) {
-        if (plan.crossesBoundary()) return new BuildResult(0,0,0);
+        if (plan.crossesBoundary() || plan.capture() || !player.serverLevel().getServer().isSameThread())
+            return new BuildResult(0,0,0);
         int count = 0, restored = 0, skipped = 0;
         Level level = player.level();
+        int source = plan.source();
+        var tool = player.getMainHandItem().copy();
+        var sample = player.getOffhandItem().copy();
+        var team = source == 0 ? null : IndustryLedger.team(player);
         for (Cell cell : plan.cells()) {
+            if (player.level()!=level || !player.isAlive() || !ItemStack.matches(tool,player.getMainHandItem())) break;
             BlockPos p = cell.pos();
             if (cell.flag() == Flag.RECLAIM) {
                 if (reclaimable(cell.block()) && editable(player,p) && level.getBlockState(p).is(cell.block())
                     && player.gameMode.destroyBlock(p)) count++;
                 continue;
             }
+            if (source != source(player) || source != 0 && (!IndustryLedger.member(player,team)
+                    || !ItemStack.matches(sample,player.getOffhandItem()))) break;
             if (cell.flag()!=Flag.READY || !editable(player,p) || !open(level.getBlockState(p))) continue;
-            ItemStack material = payWith(player, cell.block().asItem());
+            ItemStack material = source == 0 ? payWith(player, cell.block().asItem()) : new ItemStack(cell.block().asItem());
             if (material.isEmpty() || !player.mayUseItemAt(p, Direction.UP, material)) continue;
             BlockHitResult target = new BlockHitResult(p.getCenter(), Direction.UP, p, false);
             UseOnContext ctx = new UseOnContext(level, player, InteractionHand.OFF_HAND, material, target);
@@ -363,12 +419,15 @@ final class Construction {
             BlockItemStateProperties previous = material.get(DataComponents.BLOCK_STATE);
             try {
                 if (!rotation.isEmpty()) material.set(DataComponents.BLOCK_STATE, rotation);
-                if (material.useOn(ctx).consumesAction() && level.getBlockState(p).is(cell.block())) {
+                boolean placed = source == 0 ? material.useOn(ctx).consumesAction() && level.getBlockState(p).is(cell.block())
+                        : fromWarehouse(player,cell,source,ctx);
+                if (placed) {
                     ++count;
                     // Only after a successful, paid placement. Never write to a
                     // pre-existing machine, a failed placement or a denied area.
                     if (!cell.process().isEmpty()) {
-                        if (ClaimAccess.canEdit(player,p) && supportsProcess(cell.block())
+                        if (player.level()==level && ClaimAccess.canEdit(player,p) && level.getBlockState(p).is(cell.block())
+                                && Mill.permits(player,p,level.getBlockState(p)) && supportsProcess(cell.block())
                                 && level.getBlockEntity(p) instanceof ProcessPreset machine
                                 && machine.restoreProcessKey(cell.process())) ++restored;
                         else ++skipped;

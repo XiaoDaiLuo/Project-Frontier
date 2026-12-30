@@ -50,6 +50,7 @@ class SkyPart extends Block {
             if(p instanceof ServerPlayer actor&&w.getBlockEntity(pos) instanceof SkyCore core)core.start(actor);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
+        if(key.equals("sky_console"))return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         boolean bucket=key.equals("sky_liquid")&&held.is(Items.WATER_BUCKET);
         boolean panel=key.equals("sky_dock");
         int input=switch(key){case "sky_feed_a"->0;case "sky_feed_b"->1;case "sky_feed_c"->2;default->-1;};

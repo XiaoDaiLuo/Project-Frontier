@@ -46,14 +46,16 @@ public final class ClaimAccess {
         return (((a.getX() ^ b.getX()) | (a.getZ() ^ b.getZ())) >> 4) == 0;
     }
 
-    /** A large chest exposes the combined 54 slots from either face.
-     * Return the second half only if it lives in a different chunk. Never
-     * look up that block here, as its chunk might be entirely unloaded. */
-    @Nullable public static BlockPos remoteChestHalf(BlockPos pos, BlockState state) {
+    /** Compute the position without looking up (or loading) the other half. */
+    @Nullable public static BlockPos chestHalf(BlockPos pos, BlockState state) {
         if (!(state.getBlock() instanceof ChestBlock)
                 || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return null;
-        BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
-        return sameChunk(pos, other) ? null : other;
+        return pos.relative(ChestBlock.getConnectedDirection(state));
+    }
+
+    @Nullable public static BlockPos remoteChestHalf(BlockPos pos, BlockState state) {
+        BlockPos other = chestHalf(pos, state);
+        return other == null || sameChunk(pos, other) ? null : other;
     }
 
     /** Automatic cross-boundary transfers require a single owning team,

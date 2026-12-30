@@ -20,7 +20,7 @@
       "item": "minecraft:furnace"
     },
     "S": {
-      "item": "minecraft:cobblestone"
+      "tag": "frontier:construction_stones"
     }
   },
   "result": {

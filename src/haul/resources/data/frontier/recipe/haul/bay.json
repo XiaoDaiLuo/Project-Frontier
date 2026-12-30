@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VGV",
+    "TJT",
+    "IFI"
+  ],
+  "key": {
+    "V": {
+      "item": "frontier:rivet"
+    },
+    "G": {
+      "item": "frontier:girder"
+    },
+    "T": {
+      "item": "frontier:belt"
+    },
+    "J": {
+      "item": "frontier:coupler"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_bay",
+    "count": 2
+  }
+}

@@ -9,6 +9,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -82,8 +84,18 @@ public final class DrillBlock extends Block implements EntityBlock {
     }
 
     @Override
+    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!turbo && player.isShiftKeyDown() && held.is(dev.frontier.industry.Industry.item("process_card"))) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp && level.getBlockEntity(pos) instanceof DrillEntity drill
+                    && Mill.permits(player, pos, state)) drill.tune(sp);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof DrillEntity drill) {
             if (!Mill.permits(player,pos,state)) return InteractionResult.FAIL;
             drill.interact(player);
@@ -103,6 +115,7 @@ public final class DrillBlock extends Block implements EntityBlock {
     public void appendHoverText(ItemStack stack, Item.TooltipContext ctx, List<Component> tips, TooltipFlag flag) {
         tips.add(Field.text("drill.hint", turbo ? 160 : 24).copy().withStyle(ChatFormatting.AQUA));
         if (turbo) tips.add(Field.text("drill.turbo").copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+        else tips.add(Component.translatable("tech.frontier.drill").withStyle(ChatFormatting.GREEN));
         tips.add(Field.text("drill.use").copy().withStyle(ChatFormatting.GRAY));
     }
 }

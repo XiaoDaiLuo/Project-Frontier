@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -85,7 +85,7 @@ public final class CargoRenderer {
         var mc=Minecraft.getInstance();
         var level=mc.level;
         if(level==null||level.getGameTime()-page.local>=45)return;
-        var atlas=mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
+        var atlas=mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         var current=atlas.apply(BASE);
         if(current!=base){
             // Sprite UVs may move when packs are reloaded.
@@ -349,22 +349,24 @@ public final class CargoRenderer {
     // Local +Y is the belt normal. Vertical conveyor models rotate the same
     // 5/16 deck about X. Bearings, goods and indicators share that transform.
     private static final class Painter {
-        final double[] xyz=new double[4];
+        final double[] xyz=new double[5];
         VertexConsumer out;
         Matrix4f matrix;
-        float x,y,z,s,c;
+        float x,y,z,s,c,sb,cb;
         int light;
         void move(double eyeX,double eyeY,double eyeZ,int light){
             x=(float)(xyz[0]-eyeX);y=(float)(xyz[1]-eyeY);z=(float)(xyz[2]-eyeZ);
             this.light=light;
             if(xyz[3]==0){s=0;c=1;}
             else{s=(float)Math.sin(xyz[3]);c=(float)Math.cos(xyz[3]);}
+            if(xyz[4]==0){sb=0;cb=1;}
+            else{sb=(float)Math.sin(xyz[4]);cb=(float)Math.cos(xyz[4]);}
         }
         void paint(Material product,int count,double d2){
             if(!LEGACY){
                 // The inverse tilt puts the camera in tray coordinates. Reject
                 // hidden faces before touching the shared vertex consumer.
-                float ex=-x,ey=-c*y-s*z,ez=s*y-c*z;
+                float ex=-cb*x-sb*y,vY=sb*x-cb*y,ey=c*vY-s*z,ez=-s*vY-c*z;
                 for(var face:product.mesh(count,d2)){
                     if(!face.faces(ex,ey,ez))continue;
                     var t=product.surfaces[face.surface];
@@ -413,9 +415,10 @@ public final class CargoRenderer {
             }
         }
         void v(float a,float b,float d,float u,float v,int argb,float nx,float ny,float nz){
-            out.addVertex(matrix,x+a,y+c*b-s*d,z+s*b+c*d)
+            float up=c*b-s*d,normalY=c*ny-s*nz;
+            out.addVertex(matrix,x+cb*a-sb*up,y+sb*a+cb*up,z+s*b+c*d)
                 .setColor(argb).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(light).setNormal(nx,c*ny-s*nz,s*ny+c*nz);
+                .setLight(light).setNormal(cb*nx-sb*normalY,sb*nx+cb*normalY,s*ny+c*nz);
         }
         void top(TextureAtlasSprite t,float x0,float z0,float x1,float z1,float h,int color){
             float u0=t.getU0(),v0=t.getV0(),u1=t.getU1(),v1=t.getV1();

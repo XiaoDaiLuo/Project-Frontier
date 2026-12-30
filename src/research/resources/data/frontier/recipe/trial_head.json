@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " O ",
+    "CBC",
+    " L "
+  ],
+  "key": {
+    "O": {
+      "item": "frontier:optics"
+    },
+    "C": {
+      "item": "frontier:ceramic"
+    },
+    "B": {
+      "item": "frontier:control_board"
+    },
+    "L": {
+      "item": "frontier:laminate"
+    }
+  },
+  "result": {
+    "id": "frontier:trial_head",
+    "count": 1
+  }
+}

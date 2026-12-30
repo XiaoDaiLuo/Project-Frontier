@@ -1,59 +1,209 @@
-"""Build the launcher archive and server distribution from one immutable file list."""
-import json, pathlib, zipfile, hashlib,sys,subprocess,os
+"""Assemble the Project Frontier client and server from a single, checked set of inputs."""
+import argparse
+from html import escape
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
 import tempfile
-from stablezip import Archive
-root=pathlib.Path(__file__).resolve().parent.parent
-version='1.1.0'
-pack_version=version+'-r2'
-modname='frontier-'+version+'.jar'
-modjar=root/'build/libs'/modname
-stage=root/('.cache/candidate' if '--candidate' in sys.argv else 'release')
-stage.mkdir(parents=True,exist_ok=True)
-lock=json.loads((root/'mods.lock.json').read_bytes())
-client=stage/'ProjectFrontier-Client-CurseForge.zip'
-server=stage/'ProjectFrontier-Server.zip'
-md={'name':'Project Frontier - 拓境工业','author':'Frontier Workshop','version':pack_version,'manifestType':'minecraftModpack','manifestVersion':1,'overrides':'overrides',
-'minecraft':{'version':'1.21.1','modLoaders':[{'id':'neoforge-21.1.268','primary':True}]},
-'files':[{'projectID':r['projectID'],'fileID':r['fileID'],'required':True} for r in lock]}
-def as_json(data):return json.dumps(data,ensure_ascii=False,indent=2)+'\n'
-def copy_pack(z,side):
- pre='overrides/' if side=='client' else ''
- for f in sorted((root/'pack').rglob('*')):
-  if not f.is_file():continue
-  rel=f.relative_to(root/'pack').as_posix()
-  if side=='server' and (not rel.startswith(('config/','defaultconfigs/')) or rel in ['config/DistantHorizons.toml','config/iris.properties','config/fml.toml','config/jecharacters-client.toml','config/jecharacters-extra.json']):continue
-  z.write(f,pre+rel)
- if '--measurement' in sys.argv:
-  if '--candidate' not in sys.argv:raise ValueError('Measurement builds are local candidates only')
-  z.write(modjar,pre+'mods/'+modname)
-  return
- z.write(modjar,pre+'mods/'+modname)
-def client_build():
- with Archive(client,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as z:
-  z.writestr('manifest.json',as_json(md))
-  z.writestr('modlist.html','<!doctype html><meta charset="utf-8"><h1>拓境工业 · Project Frontier</h1><ul>\n'+''.join(f'<li><a href="https://www.curseforge.com/projects/{r["projectID"]}">{r["name"]}</a></li>\n' for r in lock)+'</ul>')
-  copy_pack(z,'client')
- with zipfile.ZipFile(client) as z:
-  assert z.testzip() is None
-  assert len(z.namelist())==len(set(z.namelist()))
-  assert all('/../' not in n and not n.startswith('/') and chr(92) not in n for n in z.namelist())
-  assert [n for n in z.namelist() if n.endswith('.jar')]==['overrides/mods/'+modname]
- print(client.name,len(md['files']),client.stat().st_size)
-def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def server_build():
- from package_server import build
- build(server,lock,copy_pack,root)
-if __name__=='__main__':
- if not __debug__:raise SystemExit('Archive validation is required')
- with tempfile.TemporaryDirectory(dir=stage,prefix='assembling-') as raw:
-  client=pathlib.Path(raw)/client.name
-  server=pathlib.Path(raw)/server.name
-  client_build()
-  outputs=[client]
-  if '--client' not in sys.argv:
-   server_build()
-   report=pathlib.Path(raw)/'SHA256SUMS.txt'
-   report.write_bytes(''.join(sha(f)+'  '+f.name+'\n' for f in (client,server)).encode('ascii'))
-   outputs.extend([server,report])
-  for f in outputs:os.replace(f,stage/f.name)
+import tomllib
+import zipfile
 
+import dango
+import package_server as server
+from stablezip import Archive
+
+ROOT = Path(__file__).resolve().parents[1]
+CLIENT = 'ProjectFrontier-Client-CurseForge.zip'
+SERVER = 'ProjectFrontier-Server.zip'
+GUIDE = 'docs/1.2首测说明.md'
+CANDIDATE = Path('release/1.2.0-beta.1')
+SHARED_CONFIG = {
+    'config/ftbchunks-world.snbt', 'config/ftbteams-server.snbt', 'config/terralith.json',
+    'config/inventorysorter-server.toml', 'config/spark/config.json',
+    'defaultconfigs/ftbessentials-server.snbt'}
+CLIENT_CONFIG = {
+    'config/DistantHorizons.toml', 'config/iris.properties', 'config/fml.toml',
+    'config/jecharacters-client.toml', 'config/inventorysorter-client.toml',
+    'config/dangomusicce/settings.json', 'options.txt'}
+QUESTS = 'config/ftbquests/quests/'
+
+
+def version_from(root):
+    values = re.findall(r'^\s*frontierVersion\s*=\s*(\S+)\s*$',
+                        (root / 'gradle.properties').read_text('utf8'), re.M)
+    if len(values) != 1 or not re.fullmatch(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?', values[0]):
+        raise ValueError('Expected one frontierVersion in gradle.properties')
+    if tuple(map(int, values[0].split('.')[:2])) < (1, 2):
+        raise ValueError('The first-test package cannot use a legacy core')
+    return values[0]
+
+
+def destination(root, output):
+    base = root / 'release'
+    target = root / output
+    if (target == base or '..' in target.parts or not target.is_relative_to(base)
+            or target.resolve() != target or base.resolve() != base):
+        raise ValueError('Choose a dedicated output directory under release/')
+    return target
+
+
+def validate_core(core, version):
+    if core.name != f'frontier-{version}.jar':
+        raise ValueError(f'Wrong Frontier filename: {core.name}')
+    with zipfile.ZipFile(core) as z:
+        names = z.namelist()
+        if len(set(names)) != len(names) or z.testzip() is not None:
+            raise ValueError(f'Duplicate or damaged content: {core}')
+        for name in names:
+            if (name.endswith('.class') and not name.startswith('dev/frontier/')
+                    or name.lower().endswith(('.jar', '.log', '.py', '.java', '.key', '.env', '.pem'))
+                    or re.search(r'(?i)(frontierqa|(?:^|/)(?:qa12|qa111|run|tests?|logs|world|\.cache)/)', name)):
+                raise ValueError(f'Unexpected core entry: {name}')
+        if 'dev/frontier/Frontier.class' not in names:
+            raise ValueError('Frontier entry point missing')
+        meta = tomllib.loads(z.read('META-INF/neoforge.mods.toml').decode('utf8'))
+        if [(m['modId'], m['version']) for m in meta['mods']] != [('frontier', version)]:
+            raise ValueError('Frontier metadata does not match gradle.properties')
+        for mixin in meta.get('mixins', []):
+            json.loads(z.read(mixin['config']))
+
+
+def manifest(version, mods):
+    for key in ('projectID', 'fileID', 'name', 'key'):
+        if len({row[key] for row in mods}) != len(mods):
+            raise ValueError(f'Duplicate mods.lock.json {key}')
+    if any(type(m[k]) != int or m[k] <= 0 for m in mods for k in ('projectID', 'fileID')):
+        raise ValueError('CurseForge requires positive numeric IDs')
+    return {'name': 'Project Frontier - 拓境工业', 'author': 'Frontier Workshop', 'version': version,
+            'manifestType': 'minecraftModpack', 'manifestVersion': 1, 'overrides': 'overrides',
+            'minecraft': {'version': server.MC, 'modLoaders': [{'id': 'neoforge-' + server.NF, 'primary': True}]},
+            'files': [{'projectID': m['projectID'], 'fileID': m['fileID'], 'required': True} for m in mods]}
+
+
+def content(root, mods, core):
+    # Positive lists prevent instance settings, credentials and local test artifacts being shipped.
+    pack = root / 'pack'
+    shaders, = [m['name'] for m in mods if m['key'] == 'shaders']
+    extra = CLIENT_CONFIG | {'shaderpacks/' + shaders + '.txt'}
+    chapters = {f.relative_to(pack).as_posix() for f in (pack / QUESTS / 'chapters').glob('*.snbt')}
+    if len(chapters) != 18:
+        raise ValueError('Expected 18 FTB chapters')
+    shared = SHARED_CONFIG | chapters | {QUESTS + f for f in ('chapter_groups.snbt', 'data.snbt', 'lang/zh_cn.snbt')}
+    common = {name: pack / name for name in sorted(shared)}
+    client = {name: pack / name for name in sorted(extra)}
+    if re.search(r'(?im)^lastServer:[ \t]*\S', client['options.txt'].read_text('utf8')):
+        raise ValueError('Remove the personal server address from options.txt')
+    if json.loads(client['config/dangomusicce/settings.json'].read_bytes()) != {'DynamicIsland': {'enabled': False}}:
+        raise ValueError('Expected default Dango CE settings without account state')
+    for path, name in dango.assets():
+        client[name] = path
+    common[GUIDE] = root / GUIDE
+    if common[GUIDE].is_file() and not common[GUIDE].read_text('utf8').strip():
+        raise ValueError('Empty player guide')
+    common['mods/' + core.name] = core
+    return common, client
+
+
+def write_client(path, meta, mods, common, extra, core, readme):
+    listing = ''.join(
+        f'<li><a href="https://www.curseforge.com/projects/{m["projectID"]}">{escape(m["name"])}</a></li>\n'
+        for m in mods)
+    listing += (f'<li><a href="{escape(dango.RELEASE)}">{escape(dango.PLAYER)}</a> · GPL-3.0-only · '
+                f'docs/DangoMusicCE/{escape(dango.SOURCE)}</li>')
+    with Archive(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:
+        z.writestr('manifest.json', json.dumps(meta, ensure_ascii=False, indent=2) + '\n')
+        z.writestr('modlist.html', '<!doctype html><meta charset="utf-8"><h1>拓境工业 · Project Frontier '
+                   + meta['version'] + '</h1><ul>\n' + listing + '</ul>')
+        for name, source in (common | extra).items():
+            z.write(source, 'overrides/' + name)
+        if readme:
+            z.writestr('overrides/README-zh.md', readme)
+    with zipfile.ZipFile(path) as z:
+        assert z.testzip() is None and len(z.namelist()) == len(set(z.namelist()))
+        assert json.loads(z.read('manifest.json')) == meta
+        assert {n for n in z.namelist() if n.endswith('.jar')} == {
+            'overrides/mods/' + dango.PLAYER, 'overrides/mods/' + core.name}
+        assert z.read('overrides/mods/' + core.name) == core.read_bytes()
+    print(path.name, len(mods), 'CurseForge files,', path.stat().st_size, 'bytes')
+
+
+def sha(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def assemble(root, stage, meta, mods, common, extra, core, readme, pinned, args):
+    stage.mkdir(exist_ok=True, parents=True)
+    if args.client and ((stage / SERVER).exists() or (stage / 'SHA256SUMS.txt').exists()):
+        raise ValueError('Use a separate --output for a client-only build instead of splitting an existing pair')
+    if any(p.name != core.name for p in stage.glob('frontier-*.jar')):
+        raise ValueError('Output already contains another Frontier version. Choose a new --output')
+    with tempfile.TemporaryDirectory(dir=stage, prefix='assembling-') as raw:
+        work = Path(raw)
+        client = work / CLIENT
+        dedicated = work / SERVER
+        write_client(client, meta, mods, common, extra, core, readme)
+        outputs = [client]
+        if not args.client:
+            server.build(dedicated, root, meta['version'], pinned, core, common, False)
+            standalone = work / core.name
+            standalone.write_bytes(core.read_bytes())
+            with zipfile.ZipFile(client) as c, zipfile.ZipFile(dedicated) as s:
+                for name, source in common.items():
+                    assert c.read('overrides/' + name) == s.read(name) == source.read_bytes(), name
+                assert s.read('mods/' + core.name) == standalone.read_bytes()
+            report = work / 'SHA256SUMS.txt'
+            report.write_bytes(''.join(f'{sha(f)}  {f.name}\n' for f in (client, dedicated)).encode('ascii'))
+            outputs.extend((dedicated, standalone, report))
+        for f in outputs:
+            os.replace(f, stage / f.name)
+
+
+def main(argv=None):
+    if not __debug__:
+        raise SystemExit('Archive validation is required')
+    parser = argparse.ArgumentParser(description=__doc__)
+    paths = parser.add_mutually_exclusive_group()
+    paths.add_argument('--candidate', action='store_true', help='Use release/1.2.0-beta.1 (default)')
+    paths.add_argument('--output', type=Path, default=CANDIDATE, help='Separate folder under release/')
+    parser.add_argument('--client', action='store_true', help='Create only the CurseForge / Prism import archive')
+    parser.add_argument('--check-inputs', action='store_true', help='Audit cached dependencies and list pending inputs without writing')
+    args = parser.parse_args(argv)
+
+    version = version_from(ROOT)
+    stage = destination(ROOT, args.output)
+    core = ROOT / 'build/libs' / f'frontier-{version}.jar'
+    mods = json.loads((ROOT / 'mods.lock.json').read_bytes())
+    meta = manifest(version, mods)
+    print(f'Frontier {version} | {stage}', flush=True)
+    pinned = server.dependencies(ROOT, mods, include_server=not args.client)
+    common, extra = content(ROOT, mods, core)
+    readme = server.render(
+        ROOT / 'distribution/CLIENT-zh.md', version, FILES=len(mods))
+    if not args.client:
+        dist = ROOT / 'distribution'
+        server.settings(dist, version, pinned, False)
+        print('Compiler', server.javac())
+        for path in [dist / 'FrontierSetup.java', dist / 'DistantHorizons.toml', ROOT / 'src/main/resources/frontier.png']:
+            if not path.is_file():
+                raise FileNotFoundError(path)
+    print('Verified', len(mods), 'CurseForge entries,', len(pinned),
+          'server downloads,', len(dango.LOCK['files']), 'Dango CE files')
+    missing = [p for p in (*common.values(), *extra.values()) if not p.is_file()]
+    if core.is_file():
+        validate_core(core, version)
+    if missing:
+        for path in missing:
+            print('Pending', path.relative_to(ROOT))
+        if not args.check_inputs or not set(missing) <= {core, ROOT / GUIDE}:
+            raise SystemExit('Missing required inputs')
+    if args.check_inputs:
+        print('Dependencies checked. No files written.' if missing else 'All inputs ready. No files written.')
+        return
+    assemble(ROOT, stage, meta, mods, common, extra, core, readme, pinned, args)
+
+
+if __name__ == '__main__':
+    main()

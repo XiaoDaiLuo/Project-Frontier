@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:stone_tool_materials",
+    "#minecraft:stone_crafting_materials",
+    "minecraft:stone",
+    "minecraft:deepslate",
+    "#frontier:field_rocks"
+  ]
+}

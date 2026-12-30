@@ -1,5 +1,10 @@
 package dev.frontier.field;
 
+import dev.frontier.core.IndustryLedger;
+import dev.frontier.tech.Binding;
+import dev.frontier.tech.Technology;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -18,7 +23,13 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /** Extract-only output, receive-only power. The physical seam is always in the same chunk. */
-public final class DrillEntity extends BlockEntity implements dev.frontier.industry.MillUnit {
+public final class DrillEntity extends BlockEntity implements dev.frontier.industry.MillUnit, Technology.Device {
+    private final Binding binding = new Binding(this);
+    private boolean improve, batchImprove;
+    private long confirmUntil;
+    private java.util.UUID confirming;
+    @Override public Binding binding() { return binding; }
+    @Override public boolean onlyOpCanSetNbt() { return true; }
     private final dev.frontier.industry.MillGuard casing=new dev.frontier.industry.MillGuard(this);
     @Override public dev.frontier.industry.MillGuard integrity(){return casing;}
     @Override public void onLoad(){super.onLoad();casing.invalidateHatches(false);}
@@ -50,20 +61,58 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
         below = pos.below();
     }
 
-    public int watts() { return turbo ? 160 : 24; }
+    private boolean saving() { return progress > 0 ? batchImprove : improve; }
+    public int watts() { return turbo ? 160 : saving() ? 20 : 24; }
     public int energy() { return energy; }
-    public int capacity() { return watts() * 500; }
+    public int capacity() { return (turbo ? 160 : 24) * 500; }
     public int buffered() { return output.getCount(); }
     public int progress() { return progress; }
     public int cycleTicks() { return cut == null ? 0 : cut.ticks(turbo, grade); }
     public int grade() { return grade; }
     public Seam seam() { return cut; }
     public boolean paused() { return paused; }
+    private String denied() {
+        if (!turbo && !saving()) return binding.transfer() ? "" : "binding";
+        if (!(level instanceof ServerLevel server) || !binding.running()) return "binding";
+        if (!turbo && !binding.attended()) return "binding";
+        if (!turbo) return Technology.has(server.getServer(), binding.team(), "B3") ? "" : "B3";
+        if (!Technology.has(server.getServer(), binding.team(), "D04")) return "D04";
+        return cut == Seam.PRISM && !Technology.has(server.getServer(), binding.team(), "D11") ? "D11" : "";
+    }
+
+    void tune(ServerPlayer player) {
+        if (turbo || !binding.contact(player) || !binding.running()) {
+            player.displayClientMessage(Technology.reason("binding"), true);
+            return;
+        }
+        if (paused && progress > 0 && batchImprove) {
+            if (!IndustryLedger.manager(player, binding.team())) return;
+            if (!player.getUUID().equals(confirming) || level.getGameTime() > confirmUntil) {
+                confirming = player.getUUID();
+                confirmUntil = level.getGameTime() + 80;
+                player.displayClientMessage(Component.literal("4 秒内再次操作放弃本批，已耗电不返还"), true);
+                return;
+            }
+            progress = 0;
+            batchImprove = improve = false;
+            confirming = null;
+        } else {
+            if (!improve && !Technology.has(player.getServer(), binding.team(), "B3")) {
+                player.displayClientMessage(Technology.reason("B3"), true);
+                return;
+            }
+            improve = !improve;
+        }
+        dirty();
+        player.displayClientMessage(Component.literal("B3 · 下批 " + (improve ? "20 FE/t" : "24 FE/t")
+                + (improve && !binding.claimed() ? " · 野外试用一批" : "")), true);
+    }
     public String stateKey() {
         if (cut == null) return "missing";
         if (cycleTicks() <= 0) return "weak";
         if (paused) return "paused";
         if (powered) return "signal";
+        if (!denied().isEmpty()) return "paused";
         if (blocked()) return "full";
         if (energy < watts() && glow == 0) return "low";
         return "active";
@@ -75,13 +124,20 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
 
     /** Exposed to Jade/diagnostics. format uses the observing client's language. */
     public Component status() {
+        String problem = denied();
+        if (!problem.isEmpty()) return Technology.reason(problem);
         Component state = Field.text("drill." + stateKey());
         if (cut == null || cycleTicks() == 0) return state;
         int pct = 100 * progress / cycleTicks();
-        return Field.text("drill.status", Field.material(cut), Field.grade(grade), state, pct, energy, buffered());
+        return Field.text("drill.status", Field.material(cut), Field.grade(grade), state, pct, energy, buffered())
+                .copy().append(" · " + watts() + " FE/t" + (saving() ? " B3" : ""));
     }
 
     void interact(Player player) {
+        if (!(player instanceof ServerPlayer sp) || !binding.contact(sp)) {
+            player.displayClientMessage(Technology.reason("binding"), true);
+            return;
+        }
         if (player.isShiftKeyDown()) {
             if(level.getGameTime()>=nextToggle) {
                 nextToggle=level.getGameTime()+6;
@@ -102,7 +158,10 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
             player.displayClientMessage(Field.text("drill.no_space"), true);
             return;
         }
-        player.displayClientMessage(status(), true);
+        Component message = status();
+        if (!turbo && !player.isShiftKeyDown() && Technology.has(sp.getServer(), binding.team(), "B3"))
+            message = message.copy().append(" · ").append(Component.translatable("tech.frontier.drill"));
+        player.displayClientMessage(message, true);
     }
 
     int comparator() {
@@ -135,6 +194,7 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
         int quality = next != null ? floor.getValue(DepositBlock.GRADE) : 1;
         if (cut != next || quality != grade) {
             progress = 0;
+            batchImprove = false;
             cut = next;
             grade = quality;
             dirty();
@@ -153,21 +213,25 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
         }
         int duration = cycleTicks();
         boolean worked = false;
-        if (!paused && !powered && duration > 0 && !blocked() && energy >= watts()) {
-            int ticks = Math.min(PULSE, energy / watts());
-            if (progress + ticks >= duration) {
-                int left = progress + ticks - duration;
+        // One pulse may pay the tail of a B3 batch and a few ticks of a regular one.
+        // Test space, permission and the new price again before paying the remainder.
+        for (int remaining = PULSE; !paused && !powered && remaining > 0 && duration > 0 && !blocked();) {
+            int price = watts();
+            if (energy < price || !denied().isEmpty()) break;
+            int ticks = Math.min(Math.min(remaining, energy / price), duration - progress);
+            if (ticks <= 0) break;
+            if (progress == 0) batchImprove = improve;
+            progress += ticks;
+            energy -= ticks * price;
+            remaining -= ticks;
+            if (progress == duration) {
                 if (output.isEmpty()) output = new ItemStack(ore, cut.count);
                 else output.grow(cut.count);
-                if (blocked()) { ticks -= left; left = 0; }
-                progress = left;
-                energy -= ticks * watts();
+                progress = 0;
+                if (batchImprove && !binding.claimed()) improve = false;
+                batchImprove = false;
                 setChanged();
-            } else {
-                progress += ticks;
-                energy -= ticks * watts();
-                dirty();
-            }
+            } else dirty();
             worked = true;
         }
         // Hysteresis avoids light engine churn on trickle supplies.
@@ -196,7 +260,7 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
         @Override public ItemStack getStackInSlot(int slot) { return slot == 0 && !isRemoved() ? output : ItemStack.EMPTY; }
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return stack; }
         @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot != 0 || amount <= 0 || output.isEmpty() || isRemoved()) return ItemStack.EMPTY;
+            if (slot != 0 || amount <= 0 || output.isEmpty() || !binding.transfer()) return ItemStack.EMPTY;
             if (simulate) return output.copyWithCount(Math.min(amount, output.getCount()));
             ItemStack removed = output.split(amount);
             setChanged();
@@ -209,6 +273,9 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
     @Override
     protected void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
         super.saveAdditional(data, registries);
+        binding.save(data);
+        data.putBoolean("TechImprove", improve);
+        if (progress > 0) data.putBoolean("TechBatchImprove", batchImprove);
         data.putInt("energy", energy);
         data.putInt("progress", progress);
         data.putBoolean("paused", paused);
@@ -220,6 +287,9 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
     @Override
     protected void loadAdditional(CompoundTag data, HolderLookup.Provider registries) {
         super.loadAdditional(data, registries);
+        binding.load(data);
+        improve = !turbo && data.getBoolean("TechImprove");
+        batchImprove = !turbo && data.getBoolean("TechBatchImprove");
         energy = Math.clamp(data.getInt("energy"), 0, capacity());
         paused = data.getBoolean("paused");
         grade = Math.clamp(data.getInt("grade"), 0, 2);

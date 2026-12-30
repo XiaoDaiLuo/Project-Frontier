@@ -77,6 +77,7 @@ public final class IndustryClient {
         while(PLAN.consumeClick())if(mc.player!=null&&mc.screen==null)mc.setScreen(new PlannerScreen(null));
     }
     @SubscribeEvent public static void menus(RegisterMenuScreensEvent e){e.register(Industry.PANEL.get(),Dashboard::new);e.register(Industry.SURVEY.get(),SurveyScreen::new);e.register(Industry.FLOW.get(),FlowScreen::new);
+        e.register(Industry.BAYS.get(),FreightScreen::new);
         e.register(dev.frontier.dispatch.Dispatch.MENU.get(),dev.frontier.dispatch.DispatchScreen::new);}
     @SubscribeEvent public static void compactScreens(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event){
         if(net.neoforged.fml.ModList.get().isLoaded("ftblibrary"))event.enqueueWork(()->Sidebar.exclude());

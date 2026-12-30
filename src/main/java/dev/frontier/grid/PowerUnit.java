@@ -1,5 +1,7 @@
 package dev.frontier.grid;
 
+import dev.frontier.tech.Binding;
+import dev.frontier.tech.Technology;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -14,6 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
@@ -29,12 +33,52 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.frontier.grid.Grid.Kind;
 import static dev.frontier.grid.GridMenu.*;
 
-public final class PowerUnit extends GridEntity implements dev.frontier.industry.MillUnit {
+public final class PowerUnit extends GridEntity implements dev.frontier.industry.MillUnit, Technology.Device {
+    private final Binding binding;
+    @Override public Binding binding() { return binding; }
+
+    private String denied() {
+        if (binding == null) return "";
+        if (!(level instanceof ServerLevel server) || !binding.running()) return "binding";
+        return Technology.has(server.getServer(), binding.team(), "D15") ? "" : "D15";
+    }
+    @Override public Component status() {
+        String problem = denied();
+        return problem.isEmpty() ? super.status() : Technology.reason(problem);
+    }
+    @Override public GridMenu createMenu(int id, Inventory inventory, Player player) {
+        if (binding == null) return super.createMenu(id, inventory, player);
+        if (!(player instanceof ServerPlayer p) || !binding.contact(p)) {
+            player.displayClientMessage(Technology.reason("binding"), true);
+            return null;
+        }
+        String problem = denied();
+        if (!problem.isEmpty()) player.displayClientMessage(Technology.reason(problem), true);
+        var menu = super.createMenu(id, inventory, player);
+        // This fuel slot also covers vanilla shift-click, which may read the stack before mayPickup.
+        // Bind the view to this player. Never let an open menu follow an account transfer.
+        var team = binding.team();
+        long epoch = binding.epoch();
+        menu.slots.set(0, new SlotItemHandler(fuel, 0, FUEL_X, FUEL_Y) {
+            private boolean access() {
+                return team != null && team.equals(binding.team()) && epoch == binding.epoch()
+                        && binding.canManageInventory(p) && binding.territory();
+            }
+            @Override public ItemStack getItem() { return access() ? super.getItem() : ItemStack.EMPTY; }
+            @Override public boolean mayPlace(ItemStack stack) { return access() && denied().isEmpty() && super.mayPlace(stack); }
+            @Override public boolean mayPickup(Player actor) { return actor == p && access() && super.mayPickup(actor); }
+            @Override public ItemStack remove(int n) { return access() ? super.remove(n) : ItemStack.EMPTY; }
+            @Override public void set(ItemStack stack) { if (access()) super.set(stack); }
+            @Override public void setChanged() { PowerUnit.this.setChanged(); super.setChanged(); }
+        });
+        return menu;
+    }
     private final dev.frontier.industry.MillGuard casing=new dev.frontier.industry.MillGuard(this);
     @Override public dev.frontier.industry.MillGuard integrity(){return casing;}
     @Override public void onLoad(){super.onLoad();casing.invalidateHatches(false);}
@@ -70,6 +114,7 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
 
     PowerUnit(BlockPos pos, BlockState state) {
         super(Grid.UNITS.get(), pos, state);
+        binding = kind == Kind.FUSION ? new Binding(this) : null;
         fuel = new ItemStackHandler(1) {
             @Override public boolean isItemValid(int slot, ItemStack stack) { return fuelTicks(kind, stack) > 0; }
             @Override public int getSlotLimit(int slot) { return 64; }
@@ -111,6 +156,13 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
     }
 
     void insertFuel(Player player, ItemStack held) {
+        if (binding != null) {
+            String problem = player instanceof ServerPlayer p && binding.contact(p) ? denied() : "binding";
+            if (!problem.isEmpty()) {
+                player.displayClientMessage(Technology.reason(problem), true);
+                return;
+            }
+        }
         int original = held.getCount();
         int inserted = original - fuel.insertItem(0, held.copy(), false).getCount();
         if (inserted > 0) {
@@ -133,6 +185,7 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (binding != null) binding.save(tag);
         if (energy > 0) tag.putInt(CHARGE_KEY, energy);
         if (kind.fueled()) {
             tag.putInt("Burning", burning);
@@ -143,6 +196,7 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (binding != null) binding.load(tag);
         energy = Mth.clamp(tag.getInt(CHARGE_KEY), 0, kind.capacity);
         if (kind.fueled()) {
             batch = Math.max(0, tag.getInt("Batch"));
@@ -198,6 +252,7 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
     private void produce(ServerLevel server, long time) {
         if (kind.storage()) { status = RESERVE; return; }
         if (stopped) { status = REDSTONE; return; }
+        if (binding != null && !denied().isEmpty()) { status = NO_FUEL; return; }
         generation = kind.production;
         if (kind.renewable()) {
             if (environment < 0 || (time + phase) % (kind == Kind.SUN ? 40 : 100) == 0) sampleSky(server);
@@ -323,7 +378,7 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
         }
         int before = energy;
         produce(server, time);
-        push(server, time, energy - before);
+        if (binding == null || binding.transfer()) push(server, time, energy - before);
         if ((time + phase) % 20 == 0) {
             lastGen = generated / 20;
             lastIn = incoming / 20;
@@ -392,7 +447,7 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
         @Override public int getEnergyStored() { return energy; }
         @Override public int getMaxEnergyStored() { return kind.capacity; }
         @Override public boolean canReceive() { return kind.storage() && !isRemoved(); }
-        @Override public boolean canExtract() { return !isRemoved(); }
+        @Override public boolean canExtract() { return !isRemoved() && (binding == null || binding.transfer()); }
     }
 
     /** Any face may feed fuel. Only spent containers may leave via automation. */
@@ -400,9 +455,9 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
         @Override public int getSlots() { return 1; }
         @Override public ItemStack getStackInSlot(int slot) { return !isRemoved() ? fuel.getStackInSlot(slot) : ItemStack.EMPTY; }
         @Override public int getSlotLimit(int slot) { return fuel.getSlotLimit(slot); }
-        @Override public boolean isItemValid(int slot, ItemStack stack) { return !isRemoved() && fuel.isItemValid(slot, stack); }
+        @Override public boolean isItemValid(int slot, ItemStack stack) { return !isRemoved() && denied().isEmpty() && fuel.isItemValid(slot, stack); }
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return !isRemoved() ? fuel.insertItem(slot, stack, simulate) : stack;
+            return !isRemoved() && denied().isEmpty() ? fuel.insertItem(slot, stack, simulate) : stack;
         }
         @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
             if (amount <= 0 || isRemoved() || fuel.isItemValid(slot, fuel.getStackInSlot(slot))) return ItemStack.EMPTY;

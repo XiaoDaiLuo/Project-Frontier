@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "frontier:haul_beam",
+    "frontier:haul_head",
+    "frontier:haul_bay"
+  ]
+}

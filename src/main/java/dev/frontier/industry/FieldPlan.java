@@ -52,8 +52,47 @@ public final class FieldPlan {
         root=target.subtract(new BlockPos(first.x(),first.y(),first.z()).rotate(rotation));
     }
     static boolean on(int n){return active!=null&&active.page==n;}
+    static String title(){return active==null?"施工投影":active.diagram.name+" · "+active.diagram.steps.get(active.step).name();}
+    static String researchCode(){
+        if(active==null)return "";
+        return switch(active.diagram.icon){
+            case "trial_bench"->active.step<2?"M0":active.step==4?"M1":"D01";
+            case "haul_head"->switch(active.step){case 3->"M4";case 4->"M2";default->"M5";};
+            default->"";
+        };
+    }
+    /** Snapshot from the last loaded client sample, without any world access or construction. */
+    public static Map<String,Integer> materials(){
+        if(active==null||active.sampled<0||!active.near(Minecraft.getInstance()))return Map.of();
+        var result=new LinkedHashMap<String,Integer>();
+        for(var cell:active.visible)if(cell.color==FREE){
+            String key=cell.part.material();
+            if(!key.isEmpty())result.merge(key,1,Integer::sum);
+        }
+        for(var cable:active.diagram.cables)if(cable.step()==active.step)result.merge("frontier:wire",1,Integer::sum);
+        return Collections.unmodifiableMap(result);
+    }
     static void step(int n,int s){
         if(on(n)&&s!=active.step){active.step=s;active.sampled=-1;}
+    }
+    // The starter layout uses iron as its illustration. The resource is chosen on site.
+    static boolean matchesDeposit(Lesson.Part part, BlockState state) {
+        return part.key().equals("iron_deposit") ? state.getBlock() instanceof dev.frontier.field.DepositBlock
+            : state.is(part.state().getBlock());
+    }
+    private static boolean crate(Lesson.Part p, BlockState state) {
+        return p.key().equals("barrel") && (state.is(Industry.CRATE.get())||state.is(Industry.FREIGHT.get()));
+    }
+
+    private static String starterIssue(Level level,BlockPos ore){
+        if(!ClientChunks.loaded(level,ore))return "";
+        var drill=level.getBlockState(ore.above());
+        if(Mill.key(drill).equals("turbo_drill")&&Mill.anchor(ore.above(),drill).equals(ore.above()))
+            return "保留涡轮钻机，电口需 160 FE/t。第一课只教普通钻机，星辉请看第 15 节。";
+        if(level.getBlockState(ore).getBlock() instanceof dev.frontier.field.DepositBlock deposit
+                &&deposit.seam.ticks(false,1)==0)
+            return "这里需涡轮钻机和 160 FE/t。星辉看第 15 节，第一课请选铁、铜等普通矿。";
+        return "";
     }
     static String toggle(Lesson d,int n,int s){
         var mc=Minecraft.getInstance();
@@ -75,14 +114,22 @@ public final class FieldPlan {
                 target=Mill.anchor(target,state).below();
                 state=mc.level.getBlockState(target);
             }
-            if(!state.is(first.state().getBlock()))return "本节从"+first.label()+"开始。请对准矿点再按 H。";
+            if(!matchesDeposit(first,state))return "请对准露天资源点或已有钻机，再按 H。";
+            if(first.key().equals("iron_deposit")){
+                String issue=starterIssue(mc.level,target);
+                if(!issue.isEmpty()){active=null;return issue;}
+            }
+            // The drill may have been targeted via a shell cell or the deposit below it.
+            var drill=mc.level.getBlockState(target.above());
+            if(Mill.key(drill).endsWith("drill")&&Mill.anchor(target.above(),drill).equals(target.above()))
+                heading=Mill.facing(drill).getClockWise();
         }else if(liquid){
             var f=state.getFluidState();
             if(!f.isSource()||!f.is(first.key().equals("lava")?Fluids.LAVA:Fluids.WATER))
                 return "本节要先挖井。请瞄准"+first.label()+"再按 H。";
         }else if(first.key().equals("matrix_bank")&&state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(Industry.id("launch_pad")))){
             target=target.below();
-        }else if(!(input(first)&&depot(state))&&!state.is(first.state().getBlock())&&!state.canBeReplaced()){
+        }else if(!crate(first,state)&&!(input(first)&&depot(state))&&!state.is(first.state().getBlock())&&!state.canBeReplaced()){
             target=target.relative(ray.getDirection());
         }
         active=new FieldPlan(mc.level,d,n,s,target,heading);
@@ -102,7 +149,17 @@ public final class FieldPlan {
         if(active==null)return;
         if(mc.player==null||mc.level==null||mc.level.dimension()!=active.dimension){active=null;return;}
         if(!active.near(mc)||mc.screen!=null)return;
-        if(active.sampled<0||mc.level.getGameTime()-active.sampled>=4)active.sample(mc);
+        if(active.sampled<0||mc.level.getGameTime()-active.sampled>=4){
+            if(active.diagram.blocks.getFirst().key().equals("iron_deposit")){
+                String issue=starterIssue(mc.level,active.root);
+                if(!issue.isEmpty()){
+                    active=null;
+                    mc.player.displayClientMessage(Component.literal(issue),true);
+                    return;
+                }
+            }
+            active.sample(mc);
+        }
         active.pick(mc);
     }
     private boolean near(Minecraft m){return m.player!=null&&m.level!=null&&m.level.dimension()==dimension&&m.player.blockPosition().distSqr(root)<=64*64;}
@@ -112,7 +169,7 @@ public final class FieldPlan {
         var state=p.state();
         if(state.getBlock() instanceof LineBlock||p.key().equals("resonant_tap")||p.key().equals("line_tap"))
             return rotation.rotate(state.getValue(BlockStateProperties.FACING));
-        if(p.key().startsWith("rail_dock"))return rotation.rotate(state.getValue(BlockStateProperties.HORIZONTAL_FACING));
+        if(p.horizontal())return rotation.rotate(state.getValue(BlockStateProperties.HORIZONTAL_FACING));
         return null;
     }
     static boolean visible(){return active!=null&&active.display(Minecraft.getInstance());}
@@ -184,6 +241,29 @@ public final class FieldPlan {
     private static boolean outside(Level level,BlockPos pos){
         return level.isOutsideBuildHeight(pos)||!level.getWorldBorder().isWithinBounds(pos);
     }
+    // Ordinary belts always see the first available stack of the entire inventory.
+    // Compare all ingredient positions, including ones introduced on another step.
+    private final Map<BlockPos,String> feeds=new HashMap<>();
+    private final Set<BlockPos> mixed=new HashSet<>();
+    private static BlockPos inventory(BlockPos at,BlockState state){
+        if(state.is(Industry.FREIGHT.get()))return FreightContainer.origin(at,state);
+        if(state.is(Industry.CRATE.get())&&state.getValue(ChestBlock.TYPE)==ChestType.RIGHT)
+            return at.relative(ChestBlock.getConnectedDirection(state));
+        return at;
+    }
+    private void findMixedFeeds(Level level){
+        feeds.clear();mixed.clear();
+        for(var part:diagram.blocks){
+            if(!input(part))continue;
+            var at=root.offset(part.anchor().rotate(rotation));
+            if(!ClientChunks.loaded(level,at))continue;
+            var state=level.getBlockState(at);
+            if(!crate(part,state))continue;
+            var id=inventory(at,state);
+            var previous=feeds.putIfAbsent(id,part.stock());
+            if(previous!=null&&!previous.equals(part.stock()))mixed.add(id);
+        }
+    }
     private record Check(int color,BlockPos fault,String reason){}
     private static Check judged(int color){return new Check(color,null,"");}
 
@@ -197,14 +277,16 @@ public final class FieldPlan {
         var design=Mill.design(part.state());
         boolean placed=state.is(part.state().getBlock());
         if(placed&&!Mill.formed(state))return new Check(TURN,at,"旧机需重放");
-        if(placed&&Mill.facing(state)!=face)return new Check(TURN,at,"转向后重放");
         boolean drill=part.key().endsWith("drill");
+        if(placed&&Mill.facing(state)!=face)return new Check(TURN,at,drill?"对准现机重开投影":"转向后重放");
         BlockPos under=at.below();
         if(!ClientChunks.loaded(level,under))return judged(OTHER);
         BlockState base=level.getBlockState(under);
         if(drill){
             for(var source:diagram.blocks)if(source.anchor().equals(part.anchor().below())&&source.key().endsWith("_deposit")
-                    &&!base.is(source.state().getBlock()))return new Check(BLOCKED,under,"需要"+source.label());
+                    &&!matchesDeposit(source,base))return new Check(BLOCKED,under,"需要露天资源点");
+            if(part.key().equals("drill") && base.getBlock() instanceof dev.frontier.field.DepositBlock deposit
+                    && deposit.seam.ticks(false,1)==0)return new Check(BLOCKED,under,"此矿种需要涡轮钻机");
         }else if(part.key().equals("quench")){
             if(!base.getFluidState().is(Fluids.LAVA)||!base.getFluidState().isSource())
                 return new Check(BLOCKED,under,"下方要熔岩源");
@@ -237,13 +319,24 @@ public final class FieldPlan {
             if(f.isSource()&&f.is(key.equals("water")?Fluids.WATER:Fluids.LAVA))return FIT;
             return s.isAir()?FREE:BLOCKED;
         }
-        if(key.endsWith("_deposit"))return s.is(p.state().getBlock())?FIT:BLOCKED;
+        if(key.endsWith("_deposit"))return matchesDeposit(p,s)?FIT:BLOCKED;
+        if(crate(p,s)){
+            var keyPos=inventory(pos,s);
+            if(s.is(Industry.FREIGHT.get())&&!FreightContainer.assembled(level,keyPos,s))return OTHER;
+            if(input(p)&&mixed.contains(keyPos))return BLOCKED;
+            return FIT;
+        }
         if(key.equals("steel_deck")&&diagram.name.equals("点火与首航")&&foundation(s))return FIT;
         if(input(p)&&depot(s))return face!=null&&s.getValue(LineBlock.FACE)==face?FIT:TURN;
         if(!s.is(p.state().getBlock()))return s.canBeReplaced()?FREE:BLOCKED;
+        if(key.equals("industrial_crate")&&s.getValue(ChestBlock.TYPE)!=ChestType.SINGLE)return BLOCKED;
         if(face!=null){
-            var facing=key.startsWith("rail_dock")?BlockStateProperties.HORIZONTAL_FACING:BlockStateProperties.FACING;
+            var facing=p.horizontal()?BlockStateProperties.HORIZONTAL_FACING:BlockStateProperties.FACING;
             if(s.getValue(facing)!=face)return TURN;
+        }
+        if(key.equals("haul_beam")||key.equals("haul_bay")){
+            var mode=s.getBlock().getStateDefinition().getProperty(key.equals("haul_beam")?"shape":"port");
+            if(mode!=null&&!s.getValue(mode).equals(p.state().getValue(mode)))return TURN;
         }
         if(key.startsWith("rail_dock")&&s.getBlock().getStateDefinition().getProperty("unloading") instanceof BooleanProperty load
             &&s.getValue(load)!=p.state().getValue(load))return TURN;
@@ -258,6 +351,11 @@ public final class FieldPlan {
         if(p.large())return large(mc,pos,p,face);
         Level level=mc.level;
         int c=single(level,pos,p,face);
+        if(c==BLOCKED&&p.key().equals("industrial_crate"))
+            return new Check(BLOCKED,pos,"分厂要单只工业箱 · 潜行点地放单箱");
+        if(c==BLOCKED&&input(p)&&!outside(level,pos)&&crate(p,level.getBlockState(pos)))
+            return new Check(BLOCKED,pos,level.getBlockState(pos).is(Industry.FREIGHT.get())
+                ?"异料须分箱 · 全箱共用库存":"异料须分箱 · 潜行点地放单箱");
         if(p.key().equals("pylon")&&(c==FREE||c==FIT)){
             for(int n=1;n<=3;n++){
                 var here=pos.above(n);
@@ -279,12 +377,15 @@ public final class FieldPlan {
     private void sample(Minecraft mc){
         sampled=mc.level.getGameTime();correct=total=conflicts=turn=pending=0;
         visible.clear();references.clear();focus=null;focusPort=null;
+        findMixedFeeds(mc.level);
         var taking=new HashSet<BlockPos>();
         for(var p:diagram.blocks){
             if(p.step()!=step||p.key().equals("pylon_column"))continue;
             BlockPos pos=root.offset(p.anchor().rotate(rotation));
             var facing=expected(p);
             String name=p.label();
+            if(p.key().equals("barrel")&&ClientChunks.loaded(mc.level,pos)&&crate(p,mc.level.getBlockState(pos)))
+                name=mc.level.getBlockState(pos).getBlock().getName().getString();
             if(!p.stock().isEmpty()){
                 if(ClientChunks.loaded(mc.level,pos)&&depot(mc.level.getBlockState(pos))){facing=feedSide(p);name="收货站";}
                 name+=" · "+p.cargo();
@@ -404,7 +505,8 @@ public final class FieldPlan {
         String label="图解 "+(page+1)+"  ·  "+(step+1)+"/"+diagram.steps.size()+"  "+diagram.steps.get(step).name();
         String detail;
         int color=FREE;
-        String help="H 图解  ·  Alt + 滚轮换步  ·  料流向"+Lesson.compass(ahead);
+        String help=IndustryClient.GUIDE.getTranslatedKeyMessage().getString()+" 图解  ·  Alt + 滚轮换步  ·  "
+            +IndustryClient.PLAN.getTranslatedKeyMessage().getString()+" 备料  ·  向"+Lesson.compass(ahead);
         if(focus!=null){
             color=focus.color;
             detail=switch(color){case FIT->"吻合";case BLOCKED->"占用";case TURN->"检查朝向或模式";case OTHER->"待加载";default->"待放";};
@@ -416,11 +518,15 @@ public final class FieldPlan {
                 help=Lesson.connection(focusPort)+"  ·  接在 "+
                     focusPort.pos().relative(focusPort.face()).toShortString();
             }else if(focus.part.large()){
-                help="锚点 "+focus.pos.toShortString()+"  ·  "+focus.part.dimensions()+"  ·  R 转向";
+                help="锚点 "+focus.pos.toShortString()+"  ·  "+focus.part.dimensions()+"  ·  "
+                    +Component.keybind("key.frontier.orient").getString()+" 转向";
             }
          }else if(total==0){
             boolean cut=diagram.cables.stream().anyMatch(c->c.removal()==step);
-            detail=cut?"拆红线 · 右击一端，再潜行右击另一端":"虚线标出接线位置 · 手持架线钳操作";
+            long spans=diagram.cables.stream().filter(c->c.step()==step).count();
+            detail=cut?"拆红线 · 右击一端，再潜行右击另一端":spans>0?"用架线盘接 "+spans+" 跨 · 备导线 "+spans+" 根":
+                diagram.icon.equals("haul_head")&&step+1==diagram.steps.size()?"母站存足 2,944 FE · 单圈试车 · 查收 16 圆石":
+                diagram.icon.equals("haul_head")?"在母站挂车配货，再验线、登记":diagram.steps.get(step).body();
             color=cut?0xff7959:TURN;
         }
         else if(pending>0){
@@ -431,7 +537,7 @@ public final class FieldPlan {
         else detail="吻合 "+correct+"/"+total+"  ·  冲突 "+conflicts+"  ·  待调整 "+turn;
         int left=7,top=g.guiHeight()-95;
         int width=Math.min(g.guiWidth()-14,Math.max(mc.font.width(label),Math.max(mc.font.width(detail),mc.font.width(help)))+14);
-        g.fill(left,top,left+width,top+41,0xd0081d26);g.fill(left,top,left+2,top+41,0xff000000|color);
+        dev.frontier.client.FrontierUi.hud(g,left,top,width,41);g.fill(left+2,top+2,left+4,top+39,0xff000000|color);
         g.drawString(mc.font,mc.font.plainSubstrByWidth(label,width-10),left+7,top+5,0xfff1f6ef,false);
         g.drawString(mc.font,mc.font.plainSubstrByWidth(detail,width-10),left+7,top+17,0xff000000|color,false);
         g.drawString(mc.font,mc.font.plainSubstrByWidth(help,width-10),left+7,top+29,0xffacc5d0,false);

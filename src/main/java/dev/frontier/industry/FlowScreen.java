@@ -35,8 +35,8 @@ final class FlowScreen extends AbstractContainerScreen<FlowMenu> {
         return count+unit;
     }
     private void metric(GuiGraphics g,int x,int w,String caption,String value,int color){
-        box(g,x,29,w,34,PLATE);
-        box(g,x,29,2,34,color);
+        dev.frontier.client.FrontierUi.card(g,x,29,w,34);
+        box(g,x+2,31,2,30,color);
         text(g,caption,x+7,35,FAINT);
         text(g,value,x+7,49,color);
     }
@@ -51,7 +51,8 @@ final class FlowScreen extends AbstractContainerScreen<FlowMenu> {
     @Override protected void renderBg(GuiGraphics g,float partial,int x,int y){
         int mx=x-leftPos,my=y-topPos,w=imageWidth,h=imageHeight,count=menu.size(),color=fluid?BLUE:MINT;
         g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
-        box(g,0,0,w,h,RIM);box(g,1,1,w-2,h-2,INK);
+        dev.frontier.client.FrontierUi.panel(g,0,0,w,h);
+        dev.frontier.client.FrontierUi.header(g,3,3,w-6,22);
         g.renderItem(icon,8,7);
         text(g,"流量记录",29,11,GOLD);
         text(g,icon.getHoverName().getString(),83,11,LIGHT);

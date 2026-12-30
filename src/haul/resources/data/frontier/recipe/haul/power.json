@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "CEC",
+    "JFJ"
+  ],
+  "key": {
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "S": {
+      "item": "frontier:steel_plate"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "E": {
+      "item": "frontier:haul_cell"
+    },
+    "J": {
+      "item": "frontier:coupler"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_power",
+    "count": 1
+  }
+}

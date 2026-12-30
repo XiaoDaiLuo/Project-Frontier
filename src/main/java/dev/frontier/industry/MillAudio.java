@@ -30,9 +30,12 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public final class MillAudio {
     private MillAudio() {}
     private static final int LIMIT=6, RANGE=22, SEARCH=RANGE+3;
-    private static final Map<String,Float> GAIN=Map.of(
-        "drill",.34f, "turbo_drill",.29f, "refinery",.25f,
-        "fuel_turbine",.30f, "collider",.26f, "fusion_core",.32f);
+    private static final Map<String,Float> GAIN=Map.ofEntries(
+        Map.entry("drill",.32f), Map.entry("turbo_drill",.28f), Map.entry("refinery",.24f),
+        Map.entry("fuel_turbine",.28f), Map.entry("collider",.25f), Map.entry("fusion_core",.30f),
+        Map.entry("roller",.26f), Map.entry("kiln",.25f), Map.entry("quench",.23f),
+        Map.entry("retort",.22f), Map.entry("loom",.20f), Map.entry("weaver",.22f),
+        Map.entry("uplink",.27f));
     private static final Map<BlockPos,Motor> playing=new HashMap<>();
     private static ClientLevel world;
     private static int scanIn;

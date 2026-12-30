@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "CXC",
+    "IRI"
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:steel_plate"
+    },
+    "B": {
+      "item": "frontier:control_board"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "X": {
+      "item": "minecraft:chest"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "frontier:upload_port",
+    "count": 1
+  }
+}

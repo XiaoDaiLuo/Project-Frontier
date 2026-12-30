@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LAL",
+    "IAI",
+    "JFJ"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:glass"
+    },
+    "A": {
+      "item": "frontier:valve"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "J": {
+      "item": "frontier:coupler"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_tank",
+    "count": 1
+  }
+}

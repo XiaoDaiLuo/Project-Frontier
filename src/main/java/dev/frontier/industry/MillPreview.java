@@ -12,8 +12,12 @@ import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import dev.frontier.grid.ClaimAccess;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 import net.neoforged.api.distmarker.Dist;
@@ -37,27 +41,91 @@ public final class MillPreview {
     private static final RandomSource RANDOM=RandomSource.create(8);
     private static final Direction[] SIDES={null,Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST,Direction.UP,Direction.DOWN};
     private static View last;
+    private static LinePreview lineFrame;
+    private static BlockPos guideSkip;
     private static int playerHash;
+    private static int beltPlayer;
     private record Cursor(int world,long tick,BlockPos pos,Direction side,Direction yaw,boolean hold,int rotation,String key){}
     private record View(Cursor cursor,MillPlan plan,List<Mill.Port> ports,AABB bounds){}
     private MillPreview(){}
     private static InteractionHand assemblyHand(net.minecraft.world.entity.player.Player p) {
         if(p==null)return null;
-        if(p.getMainHandItem().getItem() instanceof MillItem)return InteractionHand.MAIN_HAND;
-        if(p.getMainHandItem().isEmpty() && p.getOffhandItem().getItem() instanceof MillItem)return InteractionHand.OFF_HAND;
+        if(p.getMainHandItem().getItem() instanceof MillItem||p.getMainHandItem().is(Industry.FREIGHT.get().asItem()))
+            return InteractionHand.MAIN_HAND;
+        if(p.getMainHandItem().isEmpty() && (p.getOffhandItem().getItem() instanceof MillItem
+                ||p.getOffhandItem().is(Industry.FREIGHT.get().asItem())))return InteractionHand.OFF_HAND;
         return null;
+    }
+    private static BeltBlock heldBelt(Minecraft mc) {
+        if (mc.player==null || mc.level==null || mc.player.isSpectator()) return null;
+        return mc.player.getMainHandItem().getItem() instanceof BlockItem b && b.getBlock() instanceof BeltBlock belt ? belt : null;
+    }
+    private record Placement(BlockPos pos, BlockState state, boolean clear, boolean sneak) {}
+    private static Placement beltPlacement(Minecraft mc) {
+        BeltBlock belt=heldBelt(mc);
+        if (belt==null || mc.screen!=null || mc.options.hideGui || !(mc.hitResult instanceof BlockHitResult hit)
+                || hit.getType()!=HitResult.Type.BLOCK) return null;
+        var player=mc.player;
+        var ctx=new BlockPlaceContext(player,InteractionHand.MAIN_HAND,player.getMainHandItem(),hit);
+        var pos=ctx.getClickedPos();
+        if (!dev.frontier.sky.ClientChunks.loaded(mc.level,pos) || !dev.frontier.sky.ClientChunks.loaded(mc.level,hit.getBlockPos())) return null;
+        var target=mc.level.getBlockState(hit.getBlockPos());
+        boolean sneak=!player.isSecondaryUseActive() && (Mill.formed(target)
+            || target.is(Industry.FREIGHT.get())
+            || target.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+            || target.getBlock() instanceof net.minecraft.world.level.block.BarrelBlock
+            || target.getBlock() instanceof dev.frontier.grid.GridBlock
+            || target.getBlock() instanceof dev.frontier.dispatch.DispatchBlock);
+        int slope=MillControls.slope(player);
+        if (slope!=0) {
+            var plan=SlopePlacement.plan(ctx,belt,slope);
+            return new Placement(plan.root(),plan.state(),plan.clear(),sneak);
+        }
+        var state=belt.getStateForPlacement(ctx);
+        boolean fits=ctx.canPlace() && ClaimAccess.canEdit(player,pos) && state.canSurvive(mc.level,pos)
+            && mc.level.isUnobstructed(state,pos,CollisionContext.of(player));
+        return new Placement(pos,state,fits,sneak);
     }
     @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event){event.register(ORIENT);}
     @SubscribeEvent public static void input(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
+        lineFrame=null;
         if(mc.level==null||assemblyHand(mc.player)==null)last=null;
         else if(System.identityHashCode(mc.player)!=playerHash){
             playerHash=System.identityHashCode(mc.player);
             if(mc.getConnection()!=null)PacketDistributor.sendToServer(new MillControls.Orient(MillControls.turns(mc.player)));
         }
+        var belt=heldBelt(mc);
+        if(belt!=null && System.identityHashCode(mc.player)!=beltPlayer && mc.getConnection()!=null) {
+            beltPlayer=System.identityHashCode(mc.player);
+            PacketDistributor.sendToServer(new MillControls.BeltDirection(MillControls.belt(mc.player),MillControls.slope(mc.player)));
+        }
         while(ORIENT.consumeClick()) {
             var p=mc.player;
-            if(mc.screen!=null || assemblyHand(p)==null)continue;
+            if(mc.screen!=null)continue;
+            if(belt!=null) {
+                var placement=beltPlacement(mc);
+                Direction current=MillControls.belt(p);
+                if(current==null)current=placement==null?p.getDirection():placement.state.getValue(LineBlock.FACE);
+                int grade=MillControls.slope(p);
+                Direction next;
+                if(p.isShiftKeyDown()){
+                    next=null;grade=0;
+                }else if(net.minecraft.client.gui.screens.Screen.hasAltDown()){
+                    next=current==Direction.UP?Direction.DOWN:Direction.UP;
+                    grade=0;
+                }else if(net.minecraft.client.gui.screens.Screen.hasControlDown()){
+                    grade=grade==0?1:grade>0?-1:0;
+                    next=current.getAxis().isVertical()?null:MillControls.belt(p);
+                }else next=current.getAxis().isVertical()?p.getDirection():current.getClockWise();
+                MillControls.belt(p,next,grade);
+                PacketDistributor.sendToServer(new MillControls.BeltDirection(next,grade));
+                String heading=next==null?"传送带 · 自动对准":"传送带 · 出口朝"+Lesson.compass(next);
+                if(next==null||next.getAxis().isHorizontal())heading+=" · "+gradeName(grade);
+                p.displayClientMessage(Component.literal(heading),true);
+                continue;
+            }
+            if(assemblyHand(p)==null)continue;
             int turns=p.isShiftKeyDown()?0:(MillControls.turns(p)+1)&3;
             MillControls.set(p,turns);
             last=null;
@@ -65,6 +133,11 @@ public final class MillPreview {
         }
     }
     @SubscribeEvent public static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event){
+        if(event.getItemStack().getItem() instanceof BlockItem block && block.getBlock() instanceof BeltBlock) {
+            event.getToolTip().add(Component.translatable("frontier.slope.keys",keyName()).withStyle(net.minecraft.ChatFormatting.GRAY));
+            event.getToolTip().add(Component.translatable("frontier.slope.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+            event.getToolTip().add(Component.literal("§7箭头朝下游 · 潜行贴机放置 · 扳手可改已铺方向"));
+        }
         if(!(event.getItemStack().getItem() instanceof MillItem item))return;
         var d=Mill.DESIGNS.get(item.key());
         var tips=event.getToolTip();
@@ -86,6 +159,25 @@ public final class MillPreview {
         }
     }
     private static String keyName(){return ORIENT.getTranslatedKeyMessage().getString();}
+    private static String gradeName(int grade){
+        return Component.translatable(grade>0?"frontier.slope.up":grade<0?"frontier.slope.down":"frontier.slope.flat").getString();
+    }
+    private record CargoView(Cursor cursor,BlockPos origin,Direction face,FreightContainer.Placement plan){}
+    private static CargoView cargo;
+    private static CargoView freight(Minecraft mc){
+        var player=mc.player;
+        var hand=assemblyHand(player);
+        if(hand==null||mc.level==null||player.isSpectator()||mc.screen!=null||mc.options.hideGui
+                ||!player.getItemInHand(hand).is(Industry.FREIGHT.get().asItem())
+                ||!(mc.hitResult instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK)return null;
+        var cursor=new Cursor(System.identityHashCode(mc.level),mc.level.getGameTime(),hit.getBlockPos(),
+            hit.getDirection(),player.getDirection(),player.isShiftKeyDown(),MillControls.turns(player),"freight_container");
+        if(cargo!=null&&cargo.cursor.equals(cursor))return cargo;
+        var context=new BlockPlaceContext(player,hand,player.getItemInHand(hand),hit);
+        var state=Industry.FREIGHT.get().getStateForPlacement(context);
+        return cargo=new CargoView(cursor,context.getClickedPos(),state.getValue(FreightContainer.FACE),
+            FreightContainer.layout(context,state));
+    }
     private static View current(Minecraft mc) {
         var p=mc.player;
         if(p==null || mc.level==null || mc.options.hideGui || p.isSpectator()||mc.screen!=null
@@ -108,9 +200,26 @@ public final class MillPreview {
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)return;
         var mc=Minecraft.getInstance();
         var view=current(mc);
+        lineFrame=view==null?LinePreview.pick(mc):null;
         if(view==null){
-            FieldPlan.materialize(mc,event);
+            // The lesson keeps its target outline and step. Only suppress the duplicate
+            // translucent model in the held part's cell during the guide pass.
+            guideSkip=lineFrame==null?null:lineFrame.pos();
+            try { FieldPlan.materialize(mc,event); }
+            finally { guideSkip=null; }
+            var box=freight(mc);
+            if(box!=null){
+                drawPreview(event,box.origin,box.face,box.plan.states(),box.plan.blocked(),OK);
+                return;
+            }
             showSockets(mc,event);
+            if(lineFrame!=null){
+                lineFrame.draw(event);
+                return;
+            }
+            var belt=beltPlacement(mc);
+            if (belt!=null) drawPreview(event,belt.pos,belt.state.getValue(LineBlock.FACE),
+                Map.of(belt.pos,belt.state),belt.clear?Set.of():Set.of(belt.pos),belt.sneak?WARN:OK);
             return;
         }
         var src=mc.renderBuffers().bufferSource();
@@ -120,7 +229,7 @@ public final class MillPreview {
         poses.translate(-cam.x,-cam.y,-cam.z);
         var plan=view.plan;
         int paint=plan.clear()?OK:BAD;
-        var type=RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS);
+        var type=RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS);
         var translucent=src.getBuffer(type);
         ghost(mc,poses,translucent,plan.design,plan.origin,plan.face,plan.states,plan.errors.keySet(),plan.clear(),0x86ffef,.54f);
         src.endBatch(type);
@@ -142,12 +251,28 @@ public final class MillPreview {
         poses.popPose();
         src.endBatch(RenderType.lines());
     }
+    /** Reuse the assembly preview renderer for short placements built from real block models. */
+    public static void drawPreview(RenderLevelStageEvent event,BlockPos origin,Direction facing,
+            Map<BlockPos,BlockState> states,Set<BlockPos> errors,int tint) {
+        var mc=Minecraft.getInstance();
+        var poses=event.getPoseStack();
+        Vec3 eye=event.getCamera().getPosition();
+        var buffers=mc.renderBuffers().bufferSource();
+        var layer=RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS);
+        poses.pushPose();
+        poses.translate(-eye.x,-eye.y,-eye.z);
+        ghost(mc,poses,buffers.getBuffer(layer),null,origin,facing,states,errors,errors.isEmpty(),tint,.65f);
+        buffers.endBatch(layer);
+        poses.popPose();
+    }
+
     static void ghost(Minecraft mc,PoseStack poses,VertexConsumer translucent,Mill.Design d,
                       BlockPos origin,Direction direction,Map<BlockPos,BlockState> states,Set<BlockPos> errors,
                       boolean clear,int tint,float alpha) {
         var models=mc.getBlockRenderer();
         for(var row:states.entrySet()) {
             BlockPos pos=row.getKey();
+            if(pos.equals(guideSkip))continue;
             BlockState state=row.getValue();
             boolean blocked=errors.contains(pos);
             poses.pushPose();
@@ -249,6 +374,34 @@ public final class MillPreview {
         var mc=Minecraft.getInstance();
         if(mc.player==null||mc.level==null||mc.options.hideGui||mc.screen!=null||mc.getDebugOverlay().showDebugScreen())return;
         var view=current(mc);var g=event.getGuiGraphics();
+        var box=freight(mc);
+        if(box!=null){
+            var blocked=box.plan.blocked();
+            String status=blocked.isEmpty()?"可放置 · "+FreightInventory.SIZE+" 格共用库存":"检查空间与领地 · "+blocked.iterator().next().toShortString();
+            panel(g,mc,Industry.FREIGHT.get().getName().getString()+"  2×3×2   门朝"+Lesson.compass(box.face),
+                status,keyName()+" 转向   潜行 + "+keyName()+" 复位",blocked.isEmpty()?OK:BAD);
+            return;
+        }
+        var line=lineFrame;
+        if(line!=null && mc.hitResult==line.hit() && !mc.player.isSpectator()
+                && mc.player.getMainHandItem().is(line.state().getBlock().asItem())){
+            panel(g,mc,line.title(),line.status(),line.route(),line.tint());
+            return;
+        }
+        var belt=beltPlacement(mc);
+        if(belt!=null) {
+            Direction out=belt.state.getValue(LineBlock.FACE);
+            boolean left=belt.state.getValue(BeltBlock.LEFT), right=belt.state.getValue(BeltBlock.RIGHT);
+            boolean back=belt.state.getValue(BeltBlock.BACK);
+            String joint=(left||right)&&(back||left&&right)?"汇入":left?"左转":right?"右转":out.getAxis().isVertical()?"垂直":"直行";
+            int grade=BeltSlope.rise(belt.state);
+            if (grade!=0) joint=gradeName(grade);
+            String control=Component.translatable("frontier.slope.keys",keyName()).getString();
+            panel(g,mc,belt.state.getBlock().getName().getString()+" · "+joint+" · 出口朝"+Lesson.compass(out),
+                !belt.clear?(grade==0?"位置受阻":Component.translatable("frontier.slope.blocked").getString()):belt.sneak?"潜行右击贴靠放置":MillControls.belt(mc.player)==null?"自动对准 · 箭头朝下游":"方向已锁定",
+                control,!belt.clear?BAD:belt.sneak?WARN:OK);
+            return;
+        }
         if(view!=null) {
             var plan=view.plan;var d=plan.design;
             String title=d.block().getName().getString()+"  "+d.w+"×"+d.d+"×"+d.h+"   朝"+Lesson.compass(plan.face);

@@ -96,23 +96,56 @@ final class GuideLayout {
 
     static List<GuideLayout> catalog(){
         return List.of(mine(),plates(),sorting(),hill(),power(),petroleum(),sand(),freight(),
-            launch(),rail(),plateLine(),oilPower(),assembly(),weaving(),lattice(),dock(),coldStart(),highBus());
+            launch(),rail(),plateLine(),oilPower(),assembly(),weaving(),lattice(),dock(),coldStart(),highBus(),
+            research(),station());
+    }
+
+    /** No belt ever pulls from the main-line reserve. The splitter skips a full outlet. */
+    private static GuideLayout research(){
+        return new GuideLayout("科研余料分流","trial_bench")
+            .step("主业单独留箱","这只桶不接带。先让一人持 16 粗铁过检测，首车交 12 粗铁和 8 粗铜。只把余料放进下一只桶。")
+            .store(-4,0,"")
+            .step("手压线头","面板朝南，北面接电。先验 6 根导线，留 4 根做线圈，另 2 根配 1 圆石手压 M0。无需电力。")
+            .unit(0,2,"trial_bench",SOUTH)
+            .step("分出多余粗铁","左下桶放余铁。分流器朝东，右边放回收桶。出口轮流收料，堵住就跳过，不能替代保留箱。")
+            .feed(-4,2,"minecraft:raw_iron").unit(-2,2,"splitter",EAST).store(-2,3,"")
+            .step("一条带交 D01","M0 和首车完成后，向东接试验台西口。选 D01、粗铁，确认上限。总共只交 50，可分批或手交。")
+            .unit(-1,2,"belt",EAST)
+            .step("双口制样","先停带清料，手填 12 粗铁和 6 粗铜，供 4 FE/t 制读 6 份断口。M1 后铜带朝西进东口，D02 另交 100 粗铜。")
+            .unit(0,1,"hearth_generator",SOUTH).unit(1,2,"belt",WEST).store(2,2,"minecraft:raw_copper");
+    }
+
+    /** One terminal for a one-car train. Station reference at 0, car centre at -6. */
+    private static GuideLayout station(){
+        var l=new GuideLayout("一厢站台登记","haul_head")
+            .step("先铺母站直段","完成 M4、M5，认领线路。面向去程从站尾铺 12 格水平直梁。轨心左右各留一格，上方留三格。");
+        for(int x=-9;x<=2;x++)l.unit(x,0,"haul_beam",EAST);
+        return l.step("站首标 0 位","从站尾数第 10 格，对着轨心向右隔一格放站首，箭头朝去程。站首背向轨道一面接牵引电。")
+            .unit(0,2,"haul_head",EAST)
+            .step("第一厢退六格","沿站首往回量 6 格，横移臂朝轨心。月台背后接进料带。每增一厢，所有站都要再留 6 格直梁和一个月台。")
+            .unit(-6,2,"haul_bay",NORTH)
+            .step("两端接分厂","沿去程再铺 48 格，共 60 梁轨。照图设第二站。两端各用一只单体工业箱，母站放 16 圆石，终点用空箱、带反向。")
+            .add(-6,0,4,"industrial_crate",NORTH,"minecraft:cobblestone").unit(-6,3,"belt",NORTH)
+            .step("登记箱带和受电端子","两端箱与传送带都用 M4 登记。母站站首外侧贴 M2 受电端子，完成接线、登记并启用供电。")
+            .unit(0,3,"line_tap",SOUTH)
+            .step("挂车再验线","手持双向牵引机、格栏货厢依次右击母站。空手打开站务，核对 A 到 B 运 16 圆石，在线路页验线、登记。")
+            .step("单圈试车","等母站存足 2,944 FE，在运行页单圈试车。终点月台的带从月台指向工业箱，在分厂查收 16 圆石。");
     }
 
     private static GuideLayout mine(){
         return new GuideLayout("第一座矿站","drill")
-            .step("先找铁矿点","勘探仪选铁，石镐右击采样。瞄准铁矿点投影。沿视线是出料方向，左手边是电口。")
+            .step("选一处资源点","先选铁、铜等普通矿。已有钻机按机身对位。D04 开涡轮钻机与钻石，D11 开星辉，需 160 FE/t。")
             .block(0,0,"iron_deposit")
             .step("一件钻机，整机落地","矿点上方留出 3×3、高 4 格。脚下锚点在底面中央，向电口所在侧站开，面向矿点放一台钻机。")
             .add(0,1,0,"drill",NORTH)
-            .step("贴住正面的电口","炭火发电机贴在钻机前脸底层中央的供电口，放煤或木炭。钻机每刻取 24 FE，电源可供 48。")
+            .step("贴住正面的电口","潜行将炭火发电机贴在钻机前脸底层中央的电口，放煤或木炭。钻机每刻取 24 FE，电源可供 48。")
             .add(0,1,-2,"hearth_generator",NORTH)
-            .step("从出料面引出粗铁","从底层东侧正中直出两段带，箭头指向木桶。按 V 查看俯视图。朝向与图不同，用扳手点出料面。")
+            .step("从出料面引出矿物","从出料口直出两段带，箭头指向木桶或工业箱。潜行贴机放置，按 R 转向。按 V 看俯视图。")
             .add(2,1,0,"belt",EAST).add(3,1,0,"belt",EAST).add(4,1,0,"barrel",UP);
     }
     private static GuideLayout plates(){
         return new GuideLayout("连续制铁板","roller")
-            .step("木桶和电热窑","木桶装粗铁，接一段带到窑的西侧中间。以窑北面底层中央为放置点，预留 3×3、高 4 格。")
+            .step("木桶和电热窑","D01 后窑可开工。木桶装粗铁，接一段带到窑的西侧中间。以窑北面底层中央为放置点，预留 3×3、高 4 格。")
             .feed(0,1,"minecraft:raw_iron").block(3,0,"kiln")
             .step("一台机器一台炉","两台设备的正面在同一排，各接一台炭火发电机。窑与压机合计 52 FE/t，一台 48 FE/t 的炉不够。")
             .block(7,0,"roller").block(3,-1,"hearth_generator").block(7,-1,"hearth_generator")
@@ -146,7 +179,7 @@ final class GuideLayout {
             .block(-4,0,"hearth_generator").block(4,0,"kiln").tap(-4,-1).tap(4,-1)
             .step("塔顶留足四格","线路较长时可加塔中继。从底座算起留出四格高度，放一次即成塔。普通端子最远 24 格，塔间 64 格。")
             .tower(0,-2)
-            .step("用架线钳接两段","依次点电源端子、塔。再点塔、负载端子。端子和背后的设备及塔座要同队认领或都在野外。")
+            .step("架线盘接两跨","备 2 根导线。点电源端子、塔，再点塔、负载端子。每成功接一跨用 1 根。塔、端子及背后设备同队认领或都在野外。")
             .join(0,2,1);
     }
 
@@ -200,7 +233,7 @@ final class GuideLayout {
             .step("控制座和五乘五平台","控制座放在阵列正上方。主世界室外同层平铺另外 24 格，加固甲板和复合地基可混用。")
             .block(0,0,"launch_pad");
         for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(x!=0||z!=0)l.block(x,z,"steel_deck");
-        l.step("四角竖直工字钢梁","四角各向上叠两根工字钢梁，共八根。点击顶面竖放，横着不算。");
+        l.step("四角竖直工字钢梁","本队完成 D15 才能点火。四角各向上叠两根工字钢梁，共八根。点击顶面竖放，横着不算。");
         for(int y=1;y<=2;y++)for(int x:new int[]{-2,2})for(int z:new int[]{-2,2})l.add(x,y,z,"girder",UP);
         l.step("双手清空，先检查","四角顶部放车间灯。中间 3×3 直通天空。两手空着右击检查，之后持方舟点火，留在 32 格内等十秒。");
         for(int x:new int[]{-2,2})for(int z:new int[]{-2,2})l.add(x,3,z,"factory_lamp",NORTH);
@@ -267,7 +300,7 @@ final class GuideLayout {
 
     private static GuideLayout assembly(){
         return new GuideLayout("伺服装配","servo")
-            .step("西侧三路供料","从上到下三只桶分别装铜线圈、工业电机、红石。每只桶向东接一段带。按 V 悬停木桶看原料。")
+            .step("西侧三路供料","三路各接一段东向带，依次放铜线圈、电机、红石。异料分箱，潜行点地逐只放工业箱。")
             .feed(0,0,"copper_coil").feed(0,1,"motor").feed(0,2,"minecraft:redstone")
             .step("在正面安放装配台","装配台正面底层中央对准标记。选伺服机构。侧面各入口共用六个输入槽，第四个入口可以留空。")
             .block(4,0,"loom").out(7,1)
@@ -280,18 +313,18 @@ final class GuideLayout {
         return new GuideLayout("复合制造","composite")
             .step("给透平留油","还没造出透平，先看第 17 节。透平前脸朝北，西侧接燃料棒桶，额定 1,280 FE/t。先接好电源再放燃料。")
             .feed(0,1,"fuel_cell").block(4,0,"fuel_turbine")
-            .step("三路进料","向东隔两格放三只料桶，每个出口接一段带。按俯视图从上到下装轻合金板、碳纤维、工程聚合物。")
+            .step("三路进料","向东隔两格，轻合金板、碳纤维、工程聚合物各接一段带。异料分箱，潜行点地放单箱。")
             .feed(9,0,"alu_sheet").feed(9,1,"fiber").feed(9,2,"polymer")
             .step("不要选错蒙皮工艺","织造机选碳纤维、轻合金板、聚合物那一项。每批分别消耗四份、两张、两份，产出两片复合蒙皮。")
             .block(13,0,"weaver").out(16,1)
-            .step("两端用升压端子","各在前脸电口贴一只升压端子，再用架线钳连接。织造机耗 400 FE/t。这个工艺不接水，留出背面给日后换线。")
+            .step("两端用升压端子","各在前脸电口贴一只升压端子，再用架线盘和 1 根导线连接。织造机耗 400 FE/t。这个工艺不接水，留出背面。")
             .tap(4,-1,true).tap(13,-1,true).join(0,1);
     }
     private static GuideLayout lattice(){
         return new GuideLayout("星辉矩阵","prism_matrix")
             .step("向外留足平地","对准星辉矿点，面向预定产线。涡轮钻机居中架在矿点上方，周围留 3×3、高 6 格，电口在北侧。")
             .add(1,-1,1,"prism_deposit",NORTH).block(1,1,"turbo_drill")
-            .step("晶簇和四种辅料","钻机东侧直送晶簇。西侧其余四口接桶。从前到后依次是钻石、晶簇、运算晶片、金锭、冷却介质。")
+            .step("晶簇和四种辅料","晶簇从钻机直送。依次接钻石、晶簇、运算晶片、金锭、冷却介质。异料分箱，潜行点地放单箱。")
             .belt(3,1,7,1).feed(5,0,"minecraft:diamond").feed(5,2,"chip")
             .feed(5,3,"minecraft:gold_ingot").feed(5,4,"coolant")
             .step("加一桶水","晶格束流室选星辉矩阵。泵从静止水源抽水，先向东走，再由南往北送入束流室。成品在东侧接桶。")
@@ -309,9 +342,9 @@ final class GuideLayout {
             .step("先备料，再蓄电","炭火机和储能柜顶部各装一只普通端子，保持自动。装配台选金锭工艺，一批出 3 片覆铜基板，晶片用 2 片。")
             .unit(0,0,"hearth_generator",EAST).unit(0,3,"accumulator",EAST)
             .top(0,0,false).top(0,3,false)
-            .step("只接储能柜","用架线钳依次右击两只端子。炭火机放 6 块煤。等柜内有 45 万 FE，约 7 分 49 秒。期间制齐其余原料。")
+            .step("只接储能柜","备 1 根导线，用架线盘依次右击两只端子。炭火机放 6 块煤。等柜内有 45 万 FE，约 7 分 49 秒。")
             .join(0,1)
-            .step("断开充电线","只拆红色这根线。用架线钳右击炭火机顶的端子，再潜行右击柜顶端子。保留两只端子，别拆柜。")
+            .step("断开充电线","架线盘右击炭火机顶端子，再潜行右击柜顶端子。只剪红线，别拆柜。已付导线退回原付款人或原仓，取回后接织造机。")
             .cutLast()
             .step("给织造机供电","把端子贴在织造机前脸的黄口，与柜顶端子相连。先做两件透平组件，再做一批遥测仪。取出成品放在背包里。")
             .block(5,4,"weaver").tap(5,3).join(1,2)
@@ -335,7 +368,7 @@ final class GuideLayout {
         return new GuideLayout("方舟总装","ark")
             .step("单独留聚变芯","聚变发电舱西侧接聚变芯。引擎工段还需 48 枚聚变芯。给发电留一箱，别把全部燃料送去造船。")
             .feed(0,1,"fusion_cell").block(5,0,"fusion_core")
-            .step("装入三大组件","总装台左列的前三只木桶从北到南依次放 8 台远航引擎、12 节栖居舱段、4 组深空观测阵列。")
+            .step("装入三大组件","左列六路异料须分箱，潜行点地放单箱。前三只依次放 8 台远航引擎、12 节栖居舱段、4 组深空观测阵列。")
             .feed(10,0,"drive").feed(10,1,"habitat").feed(10,2,"observatory")
             .step("再备三路配件","后面三桶依次放 8 台航电中枢、64 片复合蒙皮、16 条量子总线。留好发射控制座的材料，晚些再送主件。")
             .feed(10,3,"avionics").feed(10,4,"composite").feed(10,5,"quantum_bus")

@@ -1,0 +1,1322 @@
+{
+  "nodes": {
+    "D01": {
+      "code": "D01",
+      "id": "frontier:delivery/d01",
+      "name": "铁线交班",
+      "chapter": "3",
+      "requires": [
+        "M0"
+      ],
+      "witness": "",
+      "samples": {},
+      "goods": {
+        "minecraft:raw_iron": 50
+      },
+      "linked": "",
+      "effect": "电热窑投产"
+    },
+    "D02": {
+      "code": "D02",
+      "id": "frontier:delivery/d02",
+      "name": "铜线扩建",
+      "chapter": "4",
+      "requires": [
+        "D01"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 6
+      },
+      "goods": {
+        "minecraft:raw_copper": 100
+      },
+      "linked": "M1",
+      "effect": "整形机解锁精车转子"
+    },
+    "D03": {
+      "code": "D03",
+      "id": "frontier:delivery/d03",
+      "name": "机床底座",
+      "chapter": "4",
+      "requires": [
+        "D02"
+      ],
+      "witness": "",
+      "samples": {
+        "M": 6
+      },
+      "goods": {
+        "minecraft:raw_iron": 150,
+        "minecraft:coal": 50
+      },
+      "linked": "M3",
+      "effect": "机电装配台投产"
+    },
+    "D04": {
+      "code": "D04",
+      "id": "frontier:delivery/d04",
+      "name": "深钻传动",
+      "chapter": "5",
+      "requires": [
+        "D03"
+      ],
+      "witness": "frontier:control_board",
+      "samples": {
+        "B": 18,
+        "M": 12
+      },
+      "goods": {
+        "minecraft:raw_copper": 150,
+        "frontier:iron_plate": 60,
+        "minecraft:redstone": 60
+      },
+      "linked": "",
+      "effect": "涡轮钻机投产，可采钻石，星辉另需 D11"
+    },
+    "D05": {
+      "code": "D05",
+      "id": "frontier:delivery/d05",
+      "name": "矿浆计量",
+      "chapter": "6",
+      "requires": [
+        "D03"
+      ],
+      "witness": "",
+      "samples": {
+        "A": 4
+      },
+      "goods": {
+        "minecraft:raw_iron": 100,
+        "minecraft:raw_copper": 100,
+        "frontier:wire": 60
+      },
+      "linked": "A1",
+      "effect": "热解反应釜解锁三种盐浸"
+    },
+    "D06": {
+      "code": "D06",
+      "id": "frontier:delivery/d06",
+      "name": "分馏塔节",
+      "chapter": "7",
+      "requires": [
+        "D05"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6
+      },
+      "goods": {
+        "frontier:bauxite": 100,
+        "frontier:steel_plate": 32,
+        "frontier:coolant": 16
+      },
+      "linked": "",
+      "effect": "连续精炼塔投产"
+    },
+    "D07": {
+      "code": "D07",
+      "id": "frontier:delivery/d07",
+      "name": "联产回收",
+      "chapter": "7",
+      "requires": [
+        "D06"
+      ],
+      "witness": "",
+      "samples": {
+        "A": 4,
+        "C": 8
+      },
+      "goods": {
+        "frontier:crude_oil": 60,
+        "frontier:alu_sheet": 32,
+        "minecraft:coal": 100
+      },
+      "linked": "C1",
+      "effect": "精炼塔解锁冷却介质和氧化铝"
+    },
+    "D08": {
+      "code": "D08",
+      "id": "frontier:delivery/d08",
+      "name": "织造机架",
+      "chapter": "7",
+      "requires": [
+        "D07"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "C": 4
+      },
+      "goods": {
+        "minecraft:raw_iron": 200,
+        "minecraft:raw_copper": 150,
+        "frontier:fiber": 32,
+        "frontier:piston_ring": 16
+      },
+      "linked": "",
+      "effect": "复材织造机投产，另开承力框架工艺"
+    },
+    "D09": {
+      "code": "D09",
+      "id": "frontier:delivery/d09",
+      "name": "低温绕组",
+      "chapter": "8",
+      "requires": [
+        "D08"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "A": 4,
+        "P": 3
+      },
+      "goods": {
+        "frontier:iron_plate": 150,
+        "frontier:load_frame": 5,
+        "minecraft:raw_copper": 250,
+        "minecraft:quartz": 100,
+        "frontier:copper_coil": 60
+      },
+      "linked": "P1",
+      "effect": "织造机解锁超导环，另开绕组母排工艺"
+    },
+    "D10": {
+      "code": "D10",
+      "id": "frontier:delivery/d10",
+      "name": "货运寻址",
+      "chapter": "9",
+      "requires": [
+        "D09"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "C": 6
+      },
+      "goods": {
+        "minecraft:raw_iron": 300,
+        "frontier:wound_bus": 10,
+        "minecraft:redstone": 180,
+        "frontier:chip": 12
+      },
+      "linked": "",
+      "effect": "织造机解锁航线芯片"
+    },
+    "D11": {
+      "code": "D11",
+      "id": "frontier:delivery/d11",
+      "name": "星辉勘进",
+      "chapter": "10",
+      "requires": [
+        "D04",
+        "D10"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "A": 4,
+        "C": 6,
+        "P": 3
+      },
+      "goods": {
+        "frontier:load_frame": 16,
+        "minecraft:raw_copper": 300,
+        "minecraft:raw_gold": 40,
+        "frontier:superconductor": 8
+      },
+      "linked": "",
+      "effect": "涡轮可采星辉，晶格束流室投产，另开配电舱段工艺"
+    },
+    "D12": {
+      "code": "D12",
+      "id": "frontier:delivery/d12",
+      "name": "晶格温标",
+      "chapter": "10",
+      "requires": [
+        "D11"
+      ],
+      "witness": "frontier:collider",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "P": 3,
+        "H": 2
+      },
+      "goods": {
+        "minecraft:raw_iron": 400,
+        "frontier:wound_bus": 15,
+        "frontier:coolant": 80
+      },
+      "linked": "H1",
+      "effect": "束流室解锁星辉矩阵"
+    },
+    "D13": {
+      "code": "D13",
+      "id": "frontier:delivery/d13",
+      "name": "总线背板",
+      "chapter": "10",
+      "requires": [
+        "D12"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "A": 4,
+        "C": 8,
+        "P": 3
+      },
+      "goods": {
+        "frontier:load_frame": 20,
+        "frontier:wound_bus": 20,
+        "frontier:chip": 24
+      },
+      "linked": "",
+      "effect": "束流室解锁量子总线"
+    },
+    "D14": {
+      "code": "D14",
+      "id": "frontier:delivery/d14",
+      "name": "燃料循环",
+      "chapter": "10",
+      "requires": [
+        "D12"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "A": 4,
+        "C": 8,
+        "P": 3
+      },
+      "goods": {
+        "frontier:bitumen": 16,
+        "frontier:crude_oil": 100,
+        "frontier:sulfur": 64,
+        "frontier:steel_plate": 120,
+        "frontier:graphite": 120
+      },
+      "linked": "",
+      "effect": "束流室解锁聚变芯"
+    },
+    "D15": {
+      "code": "D15",
+      "id": "frontier:delivery/d15",
+      "name": "聚变并网",
+      "chapter": "10",
+      "requires": [
+        "D13",
+        "D14"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6,
+        "A": 4,
+        "P": 3,
+        "H": 2
+      },
+      "goods": {
+        "frontier:power_bay": 5
+      },
+      "linked": "",
+      "effect": "聚变发电舱、远航总装台投产，允许本队点火"
+    },
+    "M0": {
+      "code": "M0",
+      "id": "frontier:research/m0",
+      "name": "线头定位",
+      "chapter": "2",
+      "requires": [],
+      "witness": "",
+      "samples": {
+        "X": 1
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "整形机固定铁板或铆钉时可勾定位挡尺 40降至32刻每批20FE每刻"
+    },
+    "M1": {
+      "code": "M1",
+      "id": "frontier:research/m1",
+      "name": "分矿记号",
+      "chapter": "3",
+      "requires": [
+        "M0"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "研究台解锁双口自动来料和接续清单 每队最多4个待办节点"
+    },
+    "M2": {
+      "code": "M2",
+      "id": "frontier:research/m2",
+      "name": "断跨复核",
+      "chapter": "3",
+      "requires": [
+        "M1"
+      ],
+      "witness": "frontier:line_tap",
+      "samples": {
+        "B": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "开放登记跨塔输电及路径诊断 每队256电节点 两侧真实设备需活动"
+    },
+    "B1": {
+      "code": "B1",
+      "id": "frontier:research/b1",
+      "name": "短行程拉丝",
+      "chapter": "3",
+      "requires": [
+        "M1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "整形机导线与铜线圈40降至32刻 功率20"
+    },
+    "B2": {
+      "code": "B2",
+      "id": "frontier:research/b2",
+      "name": "炉衬预分选",
+      "chapter": "3",
+      "requires": [
+        "M1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 18
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "电热窑粗铁与粗铜干炼60降至54刻 功率32 第4章有窑才生效"
+    },
+    "B3": {
+      "code": "B3",
+      "id": "frontier:research/b3",
+      "name": "钻头磨合",
+      "chapter": "3",
+      "requires": [
+        "M1"
+      ],
+      "witness": "frontier:drill",
+      "samples": {
+        "B": 18
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "普通地脉钻机24降至20FE每刻 速度不变 涡轮不适用"
+    },
+    "B4": {
+      "code": "B4",
+      "id": "frontier:research/b4",
+      "name": "过励试验",
+      "chapter": "3",
+      "requires": [
+        "M1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "仅试验台新批次可用3倍功率双速 每台最高1536FE每刻"
+    },
+    "M3": {
+      "code": "M3",
+      "id": "frontier:research/m3",
+      "name": "回火曲线",
+      "chapter": "4",
+      "requires": [
+        "M1"
+      ],
+      "witness": "",
+      "samples": {
+        "M": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "钢锭煤与木炭两式160降至144刻 功率32"
+    },
+    "M4": {
+      "code": "M4",
+      "id": "frontier:research/m4",
+      "name": "分厂值守",
+      "chapter": "5",
+      "requires": [
+        "M2",
+        "M3"
+      ],
+      "witness": "frontier:control_board",
+      "samples": {
+        "M": 10
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "开放自有生产与站口托管 每队128主动设备1024带管格 共512占地区块 不含验收台"
+    },
+    "M5": {
+      "code": "M5",
+      "id": "frontier:research/m5",
+      "name": "干线牵引",
+      "chapter": "5",
+      "requires": [
+        "M4"
+      ],
+      "witness": "frontier:motor",
+      "samples": {
+        "M": 14
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "梁轨站首月台机车及敞厢 每列1至4厢 单厢12槽 每队4列8站4096轨"
+    },
+    "D1": {
+      "code": "D1",
+      "id": "frontier:research/d1",
+      "name": "对辊校平",
+      "chapter": "4",
+      "requires": [
+        "M3"
+      ],
+      "witness": "",
+      "samples": {
+        "M": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "钢板与转子80降至68刻 功率20"
+    },
+    "D2": {
+      "code": "D2",
+      "id": "frontier:research/d2",
+      "name": "双绕组",
+      "chapter": "5",
+      "requires": [
+        "M3"
+      ],
+      "witness": "frontier:motor",
+      "samples": {
+        "M": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "定子80降至68刻 电机两式80降至68与120降至102刻 功率80"
+    },
+    "D3": {
+      "code": "D3",
+      "id": "frontier:research/d3",
+      "name": "压框夹持",
+      "chapter": "4",
+      "requires": [
+        "M3"
+      ],
+      "witness": "",
+      "samples": {
+        "M": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "装配框架60降至48刻 功率20"
+    },
+    "A1": {
+      "code": "A1",
+      "id": "frontier:research/a1",
+      "name": "行程限位",
+      "chapter": "5",
+      "requires": [
+        "M3"
+      ],
+      "witness": "",
+      "samples": {
+        "A": 4
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "固定单一工业工艺可设完成1至64整批自动暂停 不改红石优先级"
+    },
+    "A2": {
+      "code": "A2",
+      "id": "frontier:research/a2",
+      "name": "液路隔离",
+      "chapter": "6",
+      "requires": [
+        "A1",
+        "M5"
+      ],
+      "witness": "frontier:pump",
+      "samples": {
+        "A": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "解锁液罐车 单厢单液32000mB 不增厢数"
+    },
+    "A3": {
+      "code": "A3",
+      "id": "frontier:research/a3",
+      "name": "分步刻写",
+      "chapter": "5",
+      "requires": [
+        "A1"
+      ],
+      "witness": "frontier:control_board",
+      "samples": {
+        "A": 8
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "联控板两式120降至102与100降至85刻 伺服100降至85刻 功率80"
+    },
+    "A4": {
+      "code": "A4",
+      "id": "frontier:research/a4",
+      "name": "往复扫线",
+      "chapter": "6",
+      "requires": [
+        "A1"
+      ],
+      "witness": "frontier:retort",
+      "samples": {
+        "A": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "浓盐水80降至68刻 盐100降至85刻 冷却介质釜式120降至102刻 功率160"
+    },
+    "C1": {
+      "code": "C1",
+      "id": "frontier:research/c1",
+      "name": "馏分回热",
+      "chapter": "7",
+      "requires": [
+        "A1"
+      ],
+      "witness": "",
+      "samples": {
+        "C": 8
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "标准分馏与硫磺聚合两式各200降至170FE每刻 不改时间和副产"
+    },
+    "C2": {
+      "code": "C2",
+      "id": "frontier:research/c2",
+      "name": "绝缘电匣",
+      "chapter": "8",
+      "requires": [
+        "C1",
+        "M5"
+      ],
+      "witness": "frontier:chip",
+      "samples": {
+        "C": 8
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "解锁空电匣与储能车 单厢2048000FE 不增厢数"
+    },
+    "C3": {
+      "code": "C3",
+      "id": "frontier:research/c3",
+      "name": "尾浆沉降",
+      "chapter": "7",
+      "requires": [
+        "C1"
+      ],
+      "witness": "",
+      "samples": {
+        "C": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "三种产渣浸取200降至170与260降至221刻 功率160 不减渣"
+    },
+    "C4": {
+      "code": "C4",
+      "id": "frontier:research/c4",
+      "name": "纺丝张力",
+      "chapter": "7",
+      "requires": [
+        "C1"
+      ],
+      "witness": "",
+      "samples": {
+        "C": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "纤维两式160降至136刻 功率160 复合蒙皮两式180降至153与160降至136刻 功率400"
+    },
+    "P1": {
+      "code": "P1",
+      "id": "frontier:research/p1",
+      "name": "光路校准",
+      "chapter": "8",
+      "requires": [
+        "C1"
+      ],
+      "witness": "",
+      "samples": {
+        "P": 3
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "运算晶片及遥测仪180降至162刻 功率400"
+    },
+    "P2": {
+      "code": "P2",
+      "id": "frontier:research/p2",
+      "name": "环路退火",
+      "chapter": "8",
+      "requires": [
+        "P1"
+      ],
+      "witness": "",
+      "samples": {
+        "P": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "超导环220降至198刻 功率400"
+    },
+    "P3": {
+      "code": "P3",
+      "id": "frontier:research/p3",
+      "name": "纵向张紧",
+      "chapter": "9",
+      "requires": [
+        "P1",
+        "M5"
+      ],
+      "witness": "frontier:dispatch_chip",
+      "samples": {
+        "P": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "每列最多6厢 须各站扩至对应长度 仍一线一列"
+    },
+    "P4": {
+      "code": "P4",
+      "id": "frontier:research/p4",
+      "name": "配光镜架",
+      "chapter": "8",
+      "requires": [
+        "P1"
+      ],
+      "witness": "",
+      "samples": {
+        "P": 3
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "光纤束100降至80刻 功率20"
+    },
+    "H1": {
+      "code": "H1",
+      "id": "frontier:research/h1",
+      "name": "场温标定",
+      "chapter": "10",
+      "requires": [
+        "P1"
+      ],
+      "witness": "frontier:collider",
+      "samples": {
+        "H": 2
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "星辉矩阵与场透镜1500降至1350FE每刻 时长不变"
+    },
+    "H2": {
+      "code": "H2",
+      "id": "frontier:research/h2",
+      "name": "束流调相",
+      "chapter": "10",
+      "requires": [
+        "H1"
+      ],
+      "witness": "",
+      "samples": {
+        "H": 4
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "量子总线360降至324刻 航电中枢440降至396刻 功率1500"
+    },
+    "H3": {
+      "code": "H3",
+      "id": "frontier:research/h3",
+      "name": "低温装填",
+      "chapter": "10",
+      "requires": [
+        "H1"
+      ],
+      "witness": "",
+      "samples": {
+        "H": 4
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "聚变芯400降至360刻 功率1500 不改发电量"
+    },
+    "S1": {
+      "code": "S1",
+      "id": "frontier:research/s1",
+      "name": "日背隔热",
+      "chapter": "11后",
+      "requires": [
+        "H1"
+      ],
+      "witness": "frontier:flight_record",
+      "samples": {
+        "S": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "烧蚀隔热层200降至170与生保循环器280降至238刻 功率400"
+    },
+    "S2": {
+      "code": "S2",
+      "id": "frontier:research/s2",
+      "name": "多舱工装",
+      "chapter": "16至18",
+      "requires": [
+        "S1"
+      ],
+      "witness": "",
+      "samples": {
+        "S": 8
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "总装台三个舱段1000至900与1300至1170及1400至1260刻 功率4096 不含整船"
+    },
+    "S3": {
+      "code": "S3",
+      "id": "frontier:research/s3",
+      "name": "八港备产",
+      "chapter": "18",
+      "requires": [
+        "S1"
+      ],
+      "witness": "",
+      "samples": {
+        "S": 10
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "队伍可保存8张生产规划缺口快照 每张至多40项 只读比较 不读取未加载天穹或代交"
+    },
+    "KB1": {
+      "code": "KB1",
+      "id": "frontier:research/kb1",
+      "name": "双爪并模·1",
+      "chapter": "3",
+      "requires": [
+        "M1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "单台同种试样最高并模数×2"
+    },
+    "KB2": {
+      "code": "KB2",
+      "id": "frontier:research/kb2",
+      "name": "双爪并模·2",
+      "chapter": "3",
+      "requires": [
+        "KB1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 24
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "单台同种试样最高并模数×3"
+    },
+    "KB3": {
+      "code": "KB3",
+      "id": "frontier:research/kb3",
+      "name": "双爪并模·3",
+      "chapter": "3",
+      "requires": [
+        "KB2"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 48
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "单台同种试样最高并模数×4"
+    },
+    "KM1": {
+      "code": "KM1",
+      "id": "frontier:research/km1",
+      "name": "炉辊组·1",
+      "chapter": "4",
+      "requires": [
+        "M3"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 12,
+        "M": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "辊压整形机与电热窑×90%功率向上取整及4机联调表"
+    },
+    "KM2": {
+      "code": "KM2",
+      "id": "frontier:research/km2",
+      "name": "炉辊组·2",
+      "chapter": "4",
+      "requires": [
+        "KM1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 24,
+        "M": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "辊压整形机与电热窑×80%功率向上取整及8机联调表"
+    },
+    "KM3": {
+      "code": "KM3",
+      "id": "frontier:research/km3",
+      "name": "炉辊组·3",
+      "chapter": "4",
+      "requires": [
+        "KM2"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 48,
+        "M": 24
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "辊压整形机与电热窑×70%功率向上取整及16机联调表"
+    },
+    "KA1": {
+      "code": "KA1",
+      "id": "frontier:research/ka1",
+      "name": "绕组联调·1",
+      "chapter": "5",
+      "requires": [
+        "A1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 16,
+        "M": 6,
+        "A": 2
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "机电装配台×90%功率向上取整及4机联调表"
+    },
+    "KA2": {
+      "code": "KA2",
+      "id": "frontier:research/ka2",
+      "name": "绕组联调·2",
+      "chapter": "5",
+      "requires": [
+        "KA1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 32,
+        "M": 12,
+        "A": 4
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "机电装配台×80%功率向上取整及8机联调表"
+    },
+    "KA3": {
+      "code": "KA3",
+      "id": "frontier:research/ka3",
+      "name": "绕组联调·3",
+      "chapter": "5",
+      "requires": [
+        "KA2"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 64,
+        "M": 24,
+        "A": 8
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "机电装配台×70%功率向上取整及16机联调表"
+    },
+    "KC1": {
+      "code": "KC1",
+      "id": "frontier:research/kc1",
+      "name": "塔釜热耦·1",
+      "chapter": "7",
+      "requires": [
+        "C1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 16,
+        "M": 8,
+        "C": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "热解反应釜与连续精炼塔×90%功率向上取整及4机联调表"
+    },
+    "KC2": {
+      "code": "KC2",
+      "id": "frontier:research/kc2",
+      "name": "塔釜热耦·2",
+      "chapter": "7",
+      "requires": [
+        "KC1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 32,
+        "M": 16,
+        "C": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "热解反应釜与连续精炼塔×80%功率向上取整及8机联调表"
+    },
+    "KC3": {
+      "code": "KC3",
+      "id": "frontier:research/kc3",
+      "name": "塔釜热耦·3",
+      "chapter": "7",
+      "requires": [
+        "KC2"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 64,
+        "M": 32,
+        "C": 24
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "热解反应釜与连续精炼塔×70%功率向上取整及16机联调表"
+    },
+    "KP1": {
+      "code": "KP1",
+      "id": "frontier:research/kp1",
+      "name": "织造排样·1",
+      "chapter": "8",
+      "requires": [
+        "P1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 20,
+        "M": 8,
+        "A": 4,
+        "P": 3
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "复材织造机×90%功率向上取整及4机联调表"
+    },
+    "KP2": {
+      "code": "KP2",
+      "id": "frontier:research/kp2",
+      "name": "织造排样·2",
+      "chapter": "8",
+      "requires": [
+        "KP1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 40,
+        "M": 16,
+        "A": 8,
+        "P": 6
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "复材织造机×80%功率向上取整及8机联调表"
+    },
+    "KP3": {
+      "code": "KP3",
+      "id": "frontier:research/kp3",
+      "name": "织造排样·3",
+      "chapter": "8",
+      "requires": [
+        "KP2"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 80,
+        "M": 32,
+        "A": 16,
+        "P": 12
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "复材织造机×70%功率向上取整及16机联调表"
+    },
+    "KH1": {
+      "code": "KH1",
+      "id": "frontier:research/kh1",
+      "name": "束流整相·1",
+      "chapter": "10",
+      "requires": [
+        "H1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 24,
+        "M": 12,
+        "C": 8,
+        "H": 1
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "晶格束流室×90%功率向上取整及4机联调表"
+    },
+    "KH2": {
+      "code": "KH2",
+      "id": "frontier:research/kh2",
+      "name": "束流整相·2",
+      "chapter": "10",
+      "requires": [
+        "KH1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 48,
+        "M": 24,
+        "C": 16,
+        "H": 2
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "晶格束流室×80%功率向上取整及8机联调表"
+    },
+    "KH3": {
+      "code": "KH3",
+      "id": "frontier:research/kh3",
+      "name": "束流整相·3",
+      "chapter": "10",
+      "requires": [
+        "KH2"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 96,
+        "M": 48,
+        "C": 32,
+        "H": 4
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "晶格束流室×70%功率向上取整及16机联调表"
+    },
+    "KS1": {
+      "code": "KS1",
+      "id": "frontier:research/ks1",
+      "name": "回程滑行·1",
+      "chapter": "首航后",
+      "requires": [
+        "S1",
+        "M5"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 32,
+        "M": 12,
+        "A": 4,
+        "C": 6,
+        "P": 3,
+        "S": 4
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "每段列车牵引费×90%向上取整及每线1张运行图副本及直线速度上限0.55格每刻"
+    },
+    "KS2": {
+      "code": "KS2",
+      "id": "frontier:research/ks2",
+      "name": "回程滑行·2",
+      "chapter": "首航后",
+      "requires": [
+        "KS1"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 64,
+        "M": 24,
+        "A": 8,
+        "C": 12,
+        "P": 6,
+        "S": 8
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "每段列车牵引费×80%向上取整及每线2张运行图副本及直线速度上限0.625格每刻"
+    },
+    "KS3": {
+      "code": "KS3",
+      "id": "frontier:research/ks3",
+      "name": "回程滑行·3",
+      "chapter": "首航后",
+      "requires": [
+        "KS2"
+      ],
+      "witness": "",
+      "samples": {
+        "B": 128,
+        "M": 48,
+        "A": 16,
+        "C": 24,
+        "P": 12,
+        "S": 16
+      },
+      "goods": {},
+      "linked": "",
+      "effect": "每段列车牵引费×70%向上取整及每线3张运行图副本及直线速度上限0.75格每刻"
+    }
+  },
+  "samples": {
+    "X": {
+      "code": "X",
+      "name": "线头压印",
+      "id": "frontier:coupon_crimp",
+      "recipe": "frontier:trial/crimp",
+      "first": "minecraft:cobblestone",
+      "a": 1,
+      "second": "frontier:wire",
+      "b": 2,
+      "make": 0,
+      "read": 0,
+      "power": 0
+    },
+    "B": {
+      "code": "B",
+      "name": "双矿断口",
+      "id": "frontier:coupon_fracture",
+      "recipe": "frontier:trial/fracture",
+      "first": "minecraft:raw_iron",
+      "a": 2,
+      "second": "minecraft:raw_copper",
+      "b": 1,
+      "make": 120,
+      "read": 80,
+      "power": 4
+    },
+    "M": {
+      "code": "M",
+      "name": "偏心试环",
+      "id": "frontier:coupon_armature",
+      "recipe": "frontier:trial/armature",
+      "first": "frontier:steel_plate",
+      "a": 1,
+      "second": "frontier:copper_coil",
+      "b": 1,
+      "make": 120,
+      "read": 80,
+      "power": 16
+    },
+    "A": {
+      "code": "A",
+      "name": "回程标尺",
+      "id": "frontier:coupon_travel",
+      "recipe": "frontier:trial/travel",
+      "first": "frontier:servo",
+      "a": 1,
+      "second": "frontier:wire",
+      "b": 2,
+      "make": 180,
+      "read": 120,
+      "power": 32
+    },
+    "C": {
+      "code": "C",
+      "name": "浸封板",
+      "id": "frontier:coupon_seal",
+      "recipe": "frontier:trial/seal",
+      "first": "frontier:polymer",
+      "a": 2,
+      "second": "frontier:alu_sheet",
+      "b": 1,
+      "make": 120,
+      "read": 80,
+      "power": 64
+    },
+    "P": {
+      "code": "P",
+      "name": "对光栅尺",
+      "id": "frontier:coupon_grating",
+      "recipe": "frontier:trial/grating",
+      "first": "frontier:chip",
+      "a": 1,
+      "second": "frontier:optics",
+      "b": 2,
+      "make": 180,
+      "read": 120,
+      "power": 128
+    },
+    "H": {
+      "code": "H",
+      "name": "失超试片",
+      "id": "frontier:coupon_quench",
+      "recipe": "frontier:trial/quench",
+      "first": "frontier:prism_shard",
+      "a": 1,
+      "second": "frontier:coolant",
+      "b": 2,
+      "make": 180,
+      "read": 120,
+      "power": 256
+    },
+    "S": {
+      "code": "S",
+      "name": "辐射面试块",
+      "id": "frontier:coupon_radiator",
+      "recipe": "frontier:trial/radiator",
+      "first": "frontier:bitumen",
+      "a": 1,
+      "second": "frontier:coolant",
+      "b": 1,
+      "make": 120,
+      "read": 80,
+      "power": 512
+    }
+  }
+}

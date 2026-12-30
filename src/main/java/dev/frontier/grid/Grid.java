@@ -47,7 +47,8 @@ public final class Grid {
         BANK("matrix_bank", 0, 64_000_000, 32_768),
         TAP("line_tap", 0, 1_024, 1_024),
         HV("resonant_tap", 0, 8_192, 8_192),
-        TOWER("pylon", 0, 0, 8_192);
+        TOWER("pylon", 0, 0, 8_192),
+        POLE("utility_pole", 0, 0, 0);
 
         final String id;
         final int production, capacity, rate;
@@ -59,7 +60,10 @@ public final class Grid {
         }
 
         boolean terminal() { return this == TAP || this == HV; }
-        boolean node() { return terminal() || this == TOWER; }
+        boolean relay() { return this == TOWER || this == POLE; }
+        int height() { return this == TOWER ? 4 : this == POLE ? 3 : 1; }
+        PylonColumn column() { return this == POLE ? POLE_COLUMN.get() : COLUMN.get(); }
+        boolean node() { return terminal() || relay(); }
         boolean storage() { return this == BATTERY || this == BANK; }
         boolean fueled() { return this == HEARTH || this == FUEL || this == FUSION; }
         boolean renewable() { return this == WIND || this == SUN; }
@@ -79,6 +83,7 @@ public final class Grid {
     }
 
     static final DeferredBlock<PylonColumn> COLUMN = BLOCKS.register("pylon_column", PylonColumn::new);
+    static final DeferredBlock<PylonColumn> POLE_COLUMN = BLOCKS.register("pole_column", PylonColumn.Wood::new);
     static final DeferredItem<Spool> SPOOL = ITEMS.registerItem("wire_spool", Spool::new, new Item.Properties().stacksTo(1));
     static final DeferredBlock<LaunchControl> PAD = BLOCKS.register("launch_pad", LaunchControl::new);
     static final DeferredItem<FlightRecord> RECORD = ITEMS.registerItem("flight_record", FlightRecord::new,

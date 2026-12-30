@@ -1,0 +1,12 @@
+{
+  "item.frontier.load_frame": "Load-Bearing Frame",
+  "item.frontier.wound_bus": "Wound Busbar",
+  "item.frontier.power_bay": "Power Distribution Bay",
+  "tech.frontier.gate": "Requires %s · Deliver at your team's trial bench. Press J for details.",
+  "tech.frontier.binding": "Check the bound team, local operator and land ownership.",
+  "tech.frontier.drill": "B3 break-in · Sneak and use a process card to toggle from the next batch.",
+  "tech.frontier.version": "Recipe version mismatch. Inputs retained and production stopped.",
+  "tech.frontier.locked": "Pin a recipe in the control panel first.",
+  "tech.frontier.paid": "Batch %s complete. Finish it before switching or have a manager cancel it in Trials.",
+  "tech.frontier.settings": "Trials"
+}

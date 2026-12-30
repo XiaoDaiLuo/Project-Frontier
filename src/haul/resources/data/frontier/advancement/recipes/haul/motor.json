@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "parts": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "frontier:motor"
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "frontier:haul/motor"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "parts",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "frontier:haul/motor"
+    ]
+  }
+}

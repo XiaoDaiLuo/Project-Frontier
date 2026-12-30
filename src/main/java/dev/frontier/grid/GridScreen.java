@@ -56,19 +56,13 @@ final class GridScreen extends AbstractContainerScreen<GridMenu> {
     }
 
     private static void slot(GuiGraphics g, int x, int y, int accent) {
-        g.fill(x - 1, y - 1, x + 17, y + 17, BAR);
-        g.fill(x, y, x + 16, y + 16, SLOT);
-        g.fill(x, y + 16, x + 16, y + 17, accent);
+        dev.frontier.client.FrontierUi.slot(g, x - 1, y - 1, accent == COPPER ? 2 : accent == MINT ? 1 : 0);
     }
 
     private static void gauge(GuiGraphics g, int x, int y, int width, int value, int limit, int color) {
-        int amount = (int)Math.clamp((long)value * width / Math.max(1, limit), 0, width);
-        g.fill(x, y, x + width, y + 6, SLOT);
-        if (amount > 0) g.fill(x, y, x + amount, y + 6, color);
-        for (int i = 1; i <= 15; i++) {
-            int tick = x + i * width / 16;
-            g.fill(tick, y, tick + 1, y + 6, 0x9a10202a);
-        }
+        float frac = Math.clamp((float)value / Math.max(1, limit), 0f, 1f);
+        int kind = color == COPPER ? 1 : color == WARN ? 3 : 0;
+        dev.frontier.client.FrontierUi.bar(g, x, y, width, 6, frac, kind);
     }
 
     private void chart(GuiGraphics g, int hover) {
@@ -152,20 +146,17 @@ final class GridScreen extends AbstractContainerScreen<GridMenu> {
             line(g, ">", 103, 109, 9, COPPER, true);
             line(g, t("role." + menu.get(FUNCTION)), 212, 109, 101, DIM, true);
         } else {
-            line(g, t("hint.pylon"), 12, 109, 200, DIM, false);
+            line(g, t("hint." + menu.kind.id), 12, 109, 200, DIM, false);
         }
     }
 
     @Override protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
         g.pose().pushPose();
         g.pose().translate(leftPos, topPos, 0);
-        g.fill(1, 2, imageWidth + 2, imageHeight + 3, SHADOW);
-        g.fill(0, 0, imageWidth, imageHeight, EDGE);
-        g.fill(1, 1, imageWidth - 1, imageHeight - 1, BG);
-        g.fill(3, 3, imageWidth - 3, 23, BAR);
-        g.fill(3, 3, 6, 23, COPPER);
-        g.fill(9, 104, imageWidth - 9, 105, BAR);
-        g.fill(10, 122, imageWidth - 10, 123, EDGE);
+        dev.frontier.client.FrontierUi.panel(g, 0, 0, imageWidth, imageHeight);
+        dev.frontier.client.FrontierUi.header(g, 3, 3, imageWidth - 6, 20);
+        dev.frontier.client.FrontierUi.divider(g, 9, 104, imageWidth - 18);
+        dev.frontier.client.FrontierUi.divider(g, 10, 122, imageWidth - 20);
         line(g, title.getString(), 12, 9, 106, TEXT, false);
         int status = menu.get(STATUS);
         boolean ok = menu.kind.node() ? status == 3 : status == 0 || status == 7;
@@ -174,7 +165,7 @@ final class GridScreen extends AbstractContainerScreen<GridMenu> {
         line(g, t((menu.kind.node() ? "line_status." : "status.") + status), 204, 9, 82, color, true);
         g.fill(209, 11, 214, 16, color);
         if (menu.kind.terminal()) {
-            g.fill(10, 106, 106, 120, onMode(mouseX, mouseY) ? EDGE : BAR);
+            dev.frontier.client.FrontierUi.button(g, 10, 106, 96, 14, onMode(mouseX, mouseY) ? 1 : 0);
             g.fill(10, 119, 106, 120, COPPER);
         }
         if (menu.kind.node()) network(g);

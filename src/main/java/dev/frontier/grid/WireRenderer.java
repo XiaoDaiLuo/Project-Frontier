@@ -31,7 +31,7 @@ final class WireRenderer implements BlockEntityRenderer<WireNode> {
     @Override public boolean shouldRenderOffScreen(WireNode node) {
         // A span may cross the frustum even if neither endpoint section does.
         // A short lead wholly within its own section uses ordinary chunk culling.
-        return node.kind == Grid.Kind.TOWER || node.spansSections;
+        return node.kind.relay() || node.spansSections;
     }
 
     @Override public AABB getRenderBoundingBox(WireNode node) {
@@ -103,9 +103,12 @@ final class WireRenderer implements BlockEntityRenderer<WireNode> {
             if (target != null && target != node) {
                 end = target.anchor().subtract(origin);
                 boolean cut = client.player.isShiftKeyDown();
-                boolean valid = cut ? node.links.contains(pos) : !node.links.contains(pos)
+                boolean valid = !node.managed() && !target.managed() && (cut
+                    ? node.links.contains(pos) && target.links.contains(selected) : !node.links.contains(pos)
+                    && !target.links.contains(selected)
                     && WireNode.within(node, target) && node.links.size() < node.kind.maxLinks()
-                    && target.links.size() < target.kind.maxLinks();
+                    && target.links.size() < target.kind.maxLinks()
+                    && (client.player.isCreative() || WireBook.available(client.player, WireBook.source(client.player)) > 0));
                 tint = valid && !cut ? VALID : INVALID;
             }
         }

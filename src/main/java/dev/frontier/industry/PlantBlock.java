@@ -2,6 +2,7 @@ package dev.frontier.industry;
 
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
+import dev.frontier.tech.Technology;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -37,8 +38,12 @@ public final class PlantBlock extends Block implements EntityBlock {
         return level.isClientSide||t!=Industry.PLANT.get()?null:(w,p,s,b)->((PlantEntity)b).tick();
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack held,BlockState s,Level w,BlockPos p,Player player,InteractionHand hand,BlockHitResult hit){
-        if(Mill.formed(s) && held.getItem() instanceof BlockItem)return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if(w.getBlockEntity(p) instanceof PlantEntity be&&Mill.permits(player,p,s)){
+            if(player instanceof ServerPlayer sp && (held.is(Industry.item("process_card"))||held.is(Items.WATER_BUCKET))
+                    &&!be.binding().contact(sp)){
+                sp.displayClientMessage(Technology.reason("binding"),true);
+                return ItemInteractionResult.FAIL;
+            }
             if(held.is(Industry.item("process_card"))){
                 if(!w.isClientSide)be.card(player,held);
                 return ItemInteractionResult.sidedSuccess(w.isClientSide);
@@ -51,8 +56,15 @@ public final class PlantBlock extends Block implements EntityBlock {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos p,Player player,BlockHitResult hit){
-        if(player instanceof ServerPlayer sp && w.getBlockEntity(p) instanceof PlantEntity be&&Mill.permits(sp,p,s))
+        if(player instanceof ServerPlayer sp && w.getBlockEntity(p) instanceof PlantEntity be&&Mill.permits(sp,p,s)){
+            if(!be.binding().contact(sp)){
+                sp.displayClientMessage(Technology.reason("binding"),true);
+                return InteractionResult.FAIL;
+            }
+            String problem=be.problem();
+            if(!problem.isEmpty())sp.displayClientMessage(Technology.reason(problem),true);
             sp.openMenu(be,buf->{buf.writeBlockPos(p);buf.writeUtf(be.key,32);});
+        }
         return InteractionResult.sidedSuccess(w.isClientSide);
     }
     @Override protected void onRemove(BlockState s, Level w, BlockPos p,BlockState next,boolean moving){

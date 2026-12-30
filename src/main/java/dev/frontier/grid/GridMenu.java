@@ -76,7 +76,7 @@ final class GridMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(Player player) {
         return unit == null || !unit.isRemoved() && unit.getLevel() == player.level()
-            && dev.frontier.industry.Mill.near(player,unit.getBlockPos(),unit.getBlockState(),kind == Grid.Kind.TOWER ? 5 : 2)
+            && dev.frontier.industry.Mill.near(player,unit.getBlockPos(),unit.getBlockState(),kind.relay() ? kind.height() + 1 : 2)
             && (!kind.fueled() || dev.frontier.industry.Mill.permits(player,unit.getBlockPos(),unit.getBlockState()));
     }
 

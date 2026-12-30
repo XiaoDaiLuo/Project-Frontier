@@ -57,6 +57,7 @@ final class StockPage {
         if(preview&&in(x,y,43,4,127,15))explain("§6仅预览方舟用料，尚未匹配工艺。",
                 "返回后点左上角，固定「拓境号方舟」。","§7此页不会切换工艺或移动物品。");
         area(g,177,4,41,14,back(x,y)?EDGE:INK);
+        dev.frontier.client.FrontierUi.button(g,177,4,41,14,back(x,y)?1:0);
         center(g,"返回",197,7,back(x,y)?GOLD:LIGHT);
         if(back(x,y))explain("返回机器面板","§7也可按 Esc 或背包键");
         if(s.job==null){
@@ -65,7 +66,7 @@ final class StockPage {
         }
         if(s.ark())stages(g,x,y);
         else{
-            area(g,10,23,208,16,BAND);
+            dev.frontier.client.FrontierUi.card(g,10,23,208,16);
             text(g,"进料槽 "+s.occupied+" / 6",15,27,LIGHT);
             String info=s.wrongLiquid?"进液不符":s.extra!=0?"无关物料占 "+s.extra+" 槽":
                     s.job.consume.length>0?"进液 "+s.tank+" mB":s.job.machine.equals("quench")?"需要熔岩源":"只需固体原料";
@@ -91,7 +92,7 @@ final class StockPage {
         if(s.layout.previewAt()>=0)preview(g,s.layout.previewAt(),x,y);
         for(int i=0;i<s.products.length;i++)output(g,i,x,y);
 
-        area(g,10,178,208,16,in(x,y,10,178,208,16)?EDGE:BAND);
+        dev.frontier.client.FrontierUi.button(g,10,178,208,16,in(x,y,10,178,208,16)?1:0);
         text(g,s.ark()?"总装":"耗电",13,182,GOLD);
         text(g,s.watts+" FE/t",41,182,LIGHT);
         right(g,assembly()&&dock.inFlight()?"余 "+s.remaining+" FE":s.cost+" FE/批",214,182,GOLD);
@@ -105,8 +106,8 @@ final class StockPage {
             dockStatus(g,x,y);
             return;
         }
-        area(g,10,197,208,18,BLACK);
-        area(g,10,197,2,18,s.batches>0?MINT:GOLD);
+        dev.frontier.client.FrontierUi.card(g,10,197,208,18);
+        area(g,12,199,2,14,s.batches>0?MINT:GOLD);
         text(g,"原料可供 "+s.batches+" 批",16,202,s.batches>0?MINT:LIGHT);
         right(g,PlantEntity.STATES[s.state],214,202,s.state==1?MINT:s.state==0?SUB:ALERT);
         if(in(x,y,10,197,208,18)){

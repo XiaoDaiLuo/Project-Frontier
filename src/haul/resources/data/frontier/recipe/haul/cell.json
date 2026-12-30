@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "UXU",
+    "SCS"
+  ],
+  "key": {
+    "P": {
+      "item": "frontier:composite"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "U": {
+      "item": "minecraft:gold_ingot"
+    },
+    "X": {
+      "item": "minecraft:redstone_block"
+    },
+    "S": {
+      "item": "frontier:steel_plate"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_cell",
+    "count": 1
+  }
+}

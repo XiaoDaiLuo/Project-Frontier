@@ -8,7 +8,7 @@
   ],
   "key": {
     "S": {
-      "item": "minecraft:cobblestone"
+      "tag": "frontier:construction_stones"
     },
     "I": {
       "item": "minecraft:iron_ingot"

@@ -1,6 +1,9 @@
 package dev.frontier.industry;
 
 import java.util.*;
+import dev.frontier.tech.BatchReading;
+import dev.frontier.tech.TrialPage;
+import dev.frontier.tech.TrialTab;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,6 +25,7 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
     private final DockProgress dock;
     private boolean picker;
     private StockPage stock;
+    private TrialPage trial;
     // A button-up or drag may reach vanilla slots only if its button-down did.
     private final Set<Integer> inventoryButtons=new HashSet<>();
     private int offset;
@@ -41,7 +45,7 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
     private boolean dockButton(double x,double y){
         return dock!=null&&dock.visible(selected())&&in(x,y,137,97,81,15);
     }
-    private boolean modal(){return stock!=null||picker;}
+    private boolean modal(){return stock!=null||picker||trial!=null;}
     private void enterPage(){
         inventoryButtons.clear();
         hoveredSlot=null;
@@ -66,8 +70,8 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
     private Catalog.Process selected(){int idx=val(0)>=0?val(0):val(1);return idx<0||idx>=jobs.size()?null:jobs.get(idx);}
     private boolean dry(){return switch(menu.key){case "roller","kiln","loom"->true;default->false;};}
     private void frame(GuiGraphics g){
-        area(g,0,0,228,224,BLACK);area(g,1,1,226,222,EDGE);area(g,2,2,224,220,INK);
-        area(g,3,3,222,16,BAND);area(g,3,3,3,16,GOLD);
+        dev.frontier.client.FrontierUi.panel(g,0,0,228,224);
+        dev.frontier.client.FrontierUi.header(g,3,3,222,16);
     }
     private String fluid(int amount,int id){
         var fluid=BuiltInRegistries.FLUID.byId(val(id));
@@ -83,40 +87,40 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
         String status=PlantEntity.STATES[Mth.clamp(val(2),0,PlantEntity.STATES.length-1)];
         text(g,status,216-font.width(status),7,val(2)==1?MINT:val(2)==0?SUB:ALERT);
         var job=selected();
-        area(g,10,23,154,15,in(mx,my,10,23,154,15)?EDGE:BAND);
+        dev.frontier.client.FrontierUi.button(g,10,23,154,15,in(mx,my,10,23,154,15)?1:0);
         text(g,val(0)<0?"自动":"固定",14,26,val(0)<0?SUB:GOLD);
         text(g,job==null?"选择工艺":font.plainSubstrByWidth(job.title(),102),43,26,LIGHT);
         text(g,"v",153,26,MINT);
-        area(g,169,23,49,15,in(mx,my,169,23,49,15)?EDGE:BAND);
+        dev.frontier.client.FrontierUi.button(g,169,23,49,15,in(mx,my,169,23,49,15)?1:val(13)>0?2:0);
         text(g,val(13)>0?"继续":"暂停",183,26,val(13)>0?MINT:LIGHT);
         for(int i=0;i<menu.slots.size();i++){
             var slot=menu.slots.get(i);
-            area(g,slot.x-1,slot.y-1,18,18,i==8?GOLD:i==6||i==7?0xff468e87:EDGE);
-            area(g,slot.x,slot.y,16,16,i>=9?BAND:BLACK);
+            dev.frontier.client.FrontierUi.slot(g,slot.x-1,slot.y-1,i==8?2:(i==6||i==7)?1:0);
         }
         text(g,"产物",153,45,SUB);text(g,"模块",196,45,GOLD);
-        int pct=job==null?0:Math.min(100,val(3)*100/job.ticks);
+        var batch=BatchReading.read(job,d);
+        int pct=batch.percent();
         if(IndustryClient.recipeBook!=null&&in(mx,my,73,45,72,23)){
-            area(g,73,45,72,23,EDGE);text(g,"查工艺",95,49,MINT);
+            dev.frontier.client.FrontierUi.button(g,73,45,72,23,2);text(g,"查工艺",95,49,MINT);
         }else text(g,pct+"%",96,49,MINT);
-        area(g,76,62,60,5,BLACK);area(g,76,62,pct*60/100,5,MINT);
+        dev.frontier.client.FrontierUi.bar(g,76,62,60,6,pct/100f,0);
         text(g,">",137,60,SUB);
-        text(g,val(6)+" FE/t",80,73,SUB);
+        text(g,batch.rate().watts()+" FE/t",80,73,SUB);
         int response=menu.response.get();
         String restock=switch(response){
             case -1->"先固定工艺";case -2->"缺少原料";case -3->"空间不足";case -4->"已满足";
-            case -5->"未转移";case -6->"只需送液";
+            case -5->"未转移";case -6->"只需送液";case -7->"查看许可";
             default->response>9000?(response-9000)+" mB":response>0?"已备 "+response+" 批":"补料 +";
         };
-        area(g,147,76,69,13,in(mx,my,147,76,69,13)?EDGE:BAND);
+        dev.frontier.client.FrontierUi.button(g,147,76,69,13,in(mx,my,147,76,69,13)?1:response>0?2:0);
         text(g,restock,181-font.width(restock)/2,78,response<0?ALERT:response>0?MINT:LIGHT);
         int stored=combined(4),capacity=Math.max(16000,Catalog.DATA.machines.get(menu.key)*300);
-        area(g,11,91,205,4,BLACK);area(g,11,91,(int)(205L*stored/capacity),4,GOLD);
+        dev.frontier.client.FrontierUi.bar(g,11,91,205,5,stored/(float)capacity,1);
         String charge=stored+" FE";
         if(font.width("电量 "+charge)<=80)charge="电量 "+charge;
         text(g,charge,11,100,GOLD);
         boolean detail=stockButton(mx,my);
-        area(g,94,97,40,15,detail?EDGE:BAND);
+        dev.frontier.client.FrontierUi.button(g,94,97,40,15,detail?1:0);
         area(g,94,97,2,15,GOLD);
         text(g,"查用料",114-font.width("查用料")/2,100,detail?LIGHT:GOLD);
         if(dock!=null&&dock.visible(job))dock.badge(g,font,dockButton(mx,my));
@@ -127,24 +131,28 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
             text(g,done,216-font.width(done),100,SUB);
         }
         if(dry()){
-            area(g,10,113,208,16,BAND);
-            if(job==null)text(g,"选择工艺后可从背包补料",16,117,SUB);
+            dev.frontier.client.FrontierUi.card(g,10,113,208,16);
+            int duration=batch.rate().duration();
+            if(job==null||duration<=0||job.outputs.length==0)text(g,"选择工艺后可从背包补料",16,117,SUB);
             else{
-                int duration=job.ticks/(val(14)==1?2:1);
-                text(g,String.format(Locale.ROOT,"%.1f 秒/批",duration/20f),15,117,LIGHT);
-                String rate=String.format(Locale.ROOT,"%.1f 件/分",job.outputs[0].count*1200f/duration);
+                text(g,BatchReading.seconds(duration)+" 秒/批",15,117,LIGHT);
+                String rate=String.format(Locale.ROOT,"%.1f 件/分",batch.unitsPerMinute(job.outputs[0].count));
                 text(g,rate,212-font.width(rate),117,MINT);
             }
         }else{
-            area(g,10,113,102,16,in(mx,my,10,113,102,16)?EDGE:BAND);
-            area(g,115,113,103,16,in(mx,my,115,113,103,16)?EDGE:BAND);
+            dev.frontier.client.FrontierUi.card(g,10,113,102,16);
+            dev.frontier.client.FrontierUi.card(g,115,113,103,16);
             area(g,10,127,102*val(7)/PlantEntity.VOLUME,2,MINT);
             area(g,115,127,103*val(8)/PlantEntity.VOLUME,2,GOLD);
             text(g,"进 "+font.plainSubstrByWidth(fluid(7,9),82),14,117,val(7)>0?MINT:SUB);
             text(g,"出 "+font.plainSubstrByWidth(fluid(8,10),82),119,117,val(8)>0?MINT:SUB);
         }
-        area(g,12,133,204,1,EDGE);
+        dev.frontier.client.FrontierUi.divider(g,12,133,204);
+        TrialTab.draw(g,font,leftPos,mx,my,val(21));
         g.pose().popPose();
+    }
+    private static String baseSeconds(int ticks){
+        return ticks%20==0?Integer.toString(ticks/20):BatchReading.seconds(ticks);
     }
     private static String recipeLine(Catalog.Process job){
         StringJoiner s=new StringJoiner(" + ");
@@ -161,7 +169,14 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
         for(var a:job.outputs)rows.add(Component.literal("  "+a.stack().getHoverName().getString()+" × "+a.count));
         for(var a:job.produce)rows.add(Component.literal("§b  "+a.volume().getHoverName().getString()+" "+a.count+" mB"));
         if(job.machine.equals("quench"))rows.add(Component.literal("§6正下方需要完整熔岩源，不消耗。"));
-        rows.add(Component.literal("§7基础 "+job.ticks/20+" 秒 · "+job.basePower()+" FE/t"));
+        rows.add(Component.literal("§7基础 "+baseSeconds(job.ticks)+" 秒 · "+job.basePower()+" FE/t"));
+        if(job==selected()){
+            var batch=BatchReading.read(job,d);
+            var active=batch.rate();
+            if(active.ticks()!=job.ticks||active.watts()!=job.basePower()||active.step()!=1)
+                rows.add(Component.literal("§b"+(batch.progress()>0?"本批 ":"当前 ")+BatchReading.seconds(active.duration())
+                        +" 秒 · "+active.watts()+" FE/t · "+batch.cost()+" FE"));
+        }
         g.renderComponentTooltip(font,rows,x,y);
     }
     private void tip(GuiGraphics g,String s,int x,int y){g.renderTooltip(font,Component.literal(s),x,y);}
@@ -184,7 +199,7 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
                 if(r.outputs.length>0)summary+=" §7+ "+r.outputs[0].stack().getHoverName().getString();
             }else g.renderItem(r.outputs[0].stack(),14,top+3);
             text(g,font.plainSubstrByWidth(summary,137),35,top+2,r.produce.length>0?MINT:LIGHT);
-            String secs=(r.ticks/20)+"s";
+            String secs=baseSeconds(r.ticks)+"s";
             text(g,secs,205-font.width(secs),top+2,GOLD);
             text(g,font.plainSubstrByWidth(recipeLine(r),171),35,top+12,SUB);
         }
@@ -199,6 +214,13 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
         super.render(g,x,y,delta);
         if(picker){list(g,x,y);return;}
         int mx=x-leftPos,my=y-topPos;
+        if(trial!=null){
+            g.pose().pushPose();g.pose().translate(leftPos,topPos,450);
+            trial.draw(g,mx,my);
+            g.pose().popPose();
+            trial.tooltip(g,x,y);
+            return;
+        }
         if(stock!=null){
             g.pose().pushPose();g.pose().translate(leftPos,topPos,450);
             frame(g);stock.draw(g,mx,my);
@@ -206,7 +228,9 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
             stock.tooltip(g,x,y);
             return;
         }
-        if(in(mx,my,10,23,154,15)){
+        if(TrialTab.hit(leftPos,mx,my)){
+            tip(g,"试制 · 查投产许可、改良工艺和限制批数",x,y);
+        }else if(in(mx,my,10,23,154,15)){
             if(selected()==null)tip(g,"选择并固定工艺，防止混线",x,y);
             else detail(g,selected(),x,y);
         }else if(IndustryClient.recipeBook!=null&&in(mx,my,73,45,72,23)){
@@ -244,6 +268,10 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
     @Override public boolean mouseClicked(double x,double y,int button){
         double mx=x-leftPos,my=y-topPos;
         inventoryButtons.remove(button);
+        if(trial!=null){
+            if(button==0&&!trial.click(mx,my,hasShiftDown()))trial=null;
+            return true;
+        }
         if(stock!=null){
             if(button==0&&StockPage.back(mx,my))stock=null;
             return true;
@@ -255,6 +283,13 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
                 if(idx<jobs.size())send(idx+10);
             }
             picker=false;return true;
+        }
+        if(TrialTab.hit(leftPos,mx,my)){
+            if(button==0&&menu.getCarried().isEmpty()){
+                enterPage();
+                trial=new TrialPage(menu,font,this::send);
+            }
+            return true;
         }
         if(stockButton(mx,my)||dockButton(mx,my)){
             if(button==0){enterPage();stock=new StockPage(font,menu,selected(),dock);}
@@ -285,13 +320,13 @@ final class Dashboard extends AbstractContainerScreen<PanelMenu> {
         return super.mouseReleased(x,y,button);
     }
     @Override public boolean mouseScrolled(double x,double y,double h,double v){
-        if(stock!=null)return true;
+        if(stock!=null||trial!=null)return true;
         if(!picker)return super.mouseScrolled(x,y,h,v);
         offset=Mth.clamp(offset-(int)Math.signum(v),0,Math.max(0,jobs.size()-ROWS));return true;
     }
     @Override public boolean keyPressed(int key,int code,int mods){
         if(modal()){
-            if(key==256||minecraft.options.keyInventory.matches(key,code)){picker=false;stock=null;}
+            if(key==256||minecraft.options.keyInventory.matches(key,code)){picker=false;stock=null;trial=null;}
             return true;
         }
         return super.keyPressed(key,code,mods);

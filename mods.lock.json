@@ -190,6 +190,16 @@
     "url": "https://edge.forgecdn.net/files/10567/583/DistantHorizons-3.5.0-1.21.1-fabric-neoforge.jar"
   },
   {
+    "key": "inventorySorter",
+    "side": "both",
+    "projectID": 1896934,
+    "fileID": 10546924,
+    "name": "inventorysorter-24.0.0.jar",
+    "size": 141943,
+    "sha1": "04988178f12253b329e64e667ea51a275cc905c8",
+    "url": "https://edge.forgecdn.net/files/10546/924/inventorysorter-24.0.0.jar"
+  },
+  {
     "key": "jech",
     "side": "client",
     "projectID": 250702,

@@ -1,0 +1,19 @@
+{
+  "guide.frontier.jei.sample": "Bench · Samples",
+  "guide.frontier.jei.study": "Readings & Deliveries",
+  "guide.frontier.jei.device": "Equipment Permits",
+  "guide.frontier.idle": "Outside simulation · Bring into tick range or register remote operation",
+  "guide.frontier.remote": "Managed device · Check the outpost panel for its current state",
+  "guide.frontier.output": " · Check output and byproducts",
+  "guide.frontier.wrong_fluid": " · Drain the incompatible fluid from the inlet",
+  "guide.frontier.pump_power": " · Insufficient power, 240 FE per bucket",
+  "guide.frontier.flow.48": "Output blocked · Check direction and receiving space",
+  "guide.frontier.flow.50": "Insufficient dispatch energy",
+  "guide.frontier.flow.55": "Locked by redstone",
+  "guide.frontier.flow.56": "Freight interface ready",
+  "guide.frontier.flow.57": "Route invalid · Bind again with a chip",
+  "guide.frontier.flow.58": "Other end outside simulation · Waiting for ticking chunks",
+  "guide.frontier.flow.59": "Claim boundary · Check ownership at both ends",
+  "guide.frontier.bench": "Overworld bench · Use to check team progress",
+  "guide.frontier.bench_active": "Bench running"
+}

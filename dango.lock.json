@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/1gbc/DangoMusic-CommunityEdition",
+  "version": "0.6.11",
+  "side": "client",
+  "license": "GPL-3.0-only",
+  "files": [
+    {
+      "name": "dangomusicce-0.6.11+1.21.1-neoforge.jar",
+      "sha256": "a38b3ef0d0bb5b17eb753d7c9c19a720847a17daa072a0f7fa3609de33829479"
+    },
+    {
+      "name": "dangomusicce-0.6.11-source-bundle.zip",
+      "sha256": "dce0b0914b4ad80155de14aeca1d27e1368e040ec4063a8fec39f064c5ea39c0"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sha256": "b34f72134c3663711a401c0cb35e7f10d163da867f6e132739d1835feb8062a8"
+    }
+  ]
+}

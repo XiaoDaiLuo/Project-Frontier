@@ -1,0 +1,14 @@
+{
+  "field.frontier.route.creative": "Creative",
+  "field.frontier.route.stale": "Start expired. Right-click to clear it, then pick a new start.",
+  "field.frontier.route.expired": "Start expired. Check your material source and pick a new start.",
+  "block.frontier.belt_slope_cap": "Upper Conveyor Slope",
+  "frontier.slope.up": "Uphill",
+  "frontier.slope.down": "Downhill",
+  "frontier.slope.flat": "Flat",
+  "frontier.slope.keys": "%1$s Rotate · Ctrl + %1$s Slope · Alt + %1$s Vertical · Sneak + %1$s Auto",
+  "frontier.slope.tip": "One belt occupies two cells vertically. Sneak and use the wrench to reverse it.",
+  "frontier.slope.blocked": "Clear both cells and align the slope with an item port in the same claim.",
+  "frontier.slope.full": "Make room for the belt and cargo in your inventory.",
+  "frontier.slope.turn": "Click a side to turn the slope. Sneak and use the wrench to reverse it."
+}

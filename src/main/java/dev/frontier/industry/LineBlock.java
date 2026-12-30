@@ -33,23 +33,31 @@ public class LineBlock extends Block implements EntityBlock {
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACE);}
     @Override public BlockState getStateForPlacement(BlockPlaceContext c){
-        Direction face=c.getNearestLookingDirection();
+        Direction face=basic ? c.getHorizontalDirection() : c.getNearestLookingDirection();
+        if (basic && c.getPlayer()!=null) {
+            Direction fixed=MillControls.belt(c.getPlayer());
+            if (fixed!=null) return defaultBlockState().setValue(FACE,fixed);
+        }
         if(pump&&face==Direction.DOWN)face=c.getHorizontalDirection();
-        if((basic||key.equals("pipe"))&&c.getPlayer()!=null&&!c.getPlayer().isShiftKeyDown()) {
-            // When the player attaches the first segment to a real hatch the
-            // camera pitch shouldn't accidentally produce a vertical belt.
+        if((basic||key.equals("pipe"))&&c.getPlayer()!=null) {
+            // Sneak bypasses the panel. The clicked hatch still owns the first segment.
+            // Sneak on a support (e.g. the floor) keeps manual pipe direction.
+            boolean manual=!basic&&c.getPlayer().isSecondaryUseActive();
             Direction aligned=null;
+            boolean ambiguous=false;
             for(Direction side:Direction.Plane.HORIZONTAL){
+                boolean attached=side.getOpposite()==c.getClickedFace();
+                if(manual&&!attached)continue;
                 BlockPos p=c.getClickedPos().relative(side);
-                if(!c.getLevel().hasChunkAt(p))continue;
+                if(!BeltSlope.loaded(c.getLevel(),p))continue;
                 var port=Mill.port(p,c.getLevel().getBlockState(p));
                 if(port==null||port.face()!=side.getOpposite()||!port.role().startsWith(wet?"fluid_":"item_"))continue;
                 var target=port.role().endsWith("in")?side:port.face();
-                if(port.face()==c.getClickedFace()){aligned=target;break;}
-                if(aligned!=null&&aligned!=target){aligned=null;break;}
+                if(attached)return defaultBlockState().setValue(FACE,target);
+                if(aligned!=null&&aligned!=target)ambiguous=true;
                 aligned=target;
             }
-            if(aligned!=null)face=aligned;
+            if(!ambiguous&&aligned!=null)face=aligned;
         }
         return defaultBlockState().setValue(FACE,face);
     }
@@ -57,6 +65,7 @@ public class LineBlock extends Block implements EntityBlock {
     @Override protected BlockState mirror(BlockState s,Mirror m){return rotate(s,m.getRotation(s.getValue(FACE)));}
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state){return new LineEntity(pos,state);}
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx){
+        if(BeltSlope.rise(s)!=0)return BeltSlope.shape(s);
         var axis=s.getValue(FACE).getAxis();
         if(depot||pump||tank||manifold)return FULL;
         if(meter&&axis.isHorizontal())return box(0,0,0,16,13,16);
@@ -67,8 +76,12 @@ public class LineBlock extends Block implements EntityBlock {
     }
     @Override protected void onRemove(BlockState s,Level w,BlockPos p,BlockState to,boolean moving){
         if(!w.isClientSide&&w.getBlockEntity(p) instanceof LineEntity line){
-            if(!to.is(this))line.spill();
-            else if(s.getValue(FACE)!=to.getValue(FACE))line.changedNeighbours();
+            if(!to.is(this)){
+                if(BeltSlope.rise(s)==0&&!w.restoringBlockSnapshots)line.spill();
+            }else if(s.getValue(FACE)!=to.getValue(FACE)||BeltSlope.rise(s)!=BeltSlope.rise(to)){
+                line.reorient();
+                w.invalidateCapabilities(p);
+            }
         }
         super.onRemove(s,w,p,to,moving);
     }
@@ -79,6 +92,10 @@ public class LineBlock extends Block implements EntityBlock {
             (tank&&(held.is(Items.WATER_BUCKET)||held.is(Items.BUCKET)))))return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if(!w.isClientSide&&ClaimAccess.canEdit(player,p)&&w.getBlockEntity(p) instanceof LineEntity line){
             if(wrench){
+                if(BeltSlope.rise(s)!=0){
+                    SlopePlacement.turn(w,p,s,player,hit.getDirection(),line);
+                    return ItemInteractionResult.sidedSuccess(false);
+                }
                 Direction face=player.isShiftKeyDown()?s.getValue(FACE).getOpposite():hit.getDirection();
                 if(pump&&face==Direction.DOWN){
                     player.displayClientMessage(net.minecraft.network.chat.Component.literal("§e泵底用于取水，出水口请朝侧面或上方。"),true);
@@ -94,7 +111,8 @@ public class LineBlock extends Block implements EntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState s,Level w,BlockPos p,Player player,BlockHitResult hit){
         if(!player.getMainHandItem().isEmpty())return InteractionResult.PASS;
         if(!w.isClientSide&&w.getBlockEntity(p) instanceof LineEntity line){
-            if(player.isShiftKeyDown()&&ClaimAccess.canEdit(player,p))line.reset(player);
+            if(player.isShiftKeyDown()&&ClaimAccess.canEdit(player,p)
+                    &&(BeltSlope.rise(s)==0||BeltSlope.editable(player,p)))line.reset(player);
             else if((meter||key.equals("sorter"))&&ClaimAccess.canEdit(player,p)
                     &&(player.getOffhandItem().is(Industry.item("wrench"))||
                        player.getOffhandItem().getItem() instanceof BlockItem alt&&alt.getBlock() instanceof LineBlock))

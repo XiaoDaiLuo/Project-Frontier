@@ -46,6 +46,10 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
     private void text(GuiGraphics g,String s,int x,int y,int c){g.drawString(font,s,x,y,c,false);}
     private void right(GuiGraphics g,String s,int x,int y,int c){text(g,s,x-font.width(s),y,c);}
     private void box(GuiGraphics g,int x,int y,int w,int h,int c){if(w>0&&h>0)g.fill(x,y,x+w,y+h,c);}
+    private void framePanel(GuiGraphics g,int w,int h){
+        dev.frontier.client.FrontierUi.panel(g,0,0,w,h);
+        dev.frontier.client.FrontierUi.header(g,3,3,w-6,20);
+    }
     private void lines(GuiGraphics g,String s,int x,int y,int w,int c){
         for(var line:font.split(Component.literal(s),w)){
             if(y+8>controlsY()-2)break;
@@ -104,7 +108,7 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
         mx=x-leftPos;my=y-topPos;
         int w=imageWidth,h=imageHeight,l=left(),r=w-8,phase=menu.phase();
         g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
-        box(g,0,0,w,h,RIM);box(g,1,1,w-2,h-2,INK);
+        framePanel(g,w,h);
         g.renderItem(board,8,6);text(g,"联运验收台",28,10,GOLD);
         int color=phase==1&&menu.ticks()>Charter.PERIOD?ALERT:phase==1||phase==4?MINT:phase==0?FAINT:GOLD;
         text(g,current.title()+"  /  "+current.rounds()+" 轮 · 每轮 30 秒",l,10,LIGHT);
@@ -158,8 +162,9 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
             }
             boolean over=inside(bx,by,bw,19);
             if(over&&action.id()==PLAN)tips("§e整单备料和机器数量","按 J 也可以打开规划，查看需要的上游产能。","§7指向材料图标可查用量，单击材料行查来源。");
-            box(g,bx,by,bw,19,over?LIGHT:action.col());
-            text(g,action.label(),bx+(bw-font.width(action.label()))/2,by+6,!over&&action.col()==RIM?LIGHT:INK);
+            int bs=action.col()==GOLD?3:action.col()==MINT?2:action.col()==ALERT?4:(over?1:0);
+            dev.frontier.client.FrontierUi.button(g,bx,by,bw,19,over&&bs==0?1:bs);
+            text(g,action.label(),bx+(bw-font.width(action.label()))/2,by+6,action.col()==GOLD?INK:LIGHT);
         }
         g.pose().popPose();
     }

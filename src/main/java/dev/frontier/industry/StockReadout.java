@@ -2,6 +2,7 @@ package dev.frontier.industry;
 
 import java.util.Map;
 import java.util.StringJoiner;
+import dev.frontier.tech.BatchReading;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -50,12 +51,13 @@ final class StockReadout {
         var d=menu.data;
         fixed=d.get(0)>=0;
         state=Math.clamp(d.get(2),0,PlantEntity.STATES.length-1);
-        progress=d.get(3);
+        var batch=BatchReading.read(job,d);
+        progress=batch.progress();
         stored=(d.get(4)&65535)|((d.get(5)&65535)<<16);
-        watts=d.get(6);module=d.get(14);tank=d.get(7);
+        watts=batch.rate().watts();module=d.get(14);tank=d.get(7);
         liquid=tankName(d,9,tank);
-        cost=job==null?0:energy(watts,job.ticks,module);
-        remaining=job==null?0:energy(watts,job.ticks-progress,module);
+        cost=batch.cost();
+        remaining=batch.remaining();
 
         Object[] items=new Object[SLOTS];
         int[] counts=new int[SLOTS];

@@ -1,6 +1,12 @@
 package dev.frontier.grid;
 
+import dev.frontier.industry.MillPreview;
 import dev.frontier.sky.ClientChunks;
+import java.util.HashMap;
+import java.util.HashSet;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -29,13 +35,36 @@ final class GridProjection {
     private static Wind last;
     private GridProjection() {}
 
+    static void pole(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        var mc = Minecraft.getInstance();
+        var player = mc.player;
+        if (mc.level == null || player == null || player.isSpectator() || mc.screen != null || mc.options.hideGui
+                || !(player.getMainHandItem().getItem() instanceof BlockItem item) || item.getBlock() != Grid.Kind.POLE.block()
+                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+        var click = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, player.getMainHandItem(), hit);
+        var collision = CollisionContext.of(player);
+        var p = click.getClickedPos();
+        var face = click.getHorizontalDirection().getOpposite();
+        var parts = new HashMap<BlockPos,BlockState>();
+        var errors = new HashSet<BlockPos>();
+        for (int i = 0; i < Grid.Kind.POLE.height(); i++) {
+            var pos = p.above(i);
+            var state = i == 0 ? item.getBlock().defaultBlockState().setValue(GridBlock.FACING, face)
+                : Grid.Kind.POLE.column().at(i, face);
+            parts.put(pos, state);
+            if (!free(player, click, collision, pos, state)) errors.add(pos);
+        }
+        MillPreview.drawPreview(event, p, face, parts, errors, OK);
+    }
+
     static void render(RenderHighlightEvent.Block event) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (mc.level == null || player == null || player.isSpectator() || mc.options.hideGui) return;
         var held = player.getMainHandItem();
         if (!(held.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof GridBlock block)
-                || block.kind != Grid.Kind.TOWER && block.kind != Grid.Kind.WIND) return;
+                || !block.kind.relay() && block.kind != Grid.Kind.WIND) return;
         BlockPlaceContext click = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, held, event.getTarget());
         var p = click.getClickedPos();
         PoseStack poses = event.getPoseStack();
@@ -46,19 +75,21 @@ final class GridProjection {
         Direction facing = click.getHorizontalDirection().getOpposite();
         BlockState base = block.defaultBlockState().setValue(GridBlock.FACING, facing);
         CollisionContext collision = CollisionContext.of(player);
-        if (block.kind == Grid.Kind.TOWER) {
-            for (int i = 0; i < 4; i++) {
-                BlockState part = i == 0 ? base : PylonColumn.at(i, facing);
+        if (block.kind.relay()) {
+            for (int i = 0; i < block.kind.height(); i++) {
+                BlockState part = i == 0 ? base : block.kind.column().at(i, facing);
                 BlockPos pos = p.above(i);
                 boolean fits = free(player, click, collision, pos, part);
                 AABB shape = fits ? part.getShape(mc.level, pos, collision).bounds() : new AABB(0, 0, 0, 1, 1, 1);
                 int tint = fits ? OK : NO;
                 shape = shape.move(0, i, 0).inflate(.004);
                 box(poses, lines, shape, tint);
-                if (i == 1 || i == 2 || !fits) brace(poses.last(), lines, shape, tint);
+                if ((block.kind == Grid.Kind.TOWER && (i == 1 || i == 2)) || !fits) brace(poses.last(), lines, shape, tint);
             }
             boolean acrossX = facing.getAxis() == Direction.Axis.Z;
-            for (int side = -1; side <= 1; side += 2) {
+            if (block.kind == Grid.Kind.POLE) {
+                box(poses, lines, new AABB(.43, 2.65, .43, .57, 2.85, .57), WAKE);
+            } else for (int side = -1; side <= 1; side += 2) {
                 double x = .5 + (acrossX ? .365 * side : 0), z = .5 + (acrossX ? 0 : .365 * side);
                 box(poses, lines, new AABB(x-.07, 3.66, z-.07, x+.07, 3.82, z+.07), WAKE);
             }

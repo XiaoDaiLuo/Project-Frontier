@@ -163,8 +163,8 @@ public final class SkyProjection {
         String action=!chart?"放置中控台 · 手持飞行记录登记":pin!=null?"潜行右击解除 · 北港标金色":"右击钉住投影 · 可沿工地走查";
         var g=e.getGuiGraphics();
         int width=Math.min(g.guiWidth()-18,14+Math.max(mc.font.width(status),Math.max(mc.font.width(title),mc.font.width(action))));
-        g.fill(7,7,7+width,49,0xe60e222a);
-        g.fill(7,7,9,49,0xff000000|color(q));
+        dev.frontier.client.FrontierUi.hud(g,7,7,width,42);
+        g.fill(9,9,11,47,0xff000000|color(q));
         g.drawString(mc.font,mc.font.plainSubstrByWidth(title,width-12),14,12,0xfff2f5ec,false);
         g.drawString(mc.font,mc.font.plainSubstrByWidth(status,width-12),14,24,0xff000000|color(q),false);
         g.drawString(mc.font,mc.font.plainSubstrByWidth(action,width-12),14,36,0xffb0cbd2,false);

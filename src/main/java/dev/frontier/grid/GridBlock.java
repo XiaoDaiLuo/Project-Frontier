@@ -73,6 +73,7 @@ public class GridBlock extends Block implements EntityBlock {
         return switch (kind) {
             case TAP, HV -> SOCKETS[state.getValue(FACING).ordinal()];
             case TOWER -> POST;
+            case POLE -> box(4, 0, 4, 12, 16, 12);
             case SUN -> PANEL;
             default -> super.getShape(state, level, pos, ctx);
         };
@@ -92,22 +93,22 @@ public class GridBlock extends Block implements EntityBlock {
                 .withStyle(ChatFormatting.GOLD), true);
             return null;
         }
-        if (kind == Grid.Kind.TOWER) {
+        if (kind.relay()) {
             CollisionContext check = player == null ? CollisionContext.empty() : CollisionContext.of(player);
-            for (int i = 1; i <= 3; i++) {
+            for (int i = 1; i < kind.height(); i++) {
                 BlockPos p = pos.above(i);
                 if (level.isOutsideBuildHeight(p) || (player != null && !ClaimAccess.canEdit(player, p))
                     || !level.getBlockState(p).canBeReplaced(ctx)
-                    || !level.isUnobstructed(PylonColumn.at(i, facing), p, check)) return null;
+                    || !level.isUnobstructed(kind.column().at(i, facing), p, check)) return null;
             }
         }
         return defaultBlockState().setValue(FACING, facing);
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        if (kind == Grid.Kind.TOWER) {
-            for (int i = 1; i <= 3; i++) {
-                level.setBlock(pos.above(i), PylonColumn.at(i, state.getValue(FACING)), UPDATE_ALL);
+        if (kind.relay()) {
+            for (int i = 1; i < kind.height(); i++) {
+                level.setBlock(pos.above(i), kind.column().at(i, state.getValue(FACING)), UPDATE_ALL);
             }
         } else if (kind.storage() && level.getBlockEntity(pos) instanceof PowerUnit unit) {
             unit.restoreCharge(stack);
@@ -125,13 +126,16 @@ public class GridBlock extends Block implements EntityBlock {
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         dev.frontier.industry.Mill.disassemble(state,level,pos,next);
+        if (kind.node() && level instanceof ServerLevel server && state.is(next.getBlock())
+                && state.getValue(FACING) != next.getValue(FACING) && !level.restoringBlockSnapshots
+                && Wiring.registered(server, pos)) Wiring.get(server).network.altered(pos);
         if (!state.is(next.getBlock()) && !level.restoringBlockSnapshots) {
             if (!level.isClientSide && level.getBlockEntity(pos) instanceof GridEntity be) be.dismantle();
-            if (kind == Grid.Kind.TOWER) {
-                for (int i = 1; i <= 3; i++) {
+            if (kind.relay()) {
+                for (int i = 1; i < kind.height(); i++) {
                     BlockPos p = pos.above(i);
                     BlockState column = level.getBlockState(p);
-                    if (column.is(Grid.COLUMN.get()) && column.getValue(PylonColumn.PART) == i) {
+                    if (column.is(kind.column()) && column.getValue(kind.column().part()) == i) {
                         level.removeBlock(p, false);
                     }
                 }
@@ -152,14 +156,14 @@ public class GridBlock extends Block implements EntityBlock {
 
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // Let blocks and tools, especially the spool, handle their own placement action.
+        // Dedicated tools and direct fuel input take priority. Sneak to build against a machine.
         if (kind.fueled() && !stack.isEmpty() && !(stack.getItem() instanceof BlockItem) && PowerUnit.fuelTicks(kind, stack) > 0
                 && level.getBlockEntity(pos) instanceof PowerUnit unit) {
             if (!level.isClientSide && dev.frontier.industry.Mill.permits(player,pos,state)) unit.insertFuel(player, stack);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
-            : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        return stack.is(Grid.SPOOL.get()) ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
+            : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
@@ -170,7 +174,7 @@ public class GridBlock extends Block implements EntityBlock {
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext ctx, List<Component> lines, TooltipFlag flags) {
         lines.add(Component.translatable("grid.frontier.tip." + kind.id).withStyle(ChatFormatting.AQUA));
         if (kind.terminal()) lines.add(Component.translatable("grid.frontier.tip.tap").withStyle(ChatFormatting.GRAY));
-        if (kind == Grid.Kind.WIND || kind == Grid.Kind.TOWER) {
+        if (kind == Grid.Kind.WIND || kind.relay()) {
             lines.add(Component.translatable("grid.frontier.projection." + kind.id).withStyle(ChatFormatting.GRAY));
         }
         if (kind.storage()) {

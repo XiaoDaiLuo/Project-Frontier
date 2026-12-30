@@ -13,3 +13,4 @@ tutorialStep:none
 showSubtitles:false
 key_key.ftbquests.quests:key.keyboard.grave.accent
 key_iris.keybind.reload:key.keyboard.f8
+key_key.dangomusicce.open_player:key.keyboard.n

@@ -12,7 +12,7 @@ final class CargoMotion {
     private static final double DECK=5.012/16.0;
     private static final int LIMIT=8192;
     private static Page prior=new Page(),current=new Page();
-    private static final double[] scratch=new double[4];
+    private static final double[] scratch=new double[5];
 
     static final class Entry {
         LineEntity owner;
@@ -22,9 +22,11 @@ final class CargoMotion {
         int light=-1;
         long lit;
         // All coordinates are double until the camera position is subtracted.
-        double x,y,z,tilt;
+        double x,y,z,tilt,bank;
+        int grade,priorGrade,dx,dz;
+        boolean joint;
         double ax,ay,az,aa, bx,by,bz,ba, ox,oy,oz,oa, split;
-        double startX,startY,startZ,startTilt;
+        double ar,br,or,startX,startY,startZ,startTilt,startBank;
 
         void sample(double t,double[] out){
             // Only the few intervals crossing a bend use the centre waypoint.
@@ -44,6 +46,12 @@ final class CargoMotion {
             out[1]=ay*a+oy*c+by*b;
             out[2]=az*a+oz*c+bz*b;
             out[3]=aa*a+oa*c+ba*b;
+            out[4]=ar*a+or*c+br*b;
+            if(joint){
+                // Centre-to-centre handoffs cross the physical seam at t=.5.
+                double along=1+(out[0]-x)*dx+(out[2]-z)*dz;
+                if(along>=0 && along<=1) seam(along,priorGrade,grade,dx,dz,startY,out);
+            }
         }
 
         void read(LineEntity line,int left,Entry old,Entry incoming,Page past,Page now){
@@ -55,47 +63,70 @@ final class CargoMotion {
             long born=now.server+left-speed;
             end=now.server+left;
             x=pos.getX()+.5;
-            y=pos.getY()+(face.getAxis().isVertical()?.5:DECK);
+            grade=BeltSlope.rise(line.getBlockState());
+            y=pos.getY()+(face.getAxis().isVertical()?.5:DECK)+(grade==0?0:.5);
             z=pos.getZ()+.5-face.getStepY()*(.5-DECK);
-            tilt=face.getStepY()*Math.PI*.5;
+            tilt=face.getStepY()*Math.PI*.5-face.getStepZ()*grade*Math.PI*.25;
+            bank=face.getStepX()*grade*Math.PI*.25;
+            dx=-from.getStepX();dz=-from.getStepZ();
             light=-1;
             if(old!=null&&old.owner==line&&now.local-old.lit<16){
                 light=old.light;lit=old.lit;
             }
-            boolean same=old!=null&&old.owner==line&&old.item==item;
+            boolean same=old!=null&&old.owner==line&&old.item==item&&grade==old.grade;
             boolean moving=left>0;
             boolean continuing=same&&(!moving||old.end==end||line.kind.meter);
             boolean handed=!continuing&&incoming!=null&&incoming.item==item&&moving&&born>past.server
                 &&now.server-past.server<=4;
             if(handed){
-                startX=incoming.x;startY=incoming.y;startZ=incoming.z;startTilt=incoming.tilt;
+                startX=incoming.x;startY=incoming.y;startZ=incoming.z;startTilt=incoming.tilt;startBank=incoming.bank;
+                priorGrade=incoming.grade;
             }else if(continuing){
-                startX=old.startX;startY=old.startY;startZ=old.startZ;startTilt=old.startTilt;
+                startX=old.startX;startY=old.startY;startZ=old.startZ;startTilt=old.startTilt;startBank=old.startBank;
+                priorGrade=old.priorGrade;
             }else{
                 // The first belt of a run starts at the machine's output face.
-                startX=x+.5*from.getStepX();startY=y+.5*from.getStepY();startZ=z+.5*from.getStepZ();startTilt=tilt;
+                startX=x+.5*from.getStepX();startY=y+.5*(from.getStepY()-grade);startZ=z+.5*from.getStepZ();
+                startTilt=tilt;startBank=bank;priorGrade=grade;
             }
+            joint=grade!=priorGrade && dx*dx+dz*dz==1 && face.getAxis().isHorizontal();
             double remain=line.kind.meter?0:(double)left/speed;
             bx=x+(startX-x)*remain;by=y+(startY-y)*remain;bz=z+(startZ-z)*remain;
             ba=tilt+(startTilt-tilt)*remain;
-            ox=startX;oy=startY;oz=startZ;oa=startTilt;
+            br=bank+(startBank-bank)*remain;
+            ox=startX;oy=startY;oz=startZ;oa=startTilt;or=startBank;
             split=0;
             Entry previous=handed?incoming:continuing?old:null;
             if(previous!=null){
                 double elapsed=past.fraction(now.local,0);
-                if(elapsed<1){
+                if(elapsed<1||previous.joint){
                     previous.sample(elapsed,scratch);
-                    ax=scratch[0];ay=scratch[1];az=scratch[2];aa=scratch[3];
+                    ax=scratch[0];ay=scratch[1];az=scratch[2];aa=scratch[3];ar=scratch[4];
                 }else{
-                    ax=previous.bx;ay=previous.by;az=previous.bz;aa=previous.ba;
+                    ax=previous.bx;ay=previous.by;az=previous.bz;aa=previous.ba;ar=previous.br;
                 }
                 if(handed&&born<now.server)split=(double)(born-past.server)/(now.server-past.server);
             }else if(moving){
-                ax=startX;ay=startY;az=startZ;aa=startTilt;
+                ax=startX;ay=startY;az=startZ;aa=startTilt;ar=startBank;
             }else{
-                ax=bx;ay=by;az=bz;aa=ba;
+                ax=bx;ay=by;az=bz;aa=ba;ar=br;
             }
         }
+    }
+
+    private static double deck(double t,int a,int b) {
+        return t<=.5 ? a*t : a*.5+b*(t-.5);
+    }
+    /** Rotate the rigid tray across the joint and support its centre and both edges.
+     * In a valley the leading edge rises before the centre reaches the seam. */
+    static void seam(double t,int a,int b,int dx,int dz,double y,double[] out) {
+        double mix=Math.clamp((t-.24)/.52,0,1);
+        mix=mix*mix*(3-2*mix);
+        double angle=(a+(b-a)*mix)*Math.PI*.25;
+        double reach=.26*Math.cos(angle),lift=.26*Math.sin(angle);
+        out[1]=y+Math.max(deck(t,a,b),Math.max(deck(t-reach,a,b)+lift,deck(t+reach,a,b)-lift));
+        out[3]=-dz*angle;
+        out[4]=dx*angle;
     }
 
     static final class Page {
@@ -126,8 +157,10 @@ final class CargoMotion {
         if(e==null)e=current.slots[at]=new Entry();
         long key=line.getBlockPos().asLong();
         Entry old=prior.positions.get(key);
-        Entry from=left>0?prior.positions.get(BlockPos.offset(key,line.arrival())):null;
+        long inlet=BeltSlope.rise(line.getBlockState())<0 ? BlockPos.offset(key,Direction.UP) : key;
+        Entry from=left>0?prior.positions.get(BlockPos.offset(inlet,line.arrival())):null;
         e.read(line,left,old,from,prior,current);
         current.positions.put(key,e);
+        if(e.grade>0)current.positions.put(BlockPos.offset(key,Direction.UP),e);
     }
 }

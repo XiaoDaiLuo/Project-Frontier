@@ -39,6 +39,13 @@ public final class Industry {
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES=DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE,ID);
     private static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(BuiltInRegistries.MENU,ID);
     private static final DeferredRegister<CreativeModeTab> TABS=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,ID);
+    static final DeferredBlock<FreightContainer> FREIGHT=BLOCKS.register("freight_container",FreightContainer::new);
+    static final Supplier<BlockEntityType<FreightInventory>> CARGO=ENTITIES.register("freight_container",
+        ()->BlockEntityType.Builder.of(FreightInventory::new,FREIGHT.get()).build(null));
+    static final Supplier<MenuType<FreightMenu>> BAYS=MENUS.register("freight_container",()->IMenuTypeExtension.create(FreightMenu::client));
+    static final DeferredBlock<IndustrialCrate> CRATE=BLOCKS.register("industrial_crate",IndustrialCrate::new);
+    static final Supplier<BlockEntityType<IndustrialCrate.Storage>> STORAGE=ENTITIES.register("industrial_crate",
+        ()->BlockEntityType.Builder.of(IndustrialCrate.Storage::new,CRATE.get()).build(null));
     static final Supplier<BlockEntityType<PlantEntity>> PLANT=ENTITIES.register("plant",
         ()->BlockEntityType.Builder.of(PlantEntity::new,PLANTS.values().stream().map(Supplier::get).toArray(Block[]::new)).build(null));
     static final Supplier<BlockEntityType<LineEntity>> LINE=ENTITIES.register("line",
@@ -48,6 +55,8 @@ public final class Industry {
     public static final Supplier<MenuType<PanelMenu>> PANEL=MENUS.register("controls",()->IMenuTypeExtension.create(PanelMenu::client));
 
     public static void init(IEventBus bus) {
+        ITEMS.registerSimpleBlockItem(CRATE);
+        ITEMS.register("freight_container",()->new FreightContainer.CrateItem(FREIGHT.get()));
         Catalog data=Catalog.DATA;
         data.parts.forEach(k->{
             if(k.equals("fluid_canister"))ITEMS.registerItem(k,Canister::new,new Item.Properties().stacksTo(1));
@@ -63,7 +72,7 @@ public final class Industry {
             PLANTS.put(k,b);ITEMS.register(k,()->new MillItem(b.get()));
         });
         data.transport.forEach(k->{
-            var b=BLOCKS.register(k,()->k.equals("pipe")?new PipeBlock():new LineBlock(k));
+            var b=BLOCKS.register(k,()->k.equals("pipe")?new PipeBlock():k.endsWith("belt")?new BeltBlock(k):new LineBlock(k));
             LINES.put(k,b);ITEMS.registerSimpleBlockItem(b);
         });
         data.liquids.forEach(k->{
@@ -78,7 +87,7 @@ public final class Industry {
             .icon(()->new ItemStack(item("roller"))).title(Component.translatable("itemGroup.frontier"))
             .displayItems((p,out)-> {
                 Set<Item> shown=new LinkedHashSet<>();
-                for(String key : List.of("scanner","surveyor","blueprint","drill","turbo_drill","hearth_generator","wire_spool","line_tap","pylon","wrench")) shown.add(item(key));
+                for(String key : List.of("scanner","surveyor","blueprint","drill","turbo_drill","hearth_generator","wire_spool","line_tap","utility_pole","pylon","industrial_crate","freight_container","wrench")) shown.add(item(key));
                 PLANTS.values().forEach(b->shown.add(b.get().asItem()));
                 LINES.values().forEach(b->shown.add(b.get().asItem()));
                 for(Item i:BuiltInRegistries.ITEM) if(BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(ID)) shown.add(i);
@@ -91,6 +100,7 @@ public final class Industry {
         bus.addListener(Industry::validate);
         NeoForge.EVENT_BUS.addListener(Industry::login);
         NeoForge.EVENT_BUS.addListener(Industry::guardFluid);
+        NeoForge.EVENT_BUS.addListener(FreightContainer::protect);
         Transit.init();
         CargoStream.init(bus);
     }
@@ -108,6 +118,8 @@ public final class Industry {
         event.enqueueWork(()->Catalog.DATA.recipes.forEach(Catalog.Process::validate));
     }
     private static void ports(RegisterCapabilitiesEvent event){
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,STORAGE.get(),IndustrialCrate.Storage::items);
+        event.registerBlock(Capabilities.ItemHandler.BLOCK,FreightInventory::port,FREIGHT.get());
         event.registerItem(Capabilities.FluidHandler.ITEM,(stack,ctx)->Canister.tank(stack),item("fluid_canister"));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,PLANT.get(),(be,side)->Mill.formed(be.getBlockState())?null:TransferAccess.items(be,side,be.automation));
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,PLANT.get(),(be,side)->Mill.formed(be.getBlockState())?null:TransferAccess.power(be,side,be.power));
@@ -124,7 +136,7 @@ public final class Industry {
             var stack=new ItemStack(book);
             if(!p.getInventory().contains(stack)&&!p.addItem(stack))p.drop(stack,false);
         });
-        p.sendSystemMessage(Component.literal("§6◆ 拓境工业 §f第一班次  §7/  §b打开任务书 §7· §f先领报到奖励。用 2 块圆石、1 根木棍、1 块煤炭或木炭做勘探仪。"));
+        p.sendSystemMessage(Component.literal("§6◆ 拓境工业 §f第一班次  §7/  §b打开任务书 §7· §f先领报到奖励。用 2 块石料、木棍和煤炭或木炭做勘探仪。圆石、安山岩、花岗岩、闪长岩可混用。"));
         p.sendSystemMessage(Component.literal("§7组队后再提交团队工程。按 §eM §7查看地图，§e/ftbteams party create 队名 §7创建队伍。"));
         p.sendSystemMessage(Component.literal("§7按 §eH §7看图解（第 4 节双点铺带），§eJ §7规划产线，§e/frontier site §7预选厂区。确认后使用 §e/frontier site travel §7迁入。"));
         tag.putBoolean("frontier:intro",true);p.getPersistentData().put(Player.PERSISTED_NBT_TAG,tag);

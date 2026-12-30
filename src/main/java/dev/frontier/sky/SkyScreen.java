@@ -95,9 +95,9 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
     }
     private void button(GuiGraphics g,int id,int x,int y,int w,int h,String s,int tint,boolean enabled,String... hint) {
         boolean over=hit(id,x,y,w,h,enabled);
-        rect(g,x,y,w,h,over&&enabled?HOVER:enabled?HIGH:FACE);
-        if(enabled) rect(g,x,y+h-1,w,1,tint);
-        mid(g,s,x,y+(h-8)/2,w,enabled?tint:0xff7895a0);
+        int st=!enabled?0:tint==TEAL?2:tint==GOLD?3:tint==RED?4:(over?1:0);
+        dev.frontier.client.FrontierUi.button(g,x,y,w,h,st);
+        mid(g,s,x,y+(h-8)/2,w,enabled?(st==3?NIGHT:tint):0xff7895a0);
         if(over && hint.length>0) tips(hint);
     }
     private boolean finalLaunch() {
@@ -119,10 +119,8 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         return menu.has(READY,i)?"齐备":"收料";
     }
     private void header(GuiGraphics g) {
-        rect(g,0,0,imageWidth,imageHeight,0xff365463);
-        rect(g,1,1,imageWidth-2,imageHeight-2,NIGHT);
-        rect(g,2,2,imageWidth-4,22,FACE);
-        rect(g,2,2,3,22,GOLD);
+        dev.frontier.client.FrontierUi.panel(g,0,0,imageWidth,imageHeight);
+        dev.frontier.client.FrontierUi.header(g,2,2,imageWidth-4,22);
         g.renderItem(station,8,5);
         int size=imageWidth>=392?49:36;
         int nav=imageWidth-24-4*size;
@@ -151,7 +149,7 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         }
     }
     private void badge(GuiGraphics g,int x,int y,int w,String k,String v,int tint) {
-        rect(g,x,y,w,30,FACE);
+        dev.frontier.client.FrontierUi.card(g,x,y,w,30);
         label(g,k,x+5,y+4,w-9,SOFT);
         label(g,v,x+5,y+17,w-9,tint);
     }

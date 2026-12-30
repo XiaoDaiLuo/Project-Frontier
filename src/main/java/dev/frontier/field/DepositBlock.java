@@ -14,7 +14,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -80,7 +79,7 @@ public final class DepositBlock extends Block {
                 // Cooldown follows the player, so swapping pickaxes cannot skip it.
                 int delay = seam.ticks(false, state.getValue(GRADE)) * 2;
                 player.getPersistentData().putLong(NEXT, now + delay);
-                stack.hurtAndBreak(2, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+                // A survey sample is rate-limited by the player cooldown, not by tool wear.
                 ItemStack out = new ItemStack(Field.product(seam), seam.count);
                 if (!player.addItem(out) && !out.isEmpty()) player.drop(out, false);
                 server.playSound(null, pos, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, .8f, 1.1f);

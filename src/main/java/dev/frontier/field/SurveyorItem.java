@@ -117,8 +117,10 @@ public final class SurveyorItem extends Item {
             player.displayClientMessage(Field.text("print.help"), true);
             return;
         }
-        var stock = Construction.stock(player);
+        int source = Construction.source(player);
+        var stock = Construction.stock(player,source,total.keySet());
         var message = Field.text("print.parts").copy().withStyle(ChatFormatting.AQUA);
+        if (source != 0) message.append(Field.text("supply." + source));
         if(processes>0) message.append(Field.text("print.locked",processes));
         int row = 0;
         for (var pair : total.entrySet()) {
@@ -141,6 +143,8 @@ public final class SurveyorItem extends Item {
             cycle(player, tool);
             return InteractionResult.CONSUME;
         }
+        if (!player.canInteractWithBlock(context.getClickedPos(),1.0)
+                || !ClientChunks.loaded(player.level(),context.getClickedPos())) return InteractionResult.FAIL;
         Construction.Plan plan = Construction.plan(player, tool, blueprint, context.getClickedPos(), context.getClickedFace());
         if (plan.capture()) {
             ListTag entries = Construction.record(plan, player.getDirection());
@@ -164,6 +168,7 @@ public final class SurveyorItem extends Item {
             int blocked = plan.count(Construction.Flag.OCCUPIED) + Math.max(0, plan.work() - done);
             boolean reclaimed = plan.count(Construction.Flag.RECLAIM) > 0;
             var message=Field.text(reclaimed ? "build.removed" : "build.result",done,missing,blocked).copy();
+            if (!reclaimed && plan.source()!=0) message.append(Field.text("supply." + plan.source()));
             if(!reclaimed && done>0 && missing+blocked>0) {
                 remember(player,tool,plan);
                 message.append(Field.text("build.resume_hint"));
@@ -195,13 +200,13 @@ public final class SurveyorItem extends Item {
             int count = ScannerItem.data(stack).getList(Construction.PRINT, Tag.TAG_COMPOUND).size();
             tips.add(Field.text("print.count", count).copy().withStyle(ChatFormatting.AQUA));
             tips.add(Field.text("print.help").copy().withStyle(ChatFormatting.GRAY));
-            tips.add(Field.text("print.inventory").copy().withStyle(ChatFormatting.GRAY));
+            tips.add(Field.text("supply.print").copy().withStyle(ChatFormatting.GRAY));
             tips.add(Field.text("print.process").copy().withStyle(ChatFormatting.GRAY));
             tips.add(Field.text("print.air").copy().withStyle(ChatFormatting.GOLD));
         } else {
             tips.add(Field.text("build.mode", name(mode(stack))).copy().withStyle(ChatFormatting.AQUA));
             tips.add(Field.text("build.help").copy().withStyle(ChatFormatting.GRAY));
-            tips.add(Field.text("build.rotate").copy().withStyle(ChatFormatting.GRAY));
+            tips.add(Field.text("supply.rotate").copy().withStyle(ChatFormatting.GRAY));
             tips.add(Field.text("build.undo").copy().withStyle(ChatFormatting.GOLD));
         }
     }

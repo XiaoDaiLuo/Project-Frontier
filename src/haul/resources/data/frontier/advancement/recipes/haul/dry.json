@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "parts": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "frontier:iron_plate"
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "frontier:haul/dry"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "parts",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "frontier:haul/dry"
+    ]
+  }
+}

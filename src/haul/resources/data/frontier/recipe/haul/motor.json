@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MBM",
+    "SXS",
+    "JFJ"
+  ],
+  "key": {
+    "M": {
+      "item": "frontier:motor"
+    },
+    "B": {
+      "item": "frontier:control_board"
+    },
+    "S": {
+      "item": "frontier:steel_plate"
+    },
+    "X": {
+      "item": "minecraft:redstone_block"
+    },
+    "J": {
+      "item": "frontier:coupler"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_motor",
+    "count": 1
+  }
+}

@@ -2,6 +2,9 @@ package dev.frontier.industry;
 
 import dev.frontier.field.Seam;
 import dev.frontier.dispatch.Charter;
+import dev.frontier.research.ResearchRules;
+import dev.frontier.research.ResearchRules.Node;
+import dev.frontier.tech.Technology;
 import java.util.*;
 import dev.frontier.industry.Catalog.Amount;
 import dev.frontier.industry.Catalog.Process;
@@ -20,6 +23,9 @@ public final class ProductionPlan {
     private static final Map<String,Process> CANONICAL=new HashMap<>();
     private final Map<String,Process> route=new HashMap<>(CANONICAL);
     public final Map<String,Long> raw=new LinkedHashMap<>(),spare=new LinkedHashMap<>(),used=new LinkedHashMap<>(),demand=new LinkedHashMap<>();
+    // Stock credited to a row, excluding any of the same item spent on earlier
+    // upstream work (e.g. D15 plates and the later raw iron sample).
+    final Map<String,Long> rowCredit=new LinkedHashMap<>();
     public final Map<Process,Long> jobs=new LinkedHashMap<>();
     public record Station(String machine,String source,int watts){}
     public final Map<Station,Long> loads=new LinkedHashMap<>();
@@ -63,6 +69,13 @@ public final class ProductionPlan {
             for(var job:options)if(contains(job,"frontier:brine"))return job;
         }
         return CANONICAL.getOrDefault(id,options.getFirst());
+    }
+    Process plannedRecipe(String id){return route.get(id);}
+    /** Gross inputs of a single production line, already covered in this order. */
+    long lineInput(String product,String input){
+        var r=route.get(product);
+        if(r==null)return 0;
+        return jobs.getOrDefault(r,0L)*inputs(r).stream().filter(a->a.key.equals(input)).mapToLong(a->a.count).sum();
     }
     private static long take(Map<String,Long> stock,String id,long amount){
         long n=Math.min(amount,stock.getOrDefault(id,0L));
@@ -149,12 +162,147 @@ public final class ProductionPlan {
 
     /** A simultaneous production order, with energy delivered directly to the destination. */
     public ProductionPlan(Map<String,Long> requested,long fee,boolean leach,Map<String,Long> available){
+        this("frontier:sky_console",requested,fee,leach,available,null);
+    }
+    private ProductionPlan(String id,Map<String,Long> requested,long fee,boolean leach,Map<String,Long> available,Map<String,Long> direct){
         if(fee<0||requested.values().stream().anyMatch(n->n<=0||n>8_000_000_000L))throw new IllegalArgumentException("Invalid supply list");
-        goal="frontier:sky_console";amount=1;deliveryEnergy=fee;
+        goal=id;amount=1;deliveryEnergy=fee;
         targets=Collections.unmodifiableMap(new LinkedHashMap<>(requested));
         if(leach)for(String k:List.of("iron_ingot","gold_ingot","copper_ingot"))route.put("minecraft:"+k,preferred("minecraft:"+k,true));
         distillation();
-        settle(available);
+        if(direct!=null){
+            // The order is significant: deliver first, then feed samples in catalogue
+            // order. Sand from a later distillation cannot pay an earlier glass run.
+            var stock=new HashMap<>(available);
+            var parents=new HashSet<String>();
+            targets.forEach((key,n)->{
+                long credit=direct.getOrDefault(key,0L);
+                add(used,key,credit);
+                add(demand,key,credit);
+                add(rowCredit,key,credit);
+                supply(key,n-credit,stock,parents);
+            });
+            spare.values().removeIf(n->n==0);
+        }else settle(available);
+    }
+    private void supply(String key,long count,Map<String,Long> stock,Set<String> parents){
+        add(demand,key,count);
+        long need=count-take(spare,key,count);
+        long credit=take(stock,key,need);
+        add(used,key,credit);
+        if(parents.isEmpty())add(rowCredit,key,credit);
+        need-=credit;
+        if(need==0)return;
+        var job=route.get(key);
+        if(job==null){
+            var mineral=ORES.get(key);
+            int batchSize=mineral!=null?mineral.count:key.equals(WATER)?1000:1;
+            long batches=Math.ceilDiv(need,batchSize);
+            add(raw,key,batches*batchSize);
+            add(spare,key,batches*batchSize-need);
+            if(mineral!=null){
+                boolean turbo=mineral.required==Seam.Tool.TURBO;
+                use(new Station(turbo?"turbo_drill":"drill",key,turbo?160:24),batches*mineral.ticks(turbo,1),true);
+            }else if(key.equals(WATER))use(new Station("pump",key,12),20*batches,true);
+            return;
+        }
+        if(!parents.add(key))throw new IllegalStateException("Cyclic supply "+key);
+        var out=products(job);
+        long batches=Math.ceilDiv(need,out.stream().filter(a->a.key.equals(key)).findFirst().orElseThrow().count);
+        for(var input:inputs(job))supply(input.key,batches*input.count,stock,parents);
+        for(var a:out)add(spare,a.key,a.count*batches-(a.key.equals(key)?need:0));
+        jobs.merge(job,batches,Long::sum);
+        use(new Station(job.machine,"",job.basePower()),job.ticks*batches,false);
+        parents.remove(key);
+    }
+    /**
+     * A research bill contains goods and the two feeds for each unmade sample.
+     * Tools, witnesses and suggested reserves never enter the consumption ledger.
+     * A shared sample uses its owning code, e.g. M1/B, even when planned via D02.
+     */
+    public static final class Study {
+        public final Node node;
+        public final Map<String,Long> goods=new LinkedHashMap<>(),feeds=new LinkedHashMap<>(),
+            samples=new LinkedHashMap<>(),reserve=new LinkedHashMap<>();
+        public final Set<String> equipment=new LinkedHashSet<>();
+        public final boolean throughLast;
+        public long ticks,fee;
+        public int power;
+        public final int lanes;
+        public Study(Node node,boolean throughLast,Map<String,Integer> paid){
+            this(node,throughLast,paid,Set.of());
+        }
+        public Study(Node node,boolean throughLast,Map<String,Integer> paid,Set<String> grants){
+            this.node=Objects.requireNonNull(node);
+            lanes=1+tier("KB",grants);
+            this.throughLast=throughLast&&node.scale()&&!node.code().endsWith("3");
+            append(node,paid);
+            if(this.throughLast){
+                String prefix=node.code().substring(0,2);
+                for(int i=node.code().charAt(2)-'0'+1;i<=3;i++)append(ResearchRules.NODES.get(prefix+i),paid);
+            }
+            switch(node.code()){
+                case "M0"->reserve.put("frontier:wire",4L);
+                case "D01","M1"->{reserve.put("minecraft:raw_iron",16L);reserve.put("minecraft:raw_copper",8L);}
+                case "D02"->reserve.put("frontier:rotor",2L);
+                case "D03"->{
+                    reserve.put("frontier:steel_ingot",4L);reserve.put("frontier:rotor",2L);
+                    reserve.put("frontier:copper_coil",2L);reserve.put("frontier:frame",1L);
+                }
+                case "D04"->{
+                    reserve.put("frontier:servo",4L);reserve.put("frontier:control_board",4L);
+                    reserve.put("frontier:steel_plate",8L);
+                }
+                case "D07","D08"->reserve.put("frontier:bitumen",16L);
+                case "D10"->{
+                    reserve.put("frontier:logistics_core",2L);reserve.put("frontier:sensor",2L);
+                    reserve.put("frontier:steel_plate",8L);
+                }
+                case "D11","D12","D13","D14"->reserve.put("frontier:power_bay",5L);
+            }
+        }
+        private void append(Node n,Map<String,Integer> paid){
+            n.goods().forEach((key,count)->add(goods,key,unpaid(paid,n.code()+"/"+key,count)));
+            n.samples().forEach((key,count)->{
+                var s=ResearchRules.SAMPLES.get(key);
+                long need=unpaid(paid,n.owner(key).code()+"/"+key,count);
+                if(need==0)return;
+                add(samples,key,need);
+                for(int port=0;port<2;port++)add(feeds,s.item(port),need*s.units(port));
+                if(s.chuck())equipment.add("frontier:trial_chuck");
+                if(s.head())equipment.add("frontier:trial_head");
+                // BenchWork.parallel uses one mode at a time. Partial batches only
+                // pay for the occupied lanes, and cannot span different orders.
+                int batch=(int)Math.min(need,Math.min(lanes,64/Math.max(1,Math.max(s.a(),s.b()))));
+                long duration=s.make()+s.read();
+                ticks+=Math.ceilDiv(need,batch)*duration;
+                fee+=need*duration*s.power();power=Math.max(power,batch*s.power());
+            });
+        }
+        private static int unpaid(Map<String,Integer> paid,String key,int n){
+            return n-Math.clamp(paid.getOrDefault(key,0),0,n);
+        }
+        public Map<String,Long> targets(){
+            var all=new LinkedHashMap<>(goods);
+            feeds.forEach((id,n)->add(all,id,n));
+            return all;
+        }
+        public ProductionPlan plan(boolean leach,Map<String,Long> available){
+            return plan(leach,available,Map.of());
+        }
+        /** Only direct deliveries from D02 onward can use warehouse research credit.
+         * Do not mix this stock into the upstream pool, even for the same material. */
+        public ProductionPlan plan(boolean leach,Map<String,Long> available,Map<String,Long> warehouse){
+            var direct=new HashMap<String,Long>();
+            if(!node.code().equals("D01"))goods.forEach((key,n)->
+                add(direct,key,Math.min(n,warehouse.getOrDefault(key,0L))));
+            return new ProductionPlan(node.id(),targets(),fee,leach,available,direct);
+        }
+    }
+    public static ProductionPlan construction(Map<String,Integer> missing,boolean leach,Map<String,Long> available){
+        var all=new LinkedHashMap<String,Long>();
+        missing.forEach((id,n)->add(all,id,n));
+        return new ProductionPlan("frontier:surveyor",all,0,leach,available,null);
     }
     private void distillation(){
         // A shared run of the primary distillation recipe covers both outputs.
@@ -179,6 +327,7 @@ public final class ProductionPlan {
             request-=take(spare,key,request);
             long credit=take(stock,key,request);
             add(used,key,credit);
+            add(rowCredit,key,Math.min(targets.getOrDefault(key,0L),credit));
             long need=request-credit;
             settled.add(key);
             if(need==0)continue;
@@ -205,6 +354,33 @@ public final class ProductionPlan {
             use(new Station(job.machine,"",job.basePower()),job.ticks*n,false);
         }
         spare.values().removeIf(n->n==0);
+    }
+    static int tier(String prefix,Set<String> grants){
+        if(!prefix.isEmpty())for(int n=3;n>=1;n--)if(grants.contains(prefix+n))return n;
+        return 0;
+    }
+    static Technology.Rates rates(Process r,Set<String> grants){
+        return Technology.rates(r,0,grants.contains(Technology.improvement(r)),tier(Technology.scale(r.machine),grants));
+    }
+    /** Reprice a freshly expanded plan for a claimed workshop with no modules.
+     * Station counts share a machine's hours. For mixed recipes the station
+     * peak uses its highest wattage, but the energy bill uses each actual rate. */
+    void estimate(Set<String> grants){
+        var sources=new LinkedHashMap<Station,Long>();
+        loads.forEach((s,t)->{if(!s.source.isEmpty())sources.put(s,t);});
+        loads.clear();energy=machineEnergy=machineTicks=sourceTicks=0;
+        sources.forEach((s,t)->use(s.machine.equals("drill")?new Station(s.machine,s.source,grants.contains("B3")?20:24):s,t,true));
+        var hours=new LinkedHashMap<String,Long>();
+        var peak=new HashMap<String,Integer>();
+        jobs.forEach((r,n)->{
+            var rate=rates(r,grants);
+            long time=n*rate.duration();
+            hours.merge(r.machine,time,Long::sum);
+            peak.merge(r.machine,rate.watts(),Math::max);
+            machineTicks+=time;machineEnergy+=time*rate.watts();
+        });
+        hours.forEach((key,time)->loads.put(new Station(key,"",peak.get(key)),time));
+        energy+=machineEnergy;
     }
     private void use(Station station,long ticks,boolean source){
         loads.merge(station,ticks,Long::sum);

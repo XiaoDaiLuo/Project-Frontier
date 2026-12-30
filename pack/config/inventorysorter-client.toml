@@ -1,0 +1,5 @@
+# Keep a builder's tools and selected construction stacks in their hotbar positions.
+[sortingRules]
+    excludeHotbar = true
+[display]
+    blacklistIndicatorMode = "OFF"

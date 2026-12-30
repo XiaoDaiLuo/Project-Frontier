@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "CIC",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "frontier:iron_plate"
+    },
+    "C": {
+      "item": "frontier:industrial_crate"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "frontier:freight_container",
+    "count": 1
+  }
+}

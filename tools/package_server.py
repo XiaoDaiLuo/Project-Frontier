@@ -1,13 +1,21 @@
-"""Produce the isolated dedicated server. Vendor binaries are resolved on install."""
+"""Create the dedicated server from pinned inputs. Only the installer downloads files."""
+import hashlib
+import io
+import json
+import os
 from pathlib import Path
-import sys, json, shutil, os, hashlib, subprocess, zipfile
-from stablezip import Archive
+import re
+import shutil
+import subprocess
+import tempfile
 from urllib.parse import quote, urlsplit
-NF='21.1.268'
-MC='1.21.1'
-INSTALLER='neoforge-'+NF+'-installer.jar'
-INST_SHA1='616fbe33217edd12e7a74b0264176efa831a1cdd'
+import zipfile
 
+from stablezip import Archive
+
+NF = '21.1.268'
+MC = '1.21.1'
+INSTALLER = f'neoforge-{NF}-installer.jar'
 FORGE_CDN = ('edge.forgecdn.net', 'mediafilez.forgecdn.net', 'media.forgecdn.net')
 OFFICIAL = {'maven.neoforged.net', 'piston-data.mojang.com', 'libraries.minecraft.net',
             'repo.maven.apache.org'}
@@ -20,73 +28,147 @@ def public_url(url, hosts):
         raise ValueError('Expected a public HTTPS dependency URL without credentials or query')
 
 
-def entry(file,target,urls,sha1=None):
- data=file.read_bytes()
- if sha1 and hashlib.sha1(data).hexdigest()!=sha1:raise ValueError(str(file)+' not the pinned upstream artifact')
- return dict(path=target,sha256=hashlib.sha256(data).hexdigest(),size=len(data),urls=list(dict.fromkeys(urls)))
+def checked_file(path, size, digest, algorithm):
+    if not path.is_file() or path.stat().st_size != size:
+        raise ValueError(f'Missing file or wrong size: {path}')
+    with path.open('rb') as f:
+        if hashlib.file_digest(f, algorithm).hexdigest() != digest:
+            raise ValueError(f'{algorithm} mismatch: {path}')
+
 
 def official(root):
- cache=root/'.cache/server'
- lib=cache/'libraries'
- installer=cache/'installer.jar'
- d=[entry(installer,INSTALLER,['https://maven.neoforged.net/releases/net/neoforged/neoforge/'+NF+'/'+INSTALLER],INST_SHA1)]
- game=json.loads((Path.home()/'.gradle/caches/neoformruntime/artifacts/minecraft_1.21.1_version_manifest.json').read_bytes())['downloads']
- for k,p in [('server',MC+'/server-'+MC+'.jar'),('server_mappings','1.21.1-20240808.144430/server-1.21.1-20240808.144430-mappings.txt')]:
-  a=game[k];path='net/minecraft/server/'+p
-  d.append(entry(lib/path,'libraries/'+path,[a['url']],a['sha1']))
- with zipfile.ZipFile(installer) as z:
-  artifacts={x['name']:x['downloads']['artifact'] for k in ['install_profile.json','version.json'] for x in json.loads(z.read(k))['libraries']}
- for name,a in sorted(artifacts.items()):
-  path=a['path']
-  sources=[a['url'],'https://maven.neoforged.net/releases/'+path]
-  if not path.startswith(('com/mojang/','net/neoforged/','net/minecraftforge/')):
-   sources+=['https://repo.maven.apache.org/maven2/'+path,'https://libraries.minecraft.net/'+path]
-  d.append(entry(lib/path,'libraries/'+path,sources,a['sha1']))
- return d
+    pinned = json.loads((root / 'server.lock.json').read_bytes())
+    if not pinned or pinned[0]['path'] != INSTALLER:
+        raise ValueError('Unexpected NeoForge installer')
+    for row in pinned:
+        path = row['path']
+        if path != INSTALLER and not path.startswith('libraries/'):
+            raise ValueError(f'Unexpected server path: {path}')
+        if any(s in ('', '.', '..') for s in path.split('/')) or any(c in path for c in '\\:\r\n\t'):
+            raise ValueError(f'Invalid server path: {path}')
+        if not row['urls']:
+            raise ValueError(f'Missing download URL: {path}')
+        for url in row['urls']:
+            public_url(url, OFFICIAL)
+        local = 'installer.jar' if path == INSTALLER else path
+        checked_file(root / '.cache/server' / local, row['size'], row['sha256'], 'sha256')
+    return pinned
 
-def deps(root,lock):
- file=root/'server.lock.json'
- if '--pin-server' in sys.argv or not file.exists():file.write_text(json.dumps(official(root),indent=2)+'\n',encoding='utf8')
- d=json.loads(file.read_bytes())
- assert d[0]['path']==INSTALLER
- for a in lock:
-  if a['side']!='both':continue
-  f=a['fileID']
-  path='.cache/mods/'+a['name']
-  urls=[a['url']]+[f"https://{host}.forgecdn.net/files/{f//1000}/{f%1000}/{quote(a['name'])}" for host in ['edge','mediafilez','media']]
-  d.append(entry(root/path,'mods/'+a['name'],urls,a['sha1']))
- d.append(entry(root/'build/libs/frontier-1.1.0.jar','mods/frontier-1.1.0.jar',[]))
- assert len(d)==len({r['path'] for r in d})
- assert all(u.startswith('https://') for q in d for u in q['urls'])
- return '# path\tSHA-256\tbytes\tHTTPS sources in priority order\n'+''.join('\t'.join([q['path'],q['sha256'],str(q['size'])]+q['urls'])+'\n' for q in d)
-def build(server,lock,copy_pack,root):
- dist=root/'distribution'
- build=root/'build/server-setup'
- build.mkdir(exist_ok=True,parents=True)
- report=deps(root,lock)
- javac=shutil.which('javac')
- if not javac:raise RuntimeError('JDK 21 is required')
- subprocess.run([javac,'-proc:none','--release','17','-encoding','UTF-8','-d',str(build),str(dist/'FrontierSetup.java')],check=True)
- with Archive(build/'frontier-setup.jar','w',compression=8) as jar:
-  jar.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\r\nMain-Class: FrontierSetup\r\n\r\n')
-  jar.writestr('dependencies.tsv',report)
-  for f in sorted(build.glob('FrontierSetup*.class')):jar.write(f,f.name)
- with Archive(server,'w',compression=8,compresslevel=7) as z:
-  copy_pack(z,'server')
-  z.write(build/'frontier-setup.jar','frontier-setup.jar')
-  z.write(root/'src/main/resources/frontier.png','server-icon.png')
-  z.write(dist/'DistantHorizons.toml','config/DistantHorizons.toml')
-  z.writestr('DEPENDENCIES.tsv',report)
-  for f in ('eula.txt','user_jvm_args.txt','server.properties','README-zh.md','start.bat','start.sh'):
-   content=(dist/f).read_text('utf8').rstrip()+'\n'
-   meta=zipfile.ZipInfo(f)
-   meta.create_system=3
-   meta.external_attr=(0o100755 if f.endswith('.sh') else 0o100644)<<16
-   z.writestr(meta,content.replace('\n','\r\n') if f.endswith('.bat') else content,compress_type=8)
- with zipfile.ZipFile(server) as z:
-  assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))
-  assert not any('frontierqa' in n or n.startswith(('world/','logs/')) or 'iris.' in n or 'jecharacters' in n for n in z.namelist())
-  assert b'online-mode=true' in z.read('server.properties')
-  assert b'eula=false' in z.read('eula.txt')
- print(server.name,server.stat().st_size,'bytes,',len(report.splitlines())-1,'checked files')
 
+def dependencies(root, mods, *, include_server=True):
+    """Verify the local cache against read-only locks. No installer or Gradle runs here."""
+    pinned = official(root) if include_server else []
+    for mod in mods:
+        name, file_id = mod['name'], mod['fileID']
+        shader = mod['key'] == 'shaders'
+        if (not re.fullmatch(r'[A-Za-z0-9_+.-]+\.(?:jar|zip)', name)
+                or shader != name.endswith('.zip') or mod['side'] not in ('client', 'both')
+                or shader and mod['side'] != 'client'
+                or name.lower().startswith(('frontier-', 'frontierqa', 'qa12', 'qa111'))):
+            raise ValueError(f'Unexpected dependency: {name}')
+        public_url(mod['url'], FORGE_CDN)
+        folder = 'shaderpacks' if shader else 'mods'
+        src = root / '.cache' / folder / name
+        checked_file(src, mod['size'], mod['sha1'], 'sha1')
+        if include_server and mod['side'] == 'both':
+            urls = [mod['url']] + [
+                f'https://{host}/files/{file_id//1000}/{file_id%1000}/{quote(name)}'
+                for host in FORGE_CDN]
+            pinned.append(dict(path='mods/' + name, size=mod['size'],
+                               sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
+                               urls=list(dict.fromkeys(urls))))
+    if len({row['path'].casefold() for row in pinned}) != len(pinned):
+        raise ValueError('Duplicate server dependency')
+    return pinned
+
+
+def report(pinned, core):
+    entries = pinned + [dict(path='mods/' + core.name, size=core.stat().st_size,
+                             sha256=hashlib.sha256(core.read_bytes()).hexdigest(), urls=[])]
+    header = '# path\tSHA-256\tbytes\tHTTPS sources in priority order\n'
+    return header + ''.join('\t'.join([row['path'], row['sha256'], str(row['size']), *row['urls']])
+                            + '\n' for row in entries)
+
+
+def javac():
+    for home in (os.environ.get('JAVA_HOME'), None):
+        compiler = shutil.which('javac', path=str(Path(home) / 'bin') if home else None)
+        if compiler:
+            return compiler
+    raise RuntimeError('A JDK is required to build the installer')
+
+
+def installer(dist, work, version, catalog):
+    # Java 17 bytecode lets users on an old JVM see the Java 21 requirement.
+    subprocess.run([javac(), '-proc:none', '--release', '17', '-encoding', 'UTF-8', '-d', str(work),
+                    str(dist / 'FrontierSetup.java')], check=True, timeout=90)
+    path = work / 'frontier-setup.jar'
+    with Archive(path, 'w', compression=zipfile.ZIP_DEFLATED) as jar:
+        jar.writestr('META-INF/MANIFEST.MF',
+                     'Manifest-Version: 1.0\r\nMain-Class: FrontierSetup\r\n'
+                     f'Implementation-Version: {version}\r\n\r\n')
+        jar.writestr('dependencies.tsv', catalog)
+        for f in sorted(work.glob('FrontierSetup*.class')):
+            jar.write(f, f.name)
+    return path
+
+
+def render(path, version, **values):
+    text = path.read_text('utf8').rstrip() + '\n'
+    for key, value in dict(VERSION=version, **values).items():
+        text = text.replace(f'@{key}@', str(value))
+    if re.search(r'@[A-Z]+@', text):
+        raise ValueError(f'Unfilled field: {path}')
+    return text
+
+
+def settings(dist, version, pinned, personal):
+    if personal:
+        raise ValueError("Each server owner must accept the Minecraft EULA individually")
+    fields = dict(DOWNLOADS=len(pinned), COUNT=len(pinned) + 1,
+                  MIB=f"{sum(row['size'] for row in pinned)/2**20:.1f}",
+                  EULA='默认关闭确认。服主同意后，将 eula.txt 的 eula=false 改为 eula=true。')
+    result = {}
+    for name in ('eula.txt', 'user_jvm_args.txt', 'server.properties', 'README-zh.md',
+                 'start.bat', 'start.sh'):
+        text = render(dist / name, version, **fields)
+        result[name] = text.replace('\n', '\r\n') if name == 'start.bat' else text
+    if [x for x in result['eula.txt'].splitlines() if x.startswith('eula=')] != ['eula=false']:
+        raise ValueError('Incorrect EULA default')
+    properties = dict(line.split('=', 1) for line in result['server.properties'].splitlines()
+                      if '=' in line and not line.startswith('#'))
+    if (any(properties.get(name) != 'true' for name in ('online-mode', 'white-list', 'enforce-whitelist'))
+            or properties.get('server-ip') or properties.get('rcon.password')):
+        raise ValueError('Expected online mode and an allowlist, without a private address or RCON password')
+    return result
+
+
+def build(server, root, version, pinned, core, common, personal):
+    dist = root / 'distribution'
+    catalog = report(pinned, core)
+    files = settings(dist, version, pinned, personal)
+    with tempfile.TemporaryDirectory(dir=server.parent) as raw:
+        setup = installer(dist, Path(raw), version, catalog)
+        with Archive(server, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=7) as z:
+            for name, source in common.items():
+                z.write(source, name)
+            z.write(setup, setup.name)
+            z.write(root / 'src/main/resources/frontier.png', 'server-icon.png')
+            z.write(dist / 'DistantHorizons.toml', 'config/DistantHorizons.toml')
+            z.writestr('DEPENDENCIES.tsv', catalog)
+            for name, text in files.items():
+                z.writestr(name, text)
+
+    with zipfile.ZipFile(server) as z:
+        expected = set(common) | set(files) | {
+            'frontier-setup.jar', 'server-icon.png', 'config/DistantHorizons.toml', 'DEPENDENCIES.tsv'}
+        assert z.testzip() is None and set(z.namelist()) == expected
+        assert len(expected) == len(z.namelist())
+        assert {n for n in expected if n.endswith('.jar')} == {'frontier-setup.jar', 'mods/' + core.name}
+        assert z.getinfo('start.sh').external_attr >> 16 & 0o111
+        assert z.read('DEPENDENCIES.tsv') == catalog.encode('utf8')
+        with zipfile.ZipFile(io.BytesIO(z.read('frontier-setup.jar'))) as jar:
+            assert jar.testzip() is None and 'FrontierSetup.class' in jar.namelist()
+            assert jar.read('dependencies.tsv') == z.read('DEPENDENCIES.tsv')
+            assert f'Implementation-Version: {version}\r\n'.encode() in jar.read('META-INF/MANIFEST.MF')
+    print(server.name, server.stat().st_size, 'bytes,', len(pinned) + 1, 'checked files')

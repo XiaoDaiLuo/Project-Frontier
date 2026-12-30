@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IOI",
+    "GOG",
+    "JFJ"
+  ],
+  "key": {
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "O": {
+      "item": "minecraft:barrel"
+    },
+    "G": {
+      "item": "frontier:girder"
+    },
+    "J": {
+      "item": "frontier:coupler"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_dry",
+    "count": 1
+  }
+}

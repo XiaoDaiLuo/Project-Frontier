@@ -85,7 +85,7 @@ public final class LineEntity extends BlockEntity {
         return level!=null&&(!level.isClientSide||(frame==CargoStream.picture&&time()-displayedAt<45));
     }
     Direction arrival(){return incoming;}
-    int remaining(long tick){return powered||parked||kind.meter&&!dispensing?0:(int)Math.clamp(ready-tick,0,kind.speed);}
+    int remaining(long tick){return powered||parked||kind.meter&&!dispensing?0:Math.clamp(ready-tick,0,kind.speed);}
     void picture(long index,long tick,int state,int left){
         if(level==null||!level.isClientSide)return;
         var item=Item.byId(state>>>9);
@@ -112,13 +112,37 @@ public final class LineEntity extends BlockEntity {
             int delay=resumeDelay>0?resumeDelay:kind.speed;
             resumeDelay=0;
             updating=true;ready=time()+delay;
+            if(kind.basic){
+                BeltBlock.wakeAcrossBorder(w,worldPosition);
+                if(sloped()){
+                    w.invalidateCapabilities(worldPosition.above());
+                    BeltBlock.wakeAcrossBorder(w,worldPosition.above());
+                }
+            }
             if(!packet.isEmpty()&&!kind.depot)show(w);
             Transit.wake(this,Math.min(delay,1+Math.floorMod(worldPosition.hashCode(),kind.speed)));
         }
     }
     @Override public void onChunkUnloaded(){due=Long.MAX_VALUE;ports.clear();trace=null;forget();super.onChunkUnloaded();}
-    @Override public void setRemoved(){due=Long.MAX_VALUE;ports.clear();trace=null;forget();super.setRemoved();}
+    @Override public void setRemoved(){
+        due=Long.MAX_VALUE;ports.clear();trace=null;forget();super.setRemoved();
+        if(level instanceof ServerLevel w&&sloped())w.invalidateCapabilities(worldPosition.above());
+    }
     void changedNeighbours(){updating=true;backOff=0;Transit.wake(this,1);}
+    void reorient(){
+        ports.clear();forward=rear=null;
+        if(sloped()){incoming=face().getOpposite();lastVisualReady=Long.MIN_VALUE;}
+        changedNeighbours();
+    }
+    private boolean sloped(){return kind.basic&&BeltSlope.rise(getBlockState())!=0;}
+    private BlockPos neighbour(Direction side){
+        if(!sloped())return worldPosition.relative(side);
+        return (side==face()?BeltSlope.output(worldPosition,getBlockState()):BeltSlope.input(worldPosition,getBlockState())).relative(side);
+    }
+    private boolean completeSlope(){
+        return level!=null&&!isRemoved()&&BeltSlope.loaded(level,worldPosition)
+            &&BeltSlope.paired(getBlockState(),level.getBlockState(worldPosition.above()));
+    }
 
     private boolean local(BlockPos p){
         return (((worldPosition.getX()^p.getX())|(worldPosition.getZ()^p.getZ()))>>4)==0;
@@ -127,10 +151,12 @@ public final class LineEntity extends BlockEntity {
     // ticking chunk. Every machine, junction, container and chunk seam retains
     // its sided capability, including the live claim and double-chest checks.
     private void refreshBelt(ServerLevel world){
-        var out=worldPosition.relative(face());
-        var in=worldPosition.relative(face().getOpposite());
-        forward=local(out)&&world.getBlockEntity(out) instanceof LineEntity next&&next.kind.basic?next:null;
-        rear=local(in)&&world.getBlockEntity(in) instanceof LineEntity prior&&prior.kind.basic?prior:null;
+        BeltBlock.refresh(world,worldPosition,getBlockState());
+        var out=neighbour(face());
+        var in=neighbour(face().getOpposite());
+        // Both ends of every slope go through the sided handlers, even in this chunk.
+        forward=!sloped()&&local(out)&&world.getBlockEntity(out) instanceof LineEntity next&&next.kind.basic&&!next.sloped()?next:null;
+        rear=!sloped()&&local(in)&&world.getBlockEntity(in) instanceof LineEntity prior&&prior.kind.basic&&!prior.sloped()?prior:null;
         // Bare air and other transport links have no comparator/weak-change
         // callback. Keep vanilla notifications for every other neighbour and
         // any chunk edge. Placement/removal invalidates this hint.
@@ -156,25 +182,25 @@ public final class LineEntity extends BlockEntity {
         if(surface.getBlock().getClass()!=Block.class)return false;
         var outer=chunk.getSection(chunk.getSectionIndex(far)).getBlockState(x,far&15,z);
         var type=outer.getBlock().getClass();
-        return type==LineBlock.class || type==Block.class ||
+        return type==LineBlock.class || type==BeltBlock.class || type==Block.class ||
             outer.is(Blocks.AIR);
     }
     // Preserve direct and through-solid notifications at every chunk seam.
     private void notifyObservers(ServerLevel world){
-        if(updating||notifyFaces<0){world.updateNeighbourForOutputSignal(worldPosition,kind);return;}
+        if((updating||notifyFaces<0)&&!sloped()){world.updateNeighbourForOutputSignal(worldPosition,kind);return;}
         var chunk=Transit.adjacent(world,worldPosition);
-        for(int mask=notifyFaces;mask!=0;mask&=mask-1){
+        for(int mask=updating||notifyFaces<0?63:notifyFaces;mask!=0;mask&=mask-1){
             Direction d=NEIGHBOURS[Integer.numberOfTrailingZeros(mask)];
             if(d.getStepY()!=0&&chunk!=null&&!world.isDebug()&&quietColumn(chunk,d))continue;
             BlockPos p=worldPosition.relative(d);
             boolean here=local(p);
-            if(!here&&!world.hasChunkAt(p))continue;
+            if(!here&&!BeltSlope.loaded(world,p))continue;
             BlockState state=here&&chunk!=null&&!world.isOutsideBuildHeight(p)?chunk.getBlockState(p):world.getBlockState(p);
             state.onNeighborChange(world,p,worldPosition);
             if(state.isRedstoneConductor(world,p)){
                 BlockPos far=p.relative(d);
                 boolean through=local(far);
-                if(!through&&!world.hasChunkAt(far))continue;
+                if(!through&&!BeltSlope.loaded(world,far))continue;
                 BlockState other=through&&chunk!=null&&!world.isOutsideBuildHeight(far)?chunk.getBlockState(far):world.getBlockState(far);
                 if(other.getWeakChanges(world,far))world.neighborChanged(other,far,kind,worldPosition,false);
             }
@@ -191,7 +217,7 @@ public final class LineEntity extends BlockEntity {
         private BlockCapabilityCache<IItemHandler,Direction> items;
         private BlockCapabilityCache<IFluidHandler,Direction> liquid;
         Port(Direction d){
-            pos=worldPosition.relative(d);ServerLevel w=(ServerLevel)level;
+            pos=neighbour(d);ServerLevel w=(ServerLevel)level;
             crossing=(((pos.getX()^worldPosition.getX())|(pos.getZ()^worldPosition.getZ()))>>4)!=0;
             if(kind.wet)liquid=BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK,w,pos,d.getOpposite(),
                 ()->!isRemoved(),LineEntity.this::changedNeighbours);
@@ -209,7 +235,7 @@ public final class LineEntity extends BlockEntity {
             checkChest=boundary();
             LineEntity.this.changedNeighbours();
         }
-        boolean valid(){return !crossing||(level.hasChunkAt(pos)&&((ServerLevel)level).shouldTickBlocksAt(pos)&&ClaimAccess.sameClaim((ServerLevel)level,worldPosition,pos));}
+        boolean valid(){return !crossing||(BeltSlope.loaded(level,pos)&&((ServerLevel)level).shouldTickBlocksAt(pos)&&ClaimAccess.sameClaim((ServerLevel)level,worldPosition,pos));}
         IItemHandler inventory(){
             deferred=0;
             if(!valid())return null;
@@ -236,13 +262,23 @@ public final class LineEntity extends BlockEntity {
             return items.getCapability();
         }
         IFluidHandler fluid(){return valid()?liquid.getCapability():null;}
-        boolean line(){return level.hasChunkAt(pos)&&level.getBlockState(pos).getBlock() instanceof LineBlock;}
+        boolean line(){
+            if(crossing&&!BeltSlope.loaded(level,pos))return false;
+            var state=level.getBlockState(pos);
+            return state.getBlock() instanceof LineBlock||BeltSlope.isCap(state);
+        }
+        LineEntity upstream(Direction output){
+            if(!valid())return null;
+            var cell=level.getBlockState(pos);
+            if(BeltSlope.rise(cell)!=0&&!BeltSlope.port(cell,output,true))return null;
+            return level.getBlockEntity(BeltSlope.root(pos,cell)) instanceof LineEntity line?line:null;
+        }
     }
     private Port port(Direction d){
         Port p=ports.get(d);if(p==null){p=new Port(d);ports.put(d,p);}return p;
     }
     private boolean canReceive(Direction side){
-        if(kind.basic)return side!=face();
+        if(kind.basic)return sloped()?side==face().getOpposite():side!=face();
         if(kind.meter)return filter!=Items.AIR&&!dispensing&&(side==null||side==face().getOpposite());
         if(kind.depot&&destination==null)return false; // receiving depot: only the bound shipment port may insert
         if(side==null)return true;
@@ -262,7 +298,8 @@ public final class LineEntity extends BlockEntity {
             Direction d=branch((roundRobin+i)%3,true);
             if(d==side)return true;
             var p=port(d);
-            if(p.valid()&&level.getBlockEntity(p.pos) instanceof LineEntity other&&other.canOfferTo(d.getOpposite()))return false;
+            var other=p.upstream(d.getOpposite());
+            if(other!=null&&other.canOfferTo(d.getOpposite()))return false;
         }
         return true;
     }
@@ -277,13 +314,22 @@ public final class LineEntity extends BlockEntity {
         backOff=0;dirty();sync();
         Transit.wake(this,kind.speed);
     }
-    IItemHandler items(Direction side){
+    IItemHandler items(Direction side){return items(side,false);}
+    IItemHandler items(Direction side,boolean upper){
         if(kind.wet)return null;
+        if(sloped()&&side!=((BeltSlope.rise(getBlockState())>0)==upper?face():face().getOpposite()))return null;
         return new IItemHandler(){
+            private boolean open(boolean output){
+                if(SlopeTransaction.pending(level,worldPosition))return false;
+                if(!sloped())return !upper;
+                if(!completeSlope()||level.captureBlockSnapshots||level.restoringBlockSnapshots)return false;
+                return upper==(output?BeltSlope.rise(getBlockState())>0:BeltSlope.rise(getBlockState())<0)
+                    &&side==(output?face():face().getOpposite());
+            }
             public int getSlots(){return 1;}
-            public ItemStack getStackInSlot(int i){return packet;}
+            public ItemStack getStackInSlot(int i){return open(false)||open(true)?packet:ItemStack.EMPTY;}
             public int getSlotLimit(int i){return kind.meter?quota:kind.batch;}
-            public boolean isItemValid(int i,ItemStack s){return canReceive(side)&&(!kind.meter||s.is(filter));}
+            public boolean isItemValid(int i,ItemStack s){return open(false)&&canReceive(side)&&(!kind.meter||s.is(filter));}
             public ItemStack insertItem(int i,ItemStack s,boolean sim){
                 if(isRemoved()||s.isEmpty()||powered||!isItemValid(i,s))return s;
                 if(kind.meter)return accumulate(s,side,sim);
@@ -293,7 +339,7 @@ public final class LineEntity extends BlockEntity {
                 return s.getCount()==n?ItemStack.EMPTY:s.copyWithCount(s.getCount()-n);
             }
             public ItemStack extractItem(int i,int n,boolean sim){
-                if(n<=0||isRemoved()||powered||packet.isEmpty()||ready>time()||(side!=null&&side!=face())||destination!=null||(kind.meter&&!dispensing))return ItemStack.EMPTY;
+                if(n<=0||isRemoved()||!open(true)||powered||packet.isEmpty()||ready>time()||(side!=null&&side!=face())||destination!=null||(kind.meter&&!dispensing))return ItemStack.EMPTY;
                 if(kind.key.equals("sorter")&&filter!=Items.AIR&&packet.is(filter))return ItemStack.EMPTY;
                 ItemStack result=packet.copyWithCount(Math.min(n,packet.getCount()));
                 if(!sim){delivered(result.getCount());packet.shrink(result.getCount());parked=!packet.isEmpty();if(packet.isEmpty())dispensing=false;changed();}
@@ -337,6 +383,8 @@ public final class LineEntity extends BlockEntity {
     }
     // Only an endpoint may pull. Other links receive pushes, so no packet can move twice in a tick.
     private boolean fetch(Direction side,IItemHandler src){
+        src=FreightInventory.forBelt(src,true);
+        if(src==null)return false;
         for(int i=0;i<src.getSlots();i++){
             if(src.getStackInSlot(i).isEmpty())continue;
             if(kind.meter){
@@ -358,7 +406,7 @@ public final class LineEntity extends BlockEntity {
     }
     private boolean push(Direction side){
         if(side==incoming&&kind.key.equals("splitter")&&side!=face())return false;
-        var dst=port(side).inventory();if(dst==null)return false;
+        var dst=FreightInventory.forBelt(port(side).inventory(),false);if(dst==null)return false;
         int before=packet.getCount();
         var result=ItemHandlerHelper.insertItemStacked(dst,packet,false);
         if(result.getCount()==before)return false;
@@ -388,10 +436,10 @@ public final class LineEntity extends BlockEntity {
         return true;
     }
     private boolean route(){
-        if(forward!=null&&!forward.isRemoved())return advance(forward);
+        if(forward!=null&&!forward.isRemoved()&&!forward.sloped())return advance(forward);
         if(kind.depot&&destination!=null){
             if(!ClaimAccess.sameClaim((ServerLevel)level,worldPosition,destination))return false;
-            if(!level.hasChunkAt(destination)||!((ServerLevel)level).shouldTickBlocksAt(destination))return false;
+            if(!BeltSlope.loaded(level,destination)||!((ServerLevel)level).shouldTickBlocksAt(destination))return false;
             if(!(level.getBlockEntity(destination) instanceof LineEntity other)||!other.kind.depot||
                 other.token!=targetToken||other.destination!=null||!other.packet.isEmpty()||other.powered)return false;
             if(!power.spend(800+packet.getCount()*40))return false;
@@ -441,7 +489,8 @@ public final class LineEntity extends BlockEntity {
             if(p.line()){
                 // A directly attached chest must not refill the junction before a ready
                 // side belt has had its turn. Let that belt perform the actual transfer.
-                if(count>1&&level.getBlockEntity(p.pos) instanceof LineEntity other&&other.canOfferTo(d.getOpposite())){
+                var other=count>1?p.upstream(d.getOpposite()):null;
+                if(other!=null&&other.canOfferTo(d.getOpposite())){
                     Transit.wake(other,1);Transit.wake(this,2);return;
                 }
                 continue;
@@ -517,9 +566,13 @@ public final class LineEntity extends BlockEntity {
     }
     void pulse(ServerLevel world,long tick){
         if(updating){
+            if(sloped()&&(!completeSlope()||!BeltSlope.signalAreaLoaded(world,worldPosition))){
+                Transit.wake(this,20);return;
+            }
             if(kind.basic)refreshBelt(world);
             if(kind instanceof PipeBlock)PipeBlock.refresh(world,worldPosition,getBlockState());
-            powered=world.hasNeighborSignal(worldPosition);updating=false;backOff=0;
+            powered=world.hasNeighborSignal(worldPosition)||sloped()&&world.hasNeighborSignal(worldPosition.above());
+            updating=false;backOff=0;
         }
         if(!powered){
             awaiting=true;
@@ -554,6 +607,7 @@ public final class LineEntity extends BlockEntity {
     }
     public Component status(){
         var text=Component.literal("§b→ "+direction()+"  §f");
+        if(sloped())text.append(Component.translatable(BeltSlope.rise(getBlockState())>0?"frontier.slope.up":"frontier.slope.down")).append(" ");
         if(kind.wet)text.append(reservoir.isEmpty()?Component.literal("空"):reservoir.getFluid().getHoverName())
             .append(" "+reservoir.getFluidAmount()+"/"+reservoir.getCapacity()+" mB");
         else if(packet.isEmpty())text.append("空闲");
@@ -568,7 +622,7 @@ public final class LineEntity extends BlockEntity {
         if(kind.depot)detail+=destination!=null?"  §b→ "+destination.toShortString():"  §b接收端";
         if(kind.depot&&destination!=null&&level instanceof ServerLevel world){
             if(!ClaimAccess.sameClaim(world,worldPosition,destination))detail+=" §c领地不同";
-            else if(!world.hasChunkAt(destination)||!world.shouldTickBlocksAt(destination))detail+=" §6等待装卸区加载";
+            else if(!BeltSlope.loaded(world,destination)||!world.shouldTickBlocksAt(destination))detail+=" §6等待装卸区加载";
             else if(!(world.getBlockEntity(destination) instanceof LineEntity sink)||!sink.kind.depot||sink.token!=targetToken||sink.destination!=null)detail+=" §c重新绑定收货站";
             else if(!sink.packet.isEmpty())detail+=" §6等待卸货";
         }
@@ -616,6 +670,10 @@ public final class LineEntity extends BlockEntity {
         player.displayClientMessage(status(),true);
     }
     void reset(Player player){
+        if(sloped()&&!packet.isEmpty()){
+            if(!SlopeRecovery.unload(player,packet))return;
+            packet=ItemStack.EMPTY;
+        }
         if(kind.key.equals("sorter")||kind.meter){filter=Items.AIR;quota=1;dispensing=false;}
         if(kind.depot){destination=null;targetToken=0;}
         if(!packet.isEmpty()){ItemHandlerHelper.giveItemToPlayer(player,packet.copy());packet=ItemStack.EMPTY;}
@@ -628,7 +686,7 @@ public final class LineEntity extends BlockEntity {
         if(kind.depot&&destination!=null){
             var w=(ServerLevel)level;
             if(!ClaimAccess.sameClaim(w,worldPosition,destination))return 59;
-            if(!w.hasChunkAt(destination)||!w.shouldTickBlocksAt(destination))return 58;
+            if(!BeltSlope.loaded(w,destination)||!w.shouldTickBlocksAt(destination))return 58;
             if(!(w.getBlockEntity(destination) instanceof LineEntity other)||!other.kind.depot||other.token!=targetToken||other.destination!=null)return 57;
             if(!packet.isEmpty()&&power.getEnergyStored()<800+packet.getCount()*40)return 50;
         }
@@ -654,10 +712,15 @@ public final class LineEntity extends BlockEntity {
         if(backOff>=6&&(kind.wet?!reservoir.isEmpty():!packet.isEmpty())){
             var outlet=face();
             if(kind.key.equals("sorter")&&filter!=Items.AIR&&packet.is(filter))outlet=right();
-            if(!kind.depot&&(!level.hasChunkAt(worldPosition.relative(outlet))||!((ServerLevel)level).shouldTickBlocksAt(worldPosition.relative(outlet))))return 58;
-            if(!kind.depot&&!ClaimAccess.sameClaim((ServerLevel)level,worldPosition,worldPosition.relative(outlet)))return 59;
-            if((kind.basic||kind.key.equals("pipe"))&&level.getBlockState(worldPosition.relative(outlet)).getBlock() instanceof LineBlock next
-                    &&(next.basic||next.key.equals("pipe"))&&level.getBlockState(worldPosition.relative(outlet)).getValue(LineBlock.FACE)!=outlet.getOpposite())return -1;
+            var at=neighbour(outlet);
+            if(!kind.depot&&(!BeltSlope.loaded(level,at)||!((ServerLevel)level).shouldTickBlocksAt(at)))return 58;
+            if(!kind.depot&&!ClaimAccess.sameClaim((ServerLevel)level,worldPosition,at))return 59;
+            if(kind.basic||kind.key.equals("pipe")){
+                var cell=level.getBlockState(at);
+                if(BeltSlope.rise(cell)!=0)return kind.basic&&BeltSlope.port(cell,outlet.getOpposite(),false)?-1:48;
+                if(cell.getBlock() instanceof LineBlock next&&(next.basic||next.key.equals("pipe"))
+                        &&cell.getValue(LineBlock.FACE)!=outlet.getOpposite())return -1;
+            }
             return 48;
         }
         return kind.pump||kind.depot?56:-1;

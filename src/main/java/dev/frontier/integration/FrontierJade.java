@@ -4,9 +4,16 @@ import dev.frontier.grid.*;
 import dev.frontier.dispatch.*;
 import dev.frontier.field.*;
 import dev.frontier.industry.*;
+import dev.frontier.core.IndustryLedger;
+import dev.frontier.remote.Shell;
+import dev.frontier.research.TrialBench;
+import dev.frontier.research.TrialBlock;
+import dev.frontier.tech.Technology;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import snownee.jade.api.*;
 import snownee.jade.api.config.IPluginConfig;
 
@@ -20,6 +27,8 @@ public final class FrontierJade implements IWailaPlugin {
         r.registerBlockDataProvider(Status.ONE,GridEntity.class);
         r.registerBlockDataProvider(Status.ONE,LaunchPad.class);
         r.registerBlockDataProvider(Status.ONE,DispatchBoard.class);
+        r.registerBlockDataProvider(Status.ONE,TrialBench.class);
+        r.registerBlockDataProvider(Status.ONE,Shell.class);
     }
     @Override public void registerClient(IWailaClientRegistration r){
         // Point Jade's existing block entity lookup at the controller. A shell
@@ -41,19 +50,39 @@ public final class FrontierJade implements IWailaPlugin {
         r.registerBlockComponent(Status.ONE,GridBlock.class);
         r.registerBlockComponent(Status.ONE,LaunchControl.class);
         r.registerBlockComponent(Status.ONE,DispatchBlock.class);
+        r.registerBlockComponent(Status.ONE,TrialBlock.class);
     }
     enum Status implements IServerDataProvider<BlockAccessor>,IBlockComponentProvider {
         ONE;
         @Override public ResourceLocation getUid(){return Industry.id("instrumentation");}
         @Override public void appendServerData(CompoundTag tag,BlockAccessor a){
-            Component c=switch(a.getBlockEntity()){
-                case PlantEntity plant->plant.status();
-                case LineEntity line->line.status();
+            if(!(a.getLevel() instanceof ServerLevel level)||!(a.getPlayer() instanceof ServerPlayer player)
+                ||player.serverLevel()!=level||!level.getServer().isSameThread())return;
+            var pos=a.getPosition();
+            if(!level.hasChunkAt(pos)||!pos.closerToCenterThan(player.position(),16)||!ClaimAccess.canEdit(player,pos))return;
+            var claim=IndustryLedger.claim(level,pos);
+            if(claim!=null&&(IndustryLedger.UNKNOWN_CLAIM.equals(claim)||!IndustryLedger.member(player,claim)))return;
+            var be=a.getBlockEntity();
+            if(be==null||be.isRemoved()||be.getLevel()!=level||!be.getBlockPos().equals(pos))return;
+            if(be instanceof Technology.Device device&&device.binding()!=null){
+                var binding=device.binding();
+                if(!binding.canManageInventory(player)||binding.team()!=null&&!binding.territory())return;
+            }
+            // The real machine is absent while delegated. Never read a stale local
+            // tank, inventory or operating state from the shell.
+            Component c;
+            if(be instanceof Shell)c=claim==null?null:Component.translatable("guide.frontier.remote");
+            else if(!level.shouldTickBlocksAt(pos))c=Component.translatable("guide.frontier.idle");
+            else c=switch(be){
+                case PlantEntity plant->GuideStatus.plant(plant);
+                case LineEntity line->GuideStatus.line(line);
                 case DrillEntity drill->drill.status();
                 case GridEntity grid->grid.status();
                 case LaunchPad pad->pad.status();
-                case DispatchBoard board->ClaimAccess.canEdit(a.getPlayer(),board.getBlockPos())?status(board):null;
-                case null,default->null;
+                case DispatchBoard board->status(board);
+                case TrialBench bench->Component.translatable(bench.getBlockState().getValue(TrialBlock.LIT)?
+                    "guide.frontier.bench_active":"guide.frontier.bench");
+                default->null;
             };
             if(c!=null)tag.putString("frontierStatus",Component.Serializer.toJson(c,a.getLevel().registryAccess()));
         }

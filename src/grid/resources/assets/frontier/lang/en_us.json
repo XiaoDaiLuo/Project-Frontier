@@ -1,7 +1,7 @@
 {
   "block.frontier.hearth_generator": "Hearth Generator",
   "block.frontier.line_tap": "Line Tap",
-  "item.frontier.wire_spool": "Line Pliers",
+  "item.frontier.wire_spool": "Wiring Reel",
   "block.frontier.pylon": "Transmission Pylon",
   "block.frontier.accumulator": "Accumulator",
   "block.frontier.wind_rotor": "Wind Rotor",
@@ -48,7 +48,7 @@
   "grid.frontier.tip.line_tap": "1,024 FE/t · 24 blocks · 4 leads",
   "grid.frontier.tip.resonant_tap": "8,192 FE/t · 48 blocks · 4 leads",
   "grid.frontier.tip.tap": "Mount on a machine. Sneak + empty-hand use cycles modes.",
-  "grid.frontier.tip.wire_spool": "Use on two taps or pylons to string a line.",
+  "grid.frontier.tip.wire_spool": "Use on two taps, poles or pylons. Each new span costs 1 Wire. The reel is reusable.",
   "grid.frontier.tip.cut": "Sneak on second use to cut. Sneak + use in air to cancel.",
   "grid.frontier.tip.anchor": "Origin  %s / %s / %s",
   "grid.frontier.tip.pylon": "4 tall · 64-block span · 8 leads · +8,192 FE/t",

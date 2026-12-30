@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.149'
 }
-version = "1.1.0"
+version = providers.gradleProperty('frontierVersion').get()
 group = "dev.frontier"
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
@@ -15,10 +15,44 @@ neoForge {
     mods { frontier { sourceSet(sourceSets.main) } }
 }
 dependencies {
-    compileOnly fileTree('.cache/mods') {include 'jei-*.jar', 'ftb-teams-*.jar', 'ftb-library-*.jar', 'ftb-chunks-*.jar', 'jade-*.jar', 'Jade-*.jar', 'iris-neoforge-*.jar', 'DistantHorizons-*.jar'}
+    compileOnly files('.cache/dango-ce/dangomusicce-0.6.11+1.21.1-neoforge.jar')
+    compileOnly fileTree('.cache/mods') {
+        include 'jei-*.jar', 'ftb-teams-*.jar', 'ftb-library-*.jar', 'ftb-chunks-*.jar',
+                'ftb-quests-*.jar', 'architectury-*.jar', 'jade-*.jar', 'Jade-*.jar',
+                'iris-neoforge-*.jar', 'DistantHorizons-*.jar'
+    }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
-def langFiles = ['main','field','grid','gear','rail','dispatch'].collect { "src/$it/resources/assets/frontier/lang" }
+// Each gameplay/art module owns its resources. Discover the same roots for assets and translations.
+def resourceRoots = file('src').listFiles().findAll {
+    it.isDirectory() && !(it.name in ['test', 'integrationTest']) && new File(it, 'resources').isDirectory()
+}.sort { it.name }.collect { new File(it, 'resources') }
+def langFiles = resourceRoots.collect { new File(it, 'assets/frontier/lang') }
+def sharedTags = ['data/minecraft/tags/block/mineable/pickaxe.json']
+def mergedTags = layout.buildDirectory.dir('frontierTags')
+tasks.register('mergeFrontierTags') {
+    inputs.files(resourceRoots.collect { fileTree(it).matching { include sharedTags } })
+    outputs.dir(mergedTags)
+    doLast {
+        sharedTags.each { path ->
+            def values = new LinkedHashSet()
+            resourceRoots.each { root ->
+                def source = new File(root, path)
+                if (source.isFile()) {
+                    def tag = new groovy.json.JsonSlurper().parse(source, 'UTF-8')
+                    if (!(tag instanceof Map) || !(tag.values instanceof List) ||
+                        tag.get('replace', false) != false || !['replace', 'values'].containsAll(tag.keySet())) {
+                        throw new GradleException("Shared tags only accept additive values: $source")
+                    }
+                    values.addAll(tag.values)
+                }
+            }
+            def dst = mergedTags.get().file(path).asFile
+            dst.parentFile.mkdirs()
+            dst.setText(groovy.json.JsonOutput.toJson([replace:false, values:values]), 'UTF-8')
+        }
+    }
+}
 def mergedRes = layout.buildDirectory.dir('translations')
 tasks.register('mergeTranslations') {
     inputs.files(langFiles.collect{fileTree(it)})
@@ -43,8 +77,9 @@ tasks.register('mergeTranslations') {
     }
 }
 sourceSets.main.resources {
-    srcDirs 'src/field/resources', 'src/grid/resources', 'src/gear/resources', 'src/rail/resources', 'src/dispatch/resources'
+    setSrcDirs(resourceRoots)
     exclude('assets/frontier/lang/*.json')
+    exclude(sharedTags)
     // The 20 other generated item previews belong to structural blocks
     // without an item form. Keep those previews in the art workbench only.
     exclude { file ->
@@ -55,6 +90,8 @@ sourceSets.main.resources {
     }
 }
 processResources {
-   dependsOn 'mergeTranslations'
+   dependsOn 'mergeTranslations', 'mergeFrontierTags'
+   duplicatesStrategy = DuplicatesStrategy.FAIL
    from(mergedRes)
+   from(mergedTags)
 }

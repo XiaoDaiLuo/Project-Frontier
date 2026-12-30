@@ -1,14 +1,14 @@
 # 拓境工业 · Project Frontier
 
-**1.1.0-r2** · Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
+**1.2.0-beta.1** · Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 
-从原野勘探和自动开采开始，建设加工线、电网与货运设施，最终完成天穹工程。
+这一版加入分阶段科研交付、团队材料仓、远端生产托管、混编货运列车和斜面传送带。
 
-[版本说明](https://github.com/XiaoDaiLuo/Project-Frontier/releases/tag/v1.1.0-r2) · [所有版本](https://github.com/XiaoDaiLuo/Project-Frontier/releases)
+[玩家指南](docs/1.2首测说明.md) · [版本说明](https://github.com/XiaoDaiLuo/Project-Frontier/releases/tag/v1.2.0-beta.1) · [所有版本](https://github.com/XiaoDaiLuo/Project-Frontier/releases)
 
-- [客户端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.1.0-r2/ProjectFrontier-Client-CurseForge.zip) 用 CurseForge 或 Prism Launcher 导入完整 ZIP。
-- [服务端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.1.0-r2/ProjectFrontier-Server.zip) 解压到空目录，按包内 README-zh.md 确认 EULA、配置白名单和启动。
-- [校验表](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.1.0-r2/SHA256SUMS.txt) 供核对同版客户端和服务端。
+- [客户端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.0-beta.1/ProjectFrontier-Client-CurseForge.zip) 用 CurseForge 或 Prism Launcher 导入完整 ZIP。
+- [服务端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.0-beta.1/ProjectFrontier-Server.zip) 解压到空目录，按包内 README-zh.md 确认 EULA、配置白名单和启动。
+- [校验表](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) 供核对同版客户端和服务端。
 
 ## 构建
 

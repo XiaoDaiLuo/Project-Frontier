@@ -1,11 +1,11 @@
 {
   "criteria": {
-    "got_stone": {
+    "got_stick": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "minecraft:cobblestone"
+            "items": "minecraft:stick"
           }
         ]
       }

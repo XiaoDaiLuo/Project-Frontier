@@ -1,11 +1,14 @@
 package dev.frontier.grid;
 
-import dev.frontier.sky.ClientChunks;
+import dev.frontier.core.IndustryLedger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -34,6 +38,10 @@ final class WireNode extends GridEntity {
     static final int AUTO = 0, COLLECT = 1, FEED = 2, ISOLATE = 3;
     private static final int EMPTY = 0, SOURCE = 1, LOAD = 2, STORAGE = 3, RELAY = 4, PROTECTED = 5;
     final Set<BlockPos> links = new LinkedHashSet<>(8);
+    final Map<BlockPos, UUID> serials = new LinkedHashMap<>();
+    UUID placement = UUID.randomUUID();
+    @Nullable UUID binding;
+    private boolean checked;
     final Direction facing;
     final BlockPos support;
     final Endpoint endpoint = new Endpoint();
@@ -53,9 +61,9 @@ final class WireNode extends GridEntity {
         Direction orientation = state.getValue(GridBlock.FACING);
         // A command or external block-state component can set a pylon upright
         // facing even though normal placement only permits horizontal rotation.
-        facing = kind == Kind.TOWER && orientation.getAxis().isVertical() ? Direction.NORTH : orientation;
+        facing = kind.relay() && orientation.getAxis().isVertical() ? Direction.NORTH : orientation;
         support = pos.relative(facing.getOpposite());
-        if (kind == Kind.TOWER) role = RELAY;
+        if (kind.relay()) role = RELAY;
     }
 
     @Nullable IEnergyStorage capability(@Nullable Direction side) {
@@ -63,7 +71,7 @@ final class WireNode extends GridEntity {
     }
 
     Vec3 anchor() {
-        return kind == Kind.TOWER ? Vec3.atBottomCenterOf(worldPosition).add(0, 3.94, 0)
+        return kind.relay() ? Vec3.atBottomCenterOf(worldPosition).add(0, kind == Kind.POLE ? 2.75 : 3.94, 0)
             : Vec3.atCenterOf(worldPosition).relative(facing, 0.25);
     }
 
@@ -73,48 +81,74 @@ final class WireNode extends GridEntity {
     }
 
     @Nullable static WireNode nodeAt(Level level, BlockPos pos) {
-        if (level.isOutsideBuildHeight(pos) || !ClientChunks.loaded(level,pos)) return null;
-        return level.getBlockEntity(pos) instanceof WireNode node && !node.isRemoved() ? node : null;
+        if (level.isOutsideBuildHeight(pos)) return null;
+        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk != null && chunk.getBlockEntity(pos) instanceof WireNode node && !node.isRemoved() ? node : null;
     }
 
     boolean canModify(Player player) {
-        return ClaimAccess.canEdit(player, worldPosition)
-            && (!kind.terminal() || ClaimAccess.canEdit(player, support));
+        for (int i = 0; i < kind.height(); i++)
+            if (!ClaimAccess.canEdit(player, worldPosition.above(i))) return false;
+        return !kind.terminal() || ClaimAccess.canEdit(player, support);
+    }
+
+    boolean owned(ServerLevel server, UUID team) {
+        return team.equals(IndustryLedger.claim(server, worldPosition))
+            && (!kind.terminal() || team.equals(IndustryLedger.claim(server, support)));
+    }
+
+    boolean managed() {
+        return binding != null || level instanceof ServerLevel server && Wiring.registered(server, worldPosition);
+    }
+
+    @Override public GridMenu createMenu(int id, Inventory inventory, Player player) {
+        GridMenu menu = super.createMenu(id, inventory, player);
+        WirePanel.track(menu, this);
+        return menu;
     }
 
     private boolean permitted() {
         // Preserve the Dock identity used by neighbours to avoid direct-push
         // loops, but apply the same live guard as any other boundary port.
-        return !isRemoved() && (ClaimAccess.sameChunk(worldPosition, support)
+        return !isRemoved() && level instanceof ServerLevel server && server.getServer().isSameThread()
+            && !managed() && (ClaimAccess.sameChunk(worldPosition, support)
             || TransferAccess.permitted(this, support));
     }
 
     void cycle(Player player) {
+        if (managed()) {
+            player.displayClientMessage(Wiring.text("locked"), true);
+            return;
+        }
         mode = (mode + 1) & 3;
         changed();
         player.displayClientMessage(Component.translatable("grid.frontier.mode." + mode)
             .withStyle(mode == ISOLATE ? ChatFormatting.GOLD : ChatFormatting.AQUA), true);
     }
 
-    void connect(WireNode other, boolean join) {
-        if (join) {
-            links.add(other.worldPosition);
-            other.links.add(worldPosition);
-        } else {
-            links.remove(other.worldPosition);
-            other.links.remove(worldPosition);
-        }
-        changed();
-        other.changed();
+    void attach(BlockPos pos, UUID id) {
+        links.add(pos);
+        serials.put(pos, id);
     }
 
-    private void changed() {
+    boolean detach(BlockPos pos, UUID id) {
+        if (!Objects.equals(id, serials.get(pos))) return false;
+        serials.remove(pos);
+        return links.remove(pos);
+    }
+
+    void changed() {
         invalidate();
         setChanged();
         if (level != null && !level.isClientSide) {
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
         }
+    }
+
+    void handedBack(long now) {
+        served = now;
+        changed();
     }
 
     private void invalidate() {
@@ -132,38 +166,49 @@ final class WireNode extends GridEntity {
 
     @Override public void onChunkUnloaded() {
         invalidate();
+        checked = false;
         cache = null;
         super.onChunkUnloaded();
     }
 
     @Override void dismantle() {
-        if (level == null) return;
+        if (!(level instanceof ServerLevel server)) return;
         invalidate();
-        for (BlockPos linked : links) {
-            WireNode other = nodeAt(level, linked);
-            if (other != null && other.links.remove(worldPosition)) other.changed();
-        }
-        links.clear();
+        Wiring.get(server).dismantle(server, this);
     }
 
     private void saveLinks(CompoundTag tag) {
         tag.putLongArray("Leads", links.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("Mode", mode);
+        if (binding != null) tag.putUUID("GridBinding", binding);
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         saveLinks(tag);
-        if (pending > 0) tag.putInt("Pending", pending);
+        tag.putUUID("WireBase", placement);
+        if (!serials.isEmpty()) {
+            CompoundTag ids = new CompoundTag();
+            serials.forEach((pos,id) -> ids.putUUID(Long.toString(pos.asLong()), id));
+            tag.put("WireIds", ids);
+        }
+        if (binding == null && pending > 0) tag.putInt("Pending", pending);
     }
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         invalidate();
+        checked = false;
         links.clear();
+        serials.clear();
+        binding = tag.hasUUID("GridBinding") ? tag.getUUID("GridBinding") : null;
+        if (tag.hasUUID("WireBase")) placement = tag.getUUID("WireBase");
+        CompoundTag ids = tag.getCompound("WireIds");
         for (long value : tag.getLongArray("Leads")) {
             BlockPos linked = BlockPos.of(value);
             if (!linked.equals(worldPosition) && worldPosition.distSqr(linked) <= 4096) links.add(linked);
+            if (links.contains(linked) && ids.hasUUID(Long.toString(value)))
+                serials.put(linked, ids.getUUID(Long.toString(value)));
             if (links.size() >= kind.maxLinks()) break;
         }
         mode = kind.terminal() ? tag.getInt("Mode") & 3 : AUTO;
@@ -196,6 +241,11 @@ final class WireNode extends GridEntity {
     }
 
     @Override void tick(ServerLevel server) {
+        if (!checked) {
+            checked = true;
+            Wiring.get(server).book.reconcile(this);
+        }
+        if (managed()) return;
         if (links.isEmpty()) return;
         long now = server.getGameTime();
         // Keep both halves across a new boundary. Only affected nodes poll
@@ -210,17 +260,32 @@ final class WireNode extends GridEntity {
         }
         // Never wake a distant chunk to prune a lead. When both ends are active
         // the reciprocal check discards a missing, changed or moved remote node.
-        if ((now + phase) % 80 == 0 && links.removeIf(p -> {
-            if (!server.shouldTickBlocksAt(p) || !server.hasChunkAt(p)) return false;
-            WireNode node = nodeAt(server, p);
-            return node == null || !node.links.contains(worldPosition) || !within(this, node);
-        })) changed();
+        if ((now + phase) % 80 == 0) {
+            WireBook book = Wiring.get(server).book;
+            for (BlockPos p : new ArrayList<>(links)) {
+                if (!server.shouldTickBlocksAt(p)
+                        || server.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) continue;
+                WireNode node = nodeAt(server, p);
+                if (serials.containsKey(p) || book.id(this, p) != null) {
+                    if (node != null && !node.managed() && !node.links.contains(worldPosition)) book.repair(this, node);
+                } else if (node == null || !node.links.contains(worldPosition) || !within(this, node)) {
+                    links.remove(p);
+                    changed();
+                }
+            }
+        }
         if (links.isEmpty()) return;
         if (circuit == null) circuit = new Circuit(this, server, now);
         circuit.step(server, now);
     }
 
+    @Override public Component status() {
+        if (level instanceof ServerLevel server && managed()) return Wiring.get(server).network.status(this);
+        return super.status();
+    }
+
     @Override int reading(int channel) {
+        if (level instanceof ServerLevel server && managed()) return Wiring.get(server).network.read(this, channel);
         LineDispatcher dispatcher = circuit == null ? null : circuit.dispatcher;
         return switch (channel) {
             case ENERGY -> pending;
@@ -238,7 +303,7 @@ final class WireNode extends GridEntity {
             case ACTIVE_LINKS -> online;
             case SIZE -> circuit == null ? 1 : circuit.nodes.length;
             case MODE -> mode;
-            case FUNCTION -> kind == Kind.TOWER ? RELAY : circuit == null ? EMPTY : role;
+            case FUNCTION -> kind.relay() ? RELAY : circuit == null ? EMPTY : role;
             default -> 0;
         };
     }
@@ -264,13 +329,14 @@ final class WireNode extends GridEntity {
                 found.add(node);
                 representatives.putIfAbsent(ChunkPos.asLong(node.worldPosition), node.worldPosition);
                 if (node.served == tick) lastTick = tick;
-                if (node.kind.terminal()) ports.add(node.endpoint); else towers++;
+                if (node.kind.terminal()) ports.add(node.endpoint);
+                else if (node.kind == Kind.TOWER) towers++; // Wooden relays add reach only.
                 node.online = 0;
                 node.blocked = null;
                 for (BlockPos pos : node.links) {
                     if (!server.shouldTickBlocksAt(pos)) continue;
                     WireNode other = nodeAt(server, pos);
-                    if (other == null || !other.links.contains(node.worldPosition) || !within(node, other)) continue;
+                    if (other == null || other.managed() || !Wiring.get(server).book.connected(node, other)) continue;
                     if (!ClaimAccess.sameClaim(server, node.worldPosition, pos)) {
                         if (node.blocked == null) node.blocked = new ArrayList<>();
                         node.blocked.add(pos);
@@ -385,9 +451,13 @@ final class WireNode extends GridEntity {
      * Active Frontier generators and stores are handled directly by the circuit. */
     final class Dock implements IEnergyStorage {
         boolean takesFromSource() {
-            return !isRemoved() && !links.isEmpty() && (mode == AUTO || mode == COLLECT);
+            if (isRemoved() || links.isEmpty() || mode != AUTO && mode != COLLECT) return false;
+            return !managed() || level instanceof ServerLevel server && Wiring.get(server).network.takes(server, WireNode.this);
         }
-        boolean hasDispatched(long now) { return served == now; }
+        boolean hasDispatched(long now) {
+            return served == now || managed() && level instanceof ServerLevel server
+                && Wiring.get(server).network.dispatched(WireNode.this, now);
+        }
 
         @Override public int receiveEnergy(int offered, boolean simulate) {
             if (!canReceive() || offered <= 0) return 0;

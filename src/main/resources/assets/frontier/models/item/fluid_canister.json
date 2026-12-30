@@ -1,1 +1,6 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "frontier:item/fluid_canister"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "frontier:item/fluid_canister"
+  }
+}

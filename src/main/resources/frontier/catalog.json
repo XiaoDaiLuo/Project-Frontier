@@ -54,7 +54,10 @@
     "drive_module",
     "efficiency_module",
     "process_card",
-    "dispatch_chip"
+    "dispatch_chip",
+    "load_frame",
+    "wound_bus",
+    "power_bay"
   ],
   "machines": {
     "roller": 20,
@@ -3351,6 +3354,99 @@
         }
       ],
       "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:iron_plate",
+          "count": 30
+        },
+        {
+          "key": "frontier:rivet",
+          "count": 8
+        },
+        {
+          "key": "frontier:steel_plate",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:load_frame",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": [],
+      "id": "frontier:industry/load_frame"
+    },
+    {
+      "machine": "loom",
+      "ticks": 140,
+      "inputs": [
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 16
+        },
+        {
+          "key": "frontier:copper_coil",
+          "count": 6
+        },
+        {
+          "key": "frontier:wire",
+          "count": 12
+        },
+        {
+          "key": "frontier:polymer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:wound_bus",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": [],
+      "id": "frontier:industry/wound_bus"
+    },
+    {
+      "machine": "weaver",
+      "ticks": 240,
+      "inputs": [
+        {
+          "key": "frontier:load_frame",
+          "count": 6
+        },
+        {
+          "key": "frontier:wound_bus",
+          "count": 5
+        },
+        {
+          "key": "frontier:superconductor",
+          "count": 3
+        },
+        {
+          "key": "frontier:optics",
+          "count": 18
+        },
+        {
+          "key": "frontier:coolant",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:power_bay",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": [],
+      "id": "frontier:industry/power_bay"
     }
   ]
 }

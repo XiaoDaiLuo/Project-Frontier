@@ -14,8 +14,18 @@ final class Lesson {
     record Part(int x,int y,int z,String key,BlockState state,int step,BlockPos anchor,
                 Map<BlockPos,BlockState> body,List<Mill.Port> ports,AABB hull,String stock) {
         boolean large(){return !ports.isEmpty();}
+        boolean horizontal(){
+            return key.startsWith("rail_dock")||key.startsWith("haul_")||key.equals("trial_bench");
+        }
+        String material(){
+            // Water, lava, deposits and tower segments are never generated block items.
+            if(key.equals("water")||key.equals("lava")||key.endsWith("_deposit")||key.equals("pylon_column"))return "";
+            var item=state.getBlock().asItem();
+            return item==net.minecraft.world.item.Items.AIR?"":BuiltInRegistries.ITEM.getKey(item).toString();
+        }
         String label(){
             return switch(key){
+                case "iron_deposit"->"普通矿点（如铜）";
                 case "water"->"静止水源";case "lava"->"熔岩源";
                 case "rail_dock"->"装车台";case "rail_dock_out"->"卸车台";
                 default->state.getBlock().getName().getString();
@@ -76,7 +86,7 @@ final class Lesson {
         if(state.hasProperty(BlockStateProperties.FACING))state=state.setValue(BlockStateProperties.FACING,side);
         else if(state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)&&side.getAxis().isHorizontal())
             state=state.setValue(BlockStateProperties.HORIZONTAL_FACING,side);
-        if(state.hasProperty(BlockStateProperties.LIT))state=state.setValue(BlockStateProperties.LIT,true);
+        if(state.hasProperty(BlockStateProperties.LIT)&&!key.equals("trial_bench"))state=state.setValue(BlockStateProperties.LIT,true);
         if(key.equals("girder"))state=state.setValue(BlockStateProperties.AXIS,Direction.Axis.Y);
         if(key.equals("rail"))state=state.setValue(RailBlock.SHAPE,RailShape.EAST_WEST);
         if(key.equals("powered_rail"))state=state.setValue(PoweredRailBlock.SHAPE,RailShape.EAST_WEST)
@@ -84,6 +94,13 @@ final class Lesson {
         if(key.equals("rail_dock_out")&&block.getStateDefinition().getProperty("unloading") instanceof BooleanProperty mode)
             state=state.setValue(mode,true);
         if(key.equals("pylon_column"))state=state.setValue((IntegerProperty)block.getStateDefinition().getProperty("section"),node.pos().getY());
+        if(block instanceof BeltBlock) {
+            state=BeltBlock.joints(state, dir -> {
+                var n=scene.cells.get(node.pos().relative(dir));
+                if(n==null||!Industry.LINES.containsKey(n.key()))return Blocks.AIR.defaultBlockState();
+                return Industry.LINES.get(n.key()).get().defaultBlockState().setValue(LineBlock.FACE,n.side());
+            });
+        }
         if(key.equals("pipe")){
             Direction entry=side.getOpposite();
             for(Direction d:Direction.values()){

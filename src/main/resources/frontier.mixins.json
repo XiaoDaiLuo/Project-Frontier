@@ -4,6 +4,6 @@
   "package": "dev.frontier.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["EssentialsArrival", "QuestAssembly", "PacketRegistration"],
-  "client": ["LodReaderShutdown", "WindowHandoff"],
+  "client": ["LodReaderShutdown", "WindowHandoff", "WindowTitle"],
   "injectors": { "defaultRequire": 0 }
 }

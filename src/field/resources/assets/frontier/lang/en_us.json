@@ -152,7 +152,7 @@
   "field.frontier.build.ring": "Perimeter 7×7",
   "field.frontier.build.reclaim": "Reclaim 5×5",
   "field.frontier.build.undo": "Reclaim only removes matching Frontier building blocks.",
-  "field.frontier.build.help": "Offhand material. Use to build. Crouch + use to cycle.",
+  "field.frontier.build.help": "Preview with offhand materials. Use to build. Sneak + use to change shape.",
   "field.frontier.build.resume": "Resume  /  Fill gaps",
   "field.frontier.build.resume_hint": "  ·  Reuse a placed block within 2 min",
   "field.frontier.build.rotate": "Turn to rotate. Uses inventory, then offhand stock.",

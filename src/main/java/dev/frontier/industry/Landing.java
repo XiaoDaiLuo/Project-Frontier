@@ -103,11 +103,11 @@ public final class Landing extends TitleScreen {
             boolean focus=active&&isHoveredOrFocused();
             int x=getX(),y=getY(),end=x+width,mid=y+height/2;
             boolean first=style==1;
-            int bg=first?(focus?0xffffc985:0xffffaa56):(focus?0xf6285560:0xde0c2630);
             int fg=!active?0xff7d959d:first?0xff162933:0xffeff6ed;
             if(style!=4||focus){
-                g.fill(x,y,end,y+height,bg);
-                if(!first)g.fill(x,y,end,y+1,focus?0xff8ce9cd:0x435bc7bd);
+                int btnKind=first?(focus?3:3):(style==2?(focus?2:0):(focus?1:0));
+                dev.frontier.client.FrontierUi.button(g,x,y,width,height,btnKind);
+                if(first&&focus)g.fill(x+2,y+2,end-2,y+3,0xffffea9f);
             }
             if(style==0||style==4){
                 g.drawString(font,getMessage(),x+(width-font.width(getMessage()))/2,mid-4,fg,false);

@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +34,8 @@ public final class ScannerItem extends Item {
     static CompoundTag data(ItemStack stack) {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
+
+    static long scanTime(CompoundTag tag) { return tag.getCompound(TARGET).getLong("time"); }
 
     static Seam mode(CompoundTag tag) {
         int index = tag.getInt(MODE);
@@ -159,9 +160,6 @@ public final class ScannerItem extends Item {
                 saveLock(stack, tag.getCompound(TARGET), resolved);
                 player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .7f, 1.5f);
             }
-        } else if (p.closerToCenterThan(player.position(), 32)) {
-            level.sendParticles(player, ParticleTypes.END_ROD, false, p.getX() + .5, p.getY() + 1.25,
-                p.getZ() + .5, 5, .17, .35, .17, .02);
         }
     }
 

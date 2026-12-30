@@ -1,0 +1,9 @@
+{
+  "frontier.ledger.unavailable": "暂时无法核实工业账户，请检查队伍与存档。",
+  "frontier.ledger.team": "当前队 %s · 代次 %s · 授权版本 %s · 已解锁 %s 项",
+  "frontier.ledger.offer": "从 %s 整账迁入当前空队。科研和公仓一并转出，原授权失效，无法撤销。点击填入命令，核对后回车确认。",
+  "frontier.ledger.moved": "工业账已迁入。请重新登记设备、授权公仓。",
+  "frontier.ledger.blocked": "迁入未确认。请核对两队归属和存档，确认目标为空，且两队均已清完待交接物资、解除设备与公仓线路绑定。",
+  "frontier.ledger.audit": "工业账 %s · 已保存截点 %s · 非正常退出 %s 次 · 账户 %s 个 · 写盘 %s",
+  "frontier.ledger.custody": "队伍 %s · 代次 %s · 继承票或承接队 %s · 公仓待核 %s 笔"
+}

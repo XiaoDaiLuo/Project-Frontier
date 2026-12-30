@@ -152,7 +152,7 @@
   "field.frontier.build.ring": "外围 7×7",
   "field.frontier.build.reclaim": "回收 5×5",
   "field.frontier.build.undo": "回收模式仅拆同副手的拓境建材",
-  "field.frontier.build.help": "副手放建材 · 右击铺设 · 潜行右击换形",
+  "field.frontier.build.help": "施工放样 · 副手放建材，右击铺设，潜行右击换形",
   "field.frontier.build.resume": "原位补建  /  只补缺口",
   "field.frontier.build.resume_hint": "  ·  两分钟内点已铺块补建",
   "field.frontier.build.rotate": "转身调整方向 · 从背包与副手扣取材料",

@@ -1,5 +1,7 @@
 package dev.frontier.field;
 
+import dev.frontier.industry.BeltSlope;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.frontier.industry.Mill;
@@ -7,13 +9,16 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -54,7 +59,7 @@ final class FieldClient {
     private static boolean shift;
     private static Construction.Plan cached;
     private static int heldId;
-    private record RoutePreview(int tick, int actor, int tool, BlockPos hit, Direction face, Direction front,
+    private record RoutePreview(int tick, int actor, int tool, int source, BlockPos hit, Direction face, Direction front,
             Routing.Material material, RouterItem.Mark mark, RoutePath.Pin pin, Routing.Plan plan, String issue,
             String guidance) {}
     private static RoutePreview route;
@@ -87,6 +92,7 @@ final class FieldClient {
         NeoForge.EVENT_BUS.addListener(FieldClient::hud);
         NeoForge.EVENT_BUS.addListener(FieldClient::useOnce);
         NeoForge.EVENT_BUS.addListener(FieldClient::release);
+        NeoForge.EVENT_BUS.addListener(FieldClient::scanTrail);
         NeoForge.EVENT_BUS.addListener(FieldClient::mouseUp);
         NeoForge.EVENT_BUS.addListener(FieldClient::keyUp);
     }
@@ -140,7 +146,7 @@ final class FieldClient {
         boolean terminal=target.equals("line_tap") || target.equals("resonant_tap");
         // Spool.useOn runs even when Shift bypasses a block's own interaction.
         if(tool.equals("wire_spool"))
-            return terminal || target.equals("pylon") || target.equals("pylon_column");
+            return terminal || target.equals("pylon") || target.equals("pylon_column") || target.equals("utility_pole") || target.equals("pole_column");
         // Match the two-hand sneak check of MultiPlayerGameMode.useItemOn.
         // In particular, sneaking with blocks in the other hand can be a
         // continuous building gesture against a tap, gate, machine or belt.
@@ -285,15 +291,17 @@ final class FieldClient {
 
     private static RoutePreview routePreview(Player player, ItemStack tool, BlockHitResult ray) {
         int id=System.identityHashCode(tool);
-        if (route!=null && route.tick()==player.tickCount && route.actor()==player.getId() && route.tool()==id
-                && route.hit().equals(ray.getBlockPos()) && route.face()==ray.getDirection()
-                && route.front()==player.getDirection()) return route;
         var m=Routing.selected(player);
         var mark=RouterItem.mark(tool);
+        int source=RouterItem.source(player);
+        if (route!=null && route.tick()==player.tickCount && route.actor()==player.getId() && route.tool()==id
+                && route.source()==source && Objects.equals(route.mark(),mark) && Objects.equals(route.material(),m)
+                && route.hit().equals(ray.getBlockPos()) && route.face()==ray.getDirection()
+                && route.front()==player.getDirection()) return route;
         var pin=m==null ? null : Routing.pin(player,m,ray.getBlockPos(),ray.getDirection());
         String issue=mark!=null ? mark.issue(player,m) : m==null ? "sample" : Routing.checkStart(player,pin,m);
         var path=issue==null && mark!=null ? Routing.plan(player,m,mark.pin(),pin,mark.turn()) : null;
-        route=new RoutePreview(player.tickCount,player.getId(),id,ray.getBlockPos(),ray.getDirection(),
+        route=new RoutePreview(player.tickCount,player.getId(),id,source,ray.getBlockPos(),ray.getDirection(),
             player.getDirection(),m,mark,pin,path,issue,routeGuidance(player,m,mark,pin,path,issue));
         return route;
     }
@@ -324,7 +332,9 @@ final class FieldClient {
                 if (path.material().flow()) {
                     shape(pose.last(),lines,eye,cell.pos(),cell.state(),color,alpha);
                     Direction d=cell.dir();
-                    Vec3 tip=cell.pos().getCenter().add(.45*d.getStepX(),.45*d.getStepY(),.45*d.getStepZ());
+                    if (BeltSlope.rise(cell.state())!=0)
+                        shape(pose.last(),lines,eye,cell.pos().above(),BeltSlope.cap(cell.state()),color,alpha);
+                    Vec3 tip=BeltSlope.output(cell.pos(),cell.state()).getCenter().add(.45*d.getStepX(),.45*d.getStepY(),.45*d.getStepZ());
                     box(pose,lines,eye,AABB.ofSize(tip,d.getStepX()==0?.24:.04,d.getStepY()==0?.24:.04,
                         d.getStepZ()==0?.24:.04),cell.flag()==Routing.Flag.BAD ? RED : WHITE,alpha);
                 } else box(pose,lines,eye,new AABB(cell.pos()).inflate(.002),color,alpha);
@@ -342,21 +352,22 @@ final class FieldClient {
         if (cursor instanceof BlockHitResult ray && ray.getType()==HitResult.Type.BLOCK) {
             RoutePreview r=routePreview(player,held,ray);
             if (r.guidance()!=null) {
+                if (r.mark()!=null) title=r.mark().origin();
                 info=RouterItem.label(r.guidance());
                 tone=PIN;
             } else if (r.issue()!=null) {
-                info=RouterItem.label(r.issue());
+                info=RouterItem.label("expired".equals(r.issue()) ? "stale" : r.issue());
                 tone=ORANGE;
             } else if (r.plan()==null) {
-                title=RouterItem.label("pick",r.material().block().getName());
+                title=RouterItem.withSource(RouterItem.label("pick",r.material().block().getName()),r.source());
                 info=RouterItem.label("origin",RouterItem.coordinates(r.pin().pos()));
             } else {
                 Routing.Plan p=r.plan();
                 if (!p.path().axis().isEmpty()) {
-                    title=RouterItem.label("length",p.path().axis(),p.path().length(),p.blocked());
+                    title=RouterItem.withSource(RouterItem.label("length",p.path().axis(),p.path().length(),p.blocked()),r.source());
                 }
-                if (!p.path().steps().isEmpty()) {
-                    info=RouterItem.label("bill",p.path().length()-p.matched(),
+                if (p.error()==null && !p.path().steps().isEmpty()) {
+                    info=RouterItem.label("bill",p.needed(),
                         p.available()==Integer.MAX_VALUE ? "∞" : p.available(),p.matched());
                     detail=p.canBuild() ? RouterItem.label("controls") : RouterItem.reason(p);
                 } else info=RouterItem.reason(p);
@@ -365,8 +376,10 @@ final class FieldClient {
         } else {
             var mark=RouterItem.mark(held);
             if (mark!=null) {
-                title=RouterItem.label("origin",RouterItem.coordinates(mark.pin().pos()));
-                info=RouterItem.label("controls");
+                String issue=mark.issue(player,Routing.selected(player));
+                if (!"expired".equals(issue)) title=mark.origin();
+                info=RouterItem.label(issue==null ? "controls" : "expired".equals(issue) ? "stale" : issue);
+                if (issue!=null) tone=ORANGE;
             } else if (Routing.selected(player)==null) info=RouterItem.label("sample");
         }
         panel(g,font,title,info,tone,Double.NaN,detail);
@@ -412,6 +425,63 @@ final class FieldClient {
         }
     }
 
+    // Track only this scanner's markers so leaving the radius clears the old spiral immediately.
+    private static final List<Particle> beacon=new ArrayList<>();
+    private static BlockPos beaconAt;
+    private static void clearBeacon(){
+        for(var particle:beacon)particle.remove();
+        beacon.clear();
+        beaconAt=null;
+    }
+
+    // Local only. No chunk lookups or network particles for a distant, estimated target.
+    private static void scanTrail(ClientTickEvent.Post event) {
+        var mc=Minecraft.getInstance();
+        var player=mc.player;
+        if(player==null||mc.level==null||mc.options.hideGui||mc.level.dimension()!=Level.OVERWORLD
+                ||player.isSpectator()||!(player.getMainHandItem().getItem() instanceof ScannerItem)){
+            if(beaconAt!=null)clearBeacon();
+            return;
+        }
+        if(mc.isPaused())return;
+        long t=mc.level.getGameTime();
+        if((t&1)!=0)return;
+        var data=ScannerItem.data(player.getMainHandItem());
+        var lock=ScannerItem.target(data);
+        if(lock==null){clearBeacon();return;}
+        Vec3 target=lock.pos().getCenter();
+        Vec3 origin=player.position().add(0,1.1,0);
+        Vec3 delta=target.subtract(origin);
+        double horizontal=delta.horizontalDistance();
+        // A short pulse travels out from the player, never toward an estimated underground Y.
+        if(horizontal>2) {
+            long age=t-ScannerItem.scanTime(data);
+            double step=1.4+Math.floorMod(age,32)*.24;
+            if(step<horizontal) {
+                double grade=lock.confirmed()?Mth.clamp(delta.y/horizontal,-.27,.27):0;
+                Vec3 pulse=origin.add(delta.x*step/horizontal,grade*step,delta.z*step/horizontal);
+                mc.level.addParticle(ParticleTypes.END_ROD,pulse.x,pulse.y,pulse.z,0,.006,0);
+                mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK,pulse.x,pulse.y+.03,pulse.z,0,.025,0);
+            }
+        }
+        if(!lock.confirmed()||player.position().add(0,.5,0).distanceToSqr(target)>48*48){clearBeacon();return;}
+        if(!lock.pos().equals(beaconAt)){clearBeacon();beaconAt=lock.pos();}
+        beacon.removeIf(p->!p.isAlive());
+        // Use the local engine for this bounded two-particle marker. The ordinary
+        // level path drops END_ROD past 32 blocks and on Minimal particles.
+        for(int i=0;i<2;i++){
+            double angle=t*.20+i*Math.PI;
+            double h=.75+Math.floorMod(t+i*20,40)*.09;
+            var rod=mc.particleEngine.createParticle(ParticleTypes.END_ROD,target.x+.38*Math.cos(angle),target.y+h,
+                target.z+.38*Math.sin(angle),0,.02,0);
+            if(rod!=null){
+                // A resource reload can discard particles without aging them out.
+                if(beacon.size()>=72)beacon.removeFirst().remove();
+                beacon.add(rod);
+            }
+        }
+    }
+
     private static void scanner(GuiGraphics g, Font font, Player player, ItemStack stack) {
         CompoundTag tag = ScannerItem.data(stack);
         ScannerItem.Lock lock = ScannerItem.target(tag);
@@ -447,9 +517,9 @@ final class FieldClient {
         g.pose().pushPose();
         g.pose().translate(8, 42, 0);
         g.pose().scale(scale, scale, 1f);
-        g.fill(0, 0, width, h, BG);
-        g.fill(0, 0, width, 14, BAR);
-        g.fill(0, 0, 2, h, accent);
+        dev.frontier.client.FrontierUi.hud(g, 0, 0, width, h);
+        g.fill(2, 2, width - 2, 14, BAR);
+        g.fill(2, 2, 4, h - 2, accent);
         g.drawString(font, title, 8, 3, WHITE, false);
         g.drawString(font, info, 8, 18, MUTED, false);
         if (detail!=null) g.drawString(font, detail, 8, 30, accent, false);

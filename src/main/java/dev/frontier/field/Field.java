@@ -110,6 +110,7 @@ public final class Field {
         ENTITIES.register(modBus);
         FEATURES.register(modBus);
         modBus.addListener(Field::capabilities);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, SiteClearing::use);
         SiteRoutes.install();
         LiftPadBlock.install();
         if (FMLEnvironment.dist.isClient()) FieldClient.install();

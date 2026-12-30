@@ -52,5 +52,95 @@
         "stream": false
       }
     ]
+  },
+  "machine.roller": {
+    "sounds": [
+      {
+        "name": "frontier:machine/roller",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.kiln": {
+    "sounds": [
+      {
+        "name": "frontier:machine/kiln",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.quench": {
+    "sounds": [
+      {
+        "name": "frontier:machine/quench",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.retort": {
+    "sounds": [
+      {
+        "name": "frontier:machine/retort",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.loom": {
+    "sounds": [
+      {
+        "name": "frontier:machine/loom",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.weaver": {
+    "sounds": [
+      {
+        "name": "frontier:machine/weaver",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.uplink": {
+    "sounds": [
+      {
+        "name": "frontier:machine/uplink",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "music.valley_dawn": {
+    "sounds": [
+      {
+        "name": "frontier:music/valley_dawn",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
+  },
+  "music.iron_works": {
+    "sounds": [
+      {
+        "name": "frontier:music/iron_works",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
+  },
+  "music.orbital_dusk": {
+    "sounds": [
+      {
+        "name": "frontier:music/orbital_dusk",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
   }
 }

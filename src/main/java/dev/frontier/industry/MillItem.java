@@ -41,7 +41,7 @@ public final class MillItem extends BlockItem {
             player.displayClientMessage(Component.literal("§c无法装配 · "+plan.message()+"  §7共 "+plan.errors.size()+" 处"),true);
             return InteractionResult.FAIL;
         }
-        if(!placeAll(w,plan))return InteractionResult.FAIL;
+        if(!placeAll(w,plan.states))return InteractionResult.FAIL;
         BlockPos anchor=plan.origin;
         var state=w.getBlockState(anchor);
         if(player instanceof ServerPlayer sp)CriteriaTriggers.PLACED_BLOCK.trigger(sp,anchor,stack);
@@ -51,10 +51,10 @@ public final class MillItem extends BlockItem {
         stack.consume(1,player);
         return InteractionResult.CONSUME;
     }
-    private static boolean placeAll(Level level,MillPlan plan) {
+    static boolean placeAll(Level level,Map<BlockPos,BlockState> states) {
         int before=level.capturedBlockSnapshots.size();
         var undo=new LinkedHashMap<BlockPos,BlockState>();
-        for(var row:plan.states.entrySet()) {
+        for(var row:states.entrySet()) {
             var pos=row.getKey();
             undo.put(pos,level.getBlockState(pos));
             if(level.setBlock(pos,row.getValue(),Block.UPDATE_ALL))continue;

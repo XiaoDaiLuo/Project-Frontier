@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "SIS",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "S": {
+      "item": "frontier:steel_plate"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    }
+  },
+  "result": {
+    "id": "frontier:trial_chuck",
+    "count": 1
+  }
+}

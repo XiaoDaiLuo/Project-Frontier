@@ -54,8 +54,8 @@ public final class SurveyMarker {
         var name=BuiltInRegistries.BLOCK.byId(pin.block()).getName().getString();
         String text=name+"  ·  "+heading+" "+Math.round(dp.horizontalDistance())+" m"+(rise==0?"":rise>0?"  上 "+rise:"  下 "+(-rise));
         int width=mc.font.width(text)+16,x=(g.guiWidth()-width)/2,y=g.guiHeight()-(FieldPlan.visible()?115:84);
-        g.fill(x,y,x+width,y+16,0xe20c2029);
-        g.fill(x,y,x+2,y+16,0xffffb957);
+        dev.frontier.client.FrontierUi.hud(g,x,y,width,16);
+        g.fill(x+2,y+3,x+4,y+13,0xffffb957);
         g.drawString(mc.font,text,x+8,y+4,0xffffecd1,false);
     }
 }

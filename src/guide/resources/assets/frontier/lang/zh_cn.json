@@ -1,0 +1,19 @@
+{
+  "guide.frontier.jei.sample": "试验台 · 制样",
+  "guide.frontier.jei.study": "科研 · 读数与直交",
+  "guide.frontier.jei.device": "设备 · 投产与登记",
+  "guide.frontier.idle": "未模拟 · 等待区块运行或登记托管",
+  "guide.frontier.remote": "托管设备 · 请在分厂面板核对运行状态",
+  "guide.frontier.output": " · 检查出料口和副产物",
+  "guide.frontier.wrong_fluid": " · 先抽走进液槽中的异种流体",
+  "guide.frontier.pump_power": " · 供电不足，每桶需 240 FE",
+  "guide.frontier.flow.48": "出口积压 · 检查方向和收料空间",
+  "guide.frontier.flow.50": "发货电力不足",
+  "guide.frontier.flow.55": "红石锁定",
+  "guide.frontier.flow.56": "货运接口就绪",
+  "guide.frontier.flow.57": "航线失效 · 用芯片重新绑定",
+  "guide.frontier.flow.58": "对端未模拟 · 等待区块运行",
+  "guide.frontier.flow.59": "领地边界阻断 · 核对两端归属",
+  "guide.frontier.bench": "主世界试验台 · 右击查看本队进度",
+  "guide.frontier.bench_active": "试验台工作中"
+}

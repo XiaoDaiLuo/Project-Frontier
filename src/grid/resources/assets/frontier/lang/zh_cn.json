@@ -1,7 +1,7 @@
 {
   "block.frontier.hearth_generator": "炭火发电机",
   "block.frontier.line_tap": "配电端子",
-  "item.frontier.wire_spool": "架线钳",
+  "item.frontier.wire_spool": "架线盘",
   "block.frontier.pylon": "高架输电塔",
   "block.frontier.accumulator": "储能柜",
   "block.frontier.wind_rotor": "迎风转子",
@@ -48,7 +48,7 @@
   "grid.frontier.tip.line_tap": "1,024 FE/t · 24 格 · 最多 4 路",
   "grid.frontier.tip.resonant_tap": "8,192 FE/t · 48 格 · 最多 4 路",
   "grid.frontier.tip.tap": "底面贴机器，潜行空手右击切换方向",
-  "grid.frontier.tip.wire_spool": "依次右击两个端子或输电塔架线",
+  "grid.frontier.tip.wire_spool": "依次右击端子、电杆或塔。每新接一跨用 1 根导线，线盘可重复使用。",
   "grid.frontier.tip.cut": "第二次潜行右击剪线，潜行右击空气取消",
   "grid.frontier.tip.anchor": "起点  %s / %s / %s",
   "grid.frontier.tip.pylon": "高 4 格 · 塔距 64 格 · 8 路 · 电网增容 8,192 FE/t",

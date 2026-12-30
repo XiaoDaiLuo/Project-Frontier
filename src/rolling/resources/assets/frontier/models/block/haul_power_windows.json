@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","render_type":"minecraft:translucent","textures":{"particle":"frontier:block/haul_steel","shield":"frontier:block/haul_shield"},"elements":[{"from":[4.5,8,-9],"to":[11.5,14.5,-8.825],"faces":{"north":{"texture":"#shield","uv":[0,0,14,13]}}},{"from":[4.5,8,24.825],"to":[11.5,14.5,25],"faces":{"south":{"texture":"#shield","uv":[0,0,14,13]}}}]}

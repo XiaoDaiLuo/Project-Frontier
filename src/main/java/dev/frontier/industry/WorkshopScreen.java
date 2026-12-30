@@ -86,7 +86,7 @@ public final class WorkshopScreen extends Screen {
     private void center(GuiGraphics g,String msg,int mid,int top,int color){text(g,msg,mid-font.width(msg)/2,top,color);}
     private void key(GuiGraphics g,int mx,int my,int left,int top,int length,String msg,boolean accent){
         boolean hover=hit(mx,my,left,top,length,17);
-        area(g,left,top,length,17,hover?SELECT:accent?0xff24544f:PLATE);
+        dev.frontier.client.FrontierUi.button(g,left,top,length,17,hover?1:(accent?2:0));
         center(g,msg,left+length/2,top+4,accent?MINT:BRIGHT);
     }
     private boolean overhead(){return pitch==90f&&yaw==0f;}
@@ -222,7 +222,7 @@ public final class WorkshopScreen extends Screen {
         var d=Mill.design(p.state());
         if(d==null||d.motion==null||d.motion.length==0)return;
         var renderer=minecraft.getBlockRenderer().getModelRenderer();
-        var atlas=buffers.getBuffer(Sheets.cutoutBlockSheet());
+        var rand=net.minecraft.util.RandomSource.create(42);
         pose.pushPose();
         pose.translate(p.x()-d.core.x,p.y()-d.core.y,p.z()-d.core.z);
         for(var member:d.motion){
@@ -234,7 +234,10 @@ public final class WorkshopScreen extends Screen {
             var model=minecraft.getModelManager().getModel(id);
             pose.pushPose();
             MillRenderer.transform(pose,member,t);
-            renderer.renderModel(pose.last(),atlas,p.state(),model,1,1,1,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY);
+            for(RenderType rt:model.getRenderTypes(p.state(),rand,ModelData.EMPTY)){
+                var buf=buffers.getBuffer(rt==RenderType.translucent()?Sheets.translucentCullBlockSheet():Sheets.cutoutBlockSheet());
+                renderer.renderModel(pose.last(),buf,p.state(),model,1,1,1,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,ModelData.EMPTY,rt);
+            }
             pose.popPose();
         }
         pose.popPose();
@@ -318,8 +321,9 @@ public final class WorkshopScreen extends Screen {
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
         if(minecraft.level==null)Landing.backdrop(g,width,height);
-        g.fill(0,0,width,height,0x9906181e);area(g,x,y,w,h,DEEP);area(g,x+2,y+2,w-4,24,INK);
-        area(g,x+3,y+3,3,22,GOLD);
+        g.fill(0,0,width,height,0x9906181e);
+        dev.frontier.client.FrontierUi.panel(g,x,y,w,h);
+        dev.frontier.client.FrontierUi.header(g,x+2,y+2,w-4,24);
         key(g,mx,my,x+w-27,y+5,19,"×",false);
         detail=null;
         if(indexOpen){index(g,mx,my);return;}
@@ -328,7 +332,7 @@ public final class WorkshopScreen extends Screen {
         key(g,mx,my,mid-91,y+5,18,"<",false);key(g,mx,my,mid+73,y+5,18,">",false);
         center(g,(page+1)+" / "+guides.size()+"   "+lesson().name,mid,y+10,BRIGHT);
         int side=x+w-legendX-7;
-        area(g,legendX,vy,side,vh,INK);
+        dev.frontier.client.FrontierUi.card(g,legendX,vy,side,vh);
         text(g,"本步新增",legendX+8,vy+7,MINT);
         int index=0,row=Math.clamp((vh-23)/Math.max(1,legend.size()),14,20);hovered=null;
         for(var id:legend.keySet()){
@@ -344,7 +348,7 @@ public final class WorkshopScreen extends Screen {
         long wiring=lesson().cables.stream().filter(c->c.action(step)).count();
         if(wiring>0&&vh>=43+row*index){
             boolean cut=lesson().cables.stream().anyMatch(c->c.removal()==step);
-            text(g,(cut?"拆线  ×":"架线钳  ×")+wiring+" 段",legendX+8,vy+26+row*index,cut?0xffff805e:GOLD);
+            text(g,(cut?"拆线  ×":"架线盘  ×")+wiring+" 段",legendX+8,vy+26+row*index,cut?0xffff805e:GOLD);
             index++;
         }
         if(vh>=22+row*index+43)text(g,overhead()?"悬停查接口":"左键拖动旋转",legendX+8,vy+vh-37,SUB);

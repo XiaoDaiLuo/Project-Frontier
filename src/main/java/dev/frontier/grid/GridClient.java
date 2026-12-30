@@ -23,6 +23,7 @@ final class GridClient {
         bus.addListener(GridClient::screens);
         NeoForge.EVENT_BUS.addListener(LaunchRenderer::placement);
         NeoForge.EVENT_BUS.addListener(GridProjection::render);
+        NeoForge.EVENT_BUS.addListener(GridProjection::pole);
         NeoForge.EVENT_BUS.addListener(WireRenderer::preview);
     }
 

@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CBC",
+    "IOI",
+    "FJF"
+  ],
+  "key": {
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "B": {
+      "item": "frontier:control_board"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "O": {
+      "item": "minecraft:barrel"
+    },
+    "F": {
+      "item": "frontier:frame"
+    },
+    "J": {
+      "item": "frontier:coupler"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_head",
+    "count": 2
+  }
+}

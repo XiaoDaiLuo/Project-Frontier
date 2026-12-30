@@ -102,7 +102,6 @@ public final class DispatchBlock extends Block implements EntityBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos,
             Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sender && world.getBlockEntity(pos) instanceof DispatchBoard board
                 && board.canUse(player)) {
             sender.openMenu(board, buf -> buf.writeBlockPos(pos));
@@ -114,7 +113,7 @@ public final class DispatchBlock extends Block implements EntityBlock {
             List<Component> lines, TooltipFlag flag) {
         if (DispatchArchive.ticket(stack) != null)
             lines.add(Component.literal("§6已封存 · 在原存档放置一次，恢复进度与纪录。"));
-        lines.add(Component.literal("§b空手右击选择合同。确认后六面收货，每轮 30 秒。"));
+        lines.add(Component.literal("§b右击选择合同。确认后六面收货，每轮 30 秒。"));
         lines.add(Component.literal("§7红石暂停计时和收货。用镐拆下可封存进度。"));
     }
 }

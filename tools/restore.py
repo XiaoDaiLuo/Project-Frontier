@@ -1,4 +1,4 @@
-"""Restore the local build inputs from the checked-in locks. Python 3.11+."""
+"""Restore the local build inputs from the three checked-in locks. Python 3.11+."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -18,6 +18,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from package_server import FORGE_CDN, INSTALLER, MC, NF, OFFICIAL, public_url
 
 ROOT = Path(__file__).resolve().parents[1]
+DANGO = 'https://github.com/1gbc/DangoMusic-CommunityEdition'
 MAVEN = {'maven.neoforged.net': '/releases/', 'repo.maven.apache.org': '/maven2/',
          'libraries.minecraft.net': '/'}
 VANILLA = {f'libraries/net/minecraft/server/{MC}/server-{MC}.jar': 'server.jar',
@@ -51,7 +52,7 @@ class Asset:
 def client_assets(root, mods=None):
     if mods is None:
         mods = json.loads(safe_path(root, 'mods.lock.json').read_bytes())
-    if (len(mods) != 27 or sum(m['side'] == 'both' for m in mods) != 19
+    if (len(mods) != 28 or sum(m['side'] == 'both' for m in mods) != 20
             or sum(m['key'] == 'shaders' for m in mods) != 1
             or any(len({m[key] for m in mods}) != len(mods) for key in ('key', 'projectID', 'fileID'))):
         raise ValueError('Incomplete or duplicate CurseForge lock')
@@ -67,6 +68,19 @@ def client_assets(root, mods=None):
             raise ValueError(f'Unexpected CurseForge entry: {name!r}')
         folder = 'shaderpacks' if shader else 'mods'
         yield Asset(f'{folder}/{name}', (url,), 'sha1', row['sha1'], row['size'])
+
+    lock = json.loads(safe_path(root, 'dango.lock.json').read_bytes())
+    version = lock['version']
+    expected = [f'dangomusicce-{version}+{MC}-neoforge.jar',
+                f'dangomusicce-{version}-source-bundle.zip', 'SHA256SUMS.txt']
+    if (lock['repository'] != DANGO or lock['license'] != 'GPL-3.0-only' or lock['side'] != 'client'
+            or not re.fullmatch(r'\d+\.\d+\.\d+', version)
+            or [row['name'] for row in lock['files']] != expected):
+        raise ValueError('Expected the Dango CE client, matching source bundle and upstream checksums')
+    for row in lock['files']:
+        name = row['name']
+        url = f'{DANGO}/releases/download/{version}/{quote(name)}'
+        yield Asset('dango-ce/' + name, (url,), 'sha256', row['sha256'])
 
 
 def server_source(path, url):

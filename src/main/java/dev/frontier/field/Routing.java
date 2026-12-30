@@ -3,13 +3,18 @@ package dev.frontier.field;
 import dev.frontier.sky.ClientChunks;
 import dev.frontier.grid.ClaimAccess;
 import dev.frontier.industry.Mill;
+import dev.frontier.industry.BeltSlope;
+import dev.frontier.bridge.BuildSupply;
+import dev.frontier.industry.FreightContainer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
@@ -36,8 +41,12 @@ final class Routing {
     enum Flag { READY, SHORT, MATCH, BAD }
     record Cell(BlockPos pos, BlockState state, Direction dir, Flag flag) {}
     record Plan(Material material, RoutePath.Pin start, RoutePath.Pin end, RoutePath.Path path, List<Cell> cells, int needed, int available,
-                int matched, int blocked, String error, BlockPos firstBad) {
+                int matched, int blocked, String error, BlockPos firstBad, RouterItem.Mark mark) {
         boolean canBuild() { return error==null && needed<=available && blocked==0; }
+        boolean current(ServerPlayer player) {
+            return Objects.equals(mark,RouterItem.mark(player.getMainHandItem()))
+                && (mark==null || mark.issue(player,material)==null);
+        }
     }
 
     static String id(Block b) {
@@ -59,9 +68,12 @@ final class Routing {
     }
 
     static RoutePath.Pin pin(Player player, Material material, BlockPos hit, Direction face) {
+        if (!loaded(player.level(),hit)) return new RoutePath.Pin(hit,null);
         BlockState base=player.level().getBlockState(hit);
+        if (BELTS.contains(material.key()) && BeltSlope.isCap(base)
+                && player.level().getBlockState(hit.below()).is(material.block())) return new RoutePath.Pin(hit.below(),null);
         if (open(base) || material.flow() && base.is(material.block())) return new RoutePath.Pin(hit,null);
-        return new RoutePath.Pin(hit.relative(face), material.flow() && (base.hasBlockEntity() || Mill.formed(base)) ? face : null);
+        return new RoutePath.Pin(hit.relative(face), material.flow() && (base.hasBlockEntity() || Mill.formed(base) || BeltSlope.isCap(base)) ? face : null);
     }
 
     private static boolean loaded(Level level, BlockPos pos) {
@@ -112,6 +124,12 @@ final class Routing {
         if (!ClaimAccess.canEdit(p,host) || !linked(level,host,pin.pos())) return "claim";
         BlockState state=level.getBlockState(host);
         if (!m.flow()) return "port";
+        if (BeltSlope.rise(state)!=0) {
+            var root=BeltSlope.root(host,state);
+            if (m.wet() || !BeltSlope.port(state,pin.port(),source)
+                    || !BeltSlope.paired(level.getBlockState(root),level.getBlockState(root.above()))) return "port";
+            return ClaimAccess.canEdit(p,root) && ClaimAccess.canEdit(p,root.above()) ? null : "claim";
+        }
         // Every hatch is a physical endpoint, including the un-ticked shell
         // blocks. A slot may be temporarily full or asleep, but its role,
         // outward normal and medium are permanent, also for secondary lanes.
@@ -128,9 +146,18 @@ final class Routing {
                     || !Mill.complete(level,controller,core)) return "port";
             return null;
         }
+        // A shell cell has no inventory of its own. Both the preview and the
+        // server use the same footprint check without exposing stock to clients.
+        if (state.getBlock() instanceof FreightContainer) {
+            if (m.wet()) return "port";
+            var origin=FreightContainer.origin(host,state);
+            if (!FreightContainer.assembled(level,origin,state)) return "port";
+            return FreightContainer.permits(p,origin,state) ? null : "claim";
+        }
         if (!state.hasBlockEntity()) return "port";
         BlockPos other=ClaimAccess.remoteChestHalf(host,state);
         if (other!=null) {
+            if (!loaded(level,other)) return "unloaded";
             if (!linked(level,host,other) || !ClaimAccess.canEdit(p,other)) return "claim";
             var mate=level.getBlockState(other);
             if (!mate.is(state.getBlock()) || !host.equals(ClaimAccess.remoteChestHalf(other,mate))) return "port";
@@ -160,11 +187,12 @@ final class Routing {
         issue=hostIssue(p,pin,material,true);
         if (issue!=null) return issue;
         BlockState actual=p.level().getBlockState(pin.pos());
+        if (BELTS.contains(material.key()) && BeltSlope.isCap(actual))
+            return p.level().getBlockState(pin.pos().below()).is(material.block()) ? null : "obstacle";
         return open(actual) || actual.is(material.block()) ? null : "obstacle";
     }
     static int available(Player player, Material material) {
-        if (player.hasInfiniteMaterials()) return Integer.MAX_VALUE;
-        return Construction.stock(player).getOrDefault(material.block().asItem(),0);
+        return BuildSupply.available(player,material.block().asItem());
     }
 
     /** Preserve existing links, including any connection state or inventory they hold. */
@@ -179,18 +207,30 @@ final class Routing {
         BlockState state=level.getBlockState(pin.pos());
         return state.is(m.block()) ? state.getValue(BlockStateProperties.FACING) : null;
     }
+    private static RoutePath.Step fixed(Level level,Material m,RoutePath.Pin pin) {
+        if (!loaded(level,pin.pos())) return null;
+        BlockPos root=BeltSlope.root(pin.pos(),level.getBlockState(pin.pos()));
+        BlockState state=level.getBlockState(root);
+        if (!state.is(m.block())) return null;
+        return new RoutePath.Step(root,state.getValue(BlockStateProperties.FACING),BeltSlope.rise(state));
+    }
     static RoutePath.Path path(Player player, Material m, RoutePath.Pin start, RoutePath.Pin end, int order) {
         // A held use key fires repeatedly on the same support, including after
         // the interaction cooldown. Keep that mark; do not spend a single link.
         if(start.equals(end)) return new RoutePath.Path(List.of(),1,0,"","same");
         Level level=player.level();
+        if (BELTS.contains(m.key()))
+            return RoutePath.belts(start,end,order,player.getDirection(),fixed(level,m,start),fixed(level,m,end));
         return RoutePath.between(start,end,order,player.getDirection(),linkOutput(level,m,start),linkOutput(level,m,end));
     }
     static Plan plan(Player player, Material m, RoutePath.Pin start, RoutePath.Pin end, int order) {
         Level level=player.level();
         RoutePath.Path path=path(player,m,start,end,order);
+        var mark=RouterItem.mark(player.getMainHandItem());
+        if (mark!=null && (!mark.pin().equals(start) || mark.turn()!=order || mark.issue(player,m)!=null))
+            return new Plan(m,start,end,path,List.of(),0,0,0,0,"expired",start.pos(),mark);
         int stock=available(player,m);
-        if (path.error()!=null) return new Plan(m,start,end,path,List.of(),0,stock,0,0,path.error(),end.pos());
+        if (path.error()!=null) return new Plan(m,start,end,path,List.of(),0,stock,0,0,path.error(),end.pos(),mark);
         List<Cell> cells=new ArrayList<>(path.length());
         int needed=0, matched=0, blocked=0;
         String error=null;
@@ -207,18 +247,19 @@ final class Routing {
             if (issue==null && m.flow() && prev!=null && !linked(level,prev,pos)) issue="claim";
             BlockState target=m.block().defaultBlockState();
             if (m.flow()) target=target.setValue(BlockStateProperties.FACING,out);
+            if (step.rise()!=0) target=BeltSlope.withRise(target,step.rise());
             if (target.hasProperty(BlockStateProperties.AXIS)) target=target.setValue(BlockStateProperties.AXIS,out.getAxis());
             boolean existing=false;
             if (issue==null) {
                 BlockState actual=level.getBlockState(pos);
                 if (actual.is(m.block())) {
-                    if (aligned(actual,out)) {
+                    if (aligned(actual,out) && BeltSlope.rise(actual)==step.rise()) {
                         existing=true;
                         target=actual;
                     }
                     else issue="orientation";
                 } else if (m.flow() && id(actual.getBlock()).equals(m.wet() ? "manifold" : "meter")) {
-                    if (i>0 && i<path.length()-1 && incoming==out && actual.getValue(BlockStateProperties.FACING)==out) {
+                    if (step.rise()==0 && i>0 && i<path.length()-1 && incoming==out && actual.getValue(BlockStateProperties.FACING)==out) {
                         existing=true;
                         target=actual;
                     } else issue="straight";
@@ -226,9 +267,21 @@ final class Routing {
                     issue="obstacle";
                 }
             }
+            BlockPos problem=pos;
+            if (issue==null && step.rise()!=0) {
+                var high=pos.above();
+                problem=high;
+                issue=permission(player,high);
+                if (issue==null) {
+                    var actual=level.getBlockState(high);
+                    if (existing) {
+                        if (!BeltSlope.paired(target,actual)) issue="orientation";
+                    } else if (!open(actual) || !level.isUnobstructed(BeltSlope.cap(target),high,context)) issue="obstacle";
+                }
+            }
             Flag flag;
             if (issue!=null) {
-                if (error==null) {error=issue;bad=pos;}
+                if (error==null) {error=issue;bad=problem;}
                 flag=Flag.BAD; ++blocked;
             } else if (existing) {
                 ++matched; flag=Flag.MATCH;
@@ -238,6 +291,6 @@ final class Routing {
             cells.add(new Cell(pos,target,out,flag));
             prev=pos; incoming=out;
         }
-        return new Plan(m,start,end,path,cells,needed,stock,matched,blocked,error,bad);
+        return new Plan(m,start,end,path,cells,needed,stock,matched,blocked,error,bad,mark);
     }
 }

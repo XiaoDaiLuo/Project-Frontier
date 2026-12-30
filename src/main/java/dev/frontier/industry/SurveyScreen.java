@@ -89,7 +89,7 @@ public final class SurveyScreen extends AbstractContainerScreen<SurveyMenu> {
             case 6->"核对液种与管线方向。拿起便携液罐左击进液槽，可回收旧液。";
             case 7->"淬石床下方需要静止熔岩源。请用不燃方块将熔岩与水隔开。";
             case 16,17->"钻机紧贴矿点正上方。硬度过高的矿点需改用涡轮钻机。";
-            case 32->"用架线钳连接端子和铁塔，端子背面贴住设备。";
+            case 32->"用架线盘连接端子和铁塔，端子背面贴住设备。";
             case 33,58->"确认目标区块已加载。即使远处有画面，设备也可能暂停运转。";
             case 36->"检查端子的隔离开关，再核对传输模式和接触面。";
             case 37->"需求达到线路上限。给大功率设备单独铺设一条线路。";
@@ -107,15 +107,16 @@ public final class SurveyScreen extends AbstractContainerScreen<SurveyMenu> {
     @Override protected void renderBg(GuiGraphics g,float delta,int x,int y){
         int mx=x-leftPos,my=y-topPos,w=imageWidth,h=imageHeight;
         g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
-        rect(g,0,0,w,h,RIM);rect(g,1,1,w-2,h-2,INK);
+        dev.frontier.client.FrontierUi.panel(g,0,0,w,h);
+        dev.frontier.client.FrontierUi.header(g,3,3,w-6,20);
         rect(g,8,9,3,11,TINT[1]);text(g,"车间巡检",16,10,LIGHT);
         String area="半径 48 格  /  管带 "+menu.report.links()+" 段";
         if(menu.report.partial())area="密集区 · 局部取样";
         right(g,area,w-10,10,menu.report.partial()?TINT[1]:MUTED);
         for(int i=0;i<4;i++){
             int bx=8+i*tabWidth();
-            rect(g,bx,26,tabWidth()-3,19,i==tab?RIM:PLATE);
-            if(tab==i)rect(g,bx,43,tabWidth()-3,2,TINT[i]);
+            dev.frontier.client.FrontierUi.button(g,bx,26,tabWidth()-3,19,i==tab?2:0);
+            if(tab==i)rect(g,bx+2,43,tabWidth()-7,2,TINT[i]);
             String txt=TABS[i]+"  "+menu.report.totals()[i];
             text(g,txt,bx+(tabWidth()-font.width(txt))/2,31,TINT[i]);
         }
@@ -123,8 +124,8 @@ public final class SurveyScreen extends AbstractContainerScreen<SurveyMenu> {
         if(hover>=0)focus=hover;
         for(int i=0;i<capacity&&offset+i<rows.size();i++){
             int index=i+offset;Row r=rows.get(index);int by=51+i*23;
-            rect(g,8,by,w-20,21,focus==index?RIM:PLATE);
-            rect(g,8,by,2,21,TINT[tab]);
+            dev.frontier.client.FrontierUi.button(g,8,by,w-20,21,focus==index?1:0);
+            rect(g,10,by+2,2,17,TINT[tab]);
             g.renderItem(new ItemStack(block(r)),13,by+2);
             text(g,clip(block(r).getName().getString(),81),34,by+6,LIGHT);
             text(g,label(r),120,by+6,TINT[tab]);

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RGR",
+    "VGV"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:rail"
+    },
+    "G": {
+      "item": "frontier:girder"
+    },
+    "V": {
+      "item": "frontier:rivet"
+    }
+  },
+  "result": {
+    "id": "frontier:haul_beam",
+    "count": 16
+  }
+}

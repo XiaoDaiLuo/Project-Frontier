@@ -41,12 +41,13 @@ public final class Catalog {
     }
 
     public static final class Process {
+        public String id; // Named process ID for explicitly pinned industrial recipes.
         public String machine;
         public int ticks;
         public Amount[] inputs, outputs, consume, produce;
         private transient String preset;
         /** Content ID rather than a list index. Reordering a recipe file cannot select another job. */
-        String presetKey(){
+        public String presetKey(){
             if(preset!=null)return preset;
             var text=new StringBuilder(machine);
             for(var group:new Amount[][]{inputs,consume,outputs,produce}){

@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="frontier"
-version="1.1.0"
+version="1.2.0-beta.1"
 displayName="拓境工业 · Project Frontier"
 authors="Frontier Workshop"
 logoFile="frontier.png"
@@ -11,6 +11,10 @@ logoBlur=false
 description='''Industrial expeditions, power grids, automatic production and deep space engineering. 为工业远征、立体工厂和多人合作设计。'''
 [[mixins]]
 config="frontier.mixins.json"
+[[mixins]]
+config="frontier.core.mixins.json"
+[[mixins]]
+config="frontier.remote.mixins.json"
 [[dependencies.frontier]]
 modId="neoforge"
 type="required"

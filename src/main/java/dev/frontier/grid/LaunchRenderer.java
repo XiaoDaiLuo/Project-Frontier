@@ -126,20 +126,20 @@ final class LaunchRenderer implements BlockEntityRenderer<LaunchPad> {
                 poses.pushPose();
                 poses.mulPose(Axis.YP.rotationDegrees(90 * side));
                 float out = release * 5.5f;
-                mesh.box(3, 18, -.72f, 13, 23, 1.5f, 18);
+                mesh.box(3, 18, -0.5f, 13, 23, 1.5f, 18);
                 mesh.box(2, 12 + out, 1, 14, 22, 3, 17);
                 mesh.box(7, 12 + out, 3, 14, 15 + out, 9, 17);
-                mesh.box(release > .55 ? 4 : 6, 11.8f + out, 8, 13.8f, 15.2f + out, 10, 17.2f);
+                mesh.box(release > .55 ? 4 : 6, 12f + out, 8, 14f, 15f + out, 10, 17f);
                 poses.popPose();
             }
         }
-        poses.translate(0, height * 16 + 1.4f, 0);
+        poses.translate(0, height * 16 + 1.5f, 0);
         if (flight) poses.mulPose(Axis.YP.rotationDegrees(58 * smooth((age - 22) / 130)));
-        // Throat, nozzle, pressure shell and heat shielding.
+        // Throat, nozzle, pressure shell and heat shielding (exact 0.5-voxel aligned!).
         mesh.box(7,-6,0,-6,6,4,6);
         mesh.box(3,-5,4,-5,5,8,5);
         mesh.box(2,-6,5,-6,6,7,6);
-        mesh.box(4,-4,-.3f,-4,4,.1f,4);
+        mesh.box(4,-4,-0.5f,-4,4,0f,4);
         mesh.box(7,-8,8,-8,8,16,8);
         mesh.box(3,-9,16,-9,9,19,9);
         mesh.box(0,-8,19,-8,8,49,8);
@@ -174,40 +174,38 @@ final class LaunchRenderer implements BlockEntityRenderer<LaunchPad> {
         // A reinforced spine surrounds four drop tanks and the high cabin.
         m.box(0, -5, 19, -10, 5, 49, -8);
         m.box(3, -5, 52, -9, 5, 59, -8);
-        m.box(4, -4, 64, -6.3f, 4, 68, -6);
-        m.box(7, -1, 64, -6.5f, 1, 68, -6.3f);
-        m.box(2, -5, 54, -9.3f, 5, 56, -9);
-        m.box(7, -3.65f, 11, -13, 3.65f, 15.7f, -8);
-        m.box(3, -2.6f, 25, -14, 2.6f, 29, -10);
+        m.box(4, -4, 64, -6.5f, 4, 68, -6);
+        m.box(7, -1, 64, -7.0f, 1, 68, -6.5f);
+        m.box(2, -5, 54, -9.5f, 5, 56, -9);
+        m.box(7, -3.5f, 11, -13, 3.5f, 15.5f, -8);
+        m.box(3, -2.5f, 25, -14, 2.5f, 29, -10);
         m.box(7, -3, 0, -19, 3, 3, -13);
         m.box(2, -3.5f, 3, -19.5f, 3.5f, 5, -12.5f);
         m.box(1, -4, 5, -20, 4, 14, -12);
         m.box(0, -4, 14, -20, 4, 24, -12);
-        m.box(11, -4.3f, 15, -20.3f, 4.3f, 18, -11.7f);
-        m.box(2, -4.3f, 24, -20.3f, 4.3f, 27, -11.7f);
+        m.box(11, -4.5f, 15, -20.5f, 4.5f, 18, -11.5f);
+        m.box(2, -4.5f, 24, -20.5f, 4.5f, 27, -11.5f);
         m.box(0, -3, 27, -19, 3, 31, -13);
         m.box(3, -2, 31, -18, 2, 33, -14);
         m.box(9, -1, 33, -17, 1, 34.5f, -15);
         m.box(3, -1.5f, 6, -23, 1.5f, 15, -20);
-        m.box(6, -1, 6.5f, -23.2f, 1, 9, -23);
+        m.box(6, -1, 6.5f, -23.5f, 1, 9, -23);
         if (digit > 0) {
-            m.box(7,-6,38,-10.4f,6,48,-10);
+            m.box(7,-6,38,-10.5f,6,48,-10);
             int ink = digit <= 3 ? 6 : 4;
             if (digit == 10) {
                 number(m, 1, 3.5f, ink);
-                number(m, 0, -1.7f, ink);
+                number(m, 0, -1.5f, ink);
             } else number(m, digit, 0, ink);
-        } else m.box(10, -5, 38, -10.25f, 5, 48, -10);
+        } else m.box(10, -5, 38, -10.5f, 5, 48, -10);
         if ((side & 1) != 0) {
-            // The antenna wings stay tucked above the boosters until positive
-            // clearance, then pivot as rigid segmented panels.
             m.poses.pushPose();
             m.poses.translate(0, 53, -11);
             m.poses.mulPose(Axis.XP.rotationDegrees(-88 * deployed));
             m.box(2, -2, 0, -1, 2, 4, 1);
             m.box(3, -5, 4, -1, 5, 23, 1);
-            for (int i = 0; i < 3; i++) m.box(15, -4, 4.6f + 6*i, -1.12f, 4, 9.8f + 6*i, 1.12f);
-            m.box(4, -4, 22.7f, -.5f, 4, 23.5f, .5f);
+            for (int i = 0; i < 3; i++) m.box(15, -4, 4.5f + 6*i, -1.5f, 4, 10f + 6*i, 1.5f);
+            m.box(4, -4, 22.5f, -.5f, 4, 23.5f, .5f);
             m.poses.popPose();
         }
     }

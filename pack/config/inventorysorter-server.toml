@@ -1,0 +1,3 @@
+# These menus have dedicated process, contract or power slots. Storage uses vanilla 9x3 / 9x6.
+[blacklists]
+    containerBlacklist = ["frontier:controls", "frontier:grid_panel", "frontier:dispatch_board", "frontier:sky_console", "frontier:flow", "frontier:survey"]

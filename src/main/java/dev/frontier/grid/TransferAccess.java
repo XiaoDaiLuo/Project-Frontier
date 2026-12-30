@@ -43,7 +43,11 @@ public final class TransferAccess {
     @Nullable public static IItemHandler items(BlockEntity owner, @Nullable Direction side, @Nullable IItemHandler delegate) {
         if (delegate == null) return null;
         BlockPos other = across(owner, side);
-        return other == null ? delegate : new ItemGate(owner, other, delegate);
+        return other == null ? delegate : new ItemGate(owner, other, delegate, null);
+    }
+
+    public static IItemHandler pairedItems(BlockEntity owner, BlockEntity partner, IItemHandler handler) {
+        return new ItemGate(owner, partner.getBlockPos(), handler, partner);
     }
 
     @Nullable public static IFluidHandler fluid(BlockEntity owner, @Nullable Direction side, @Nullable IFluidHandler delegate) {
@@ -58,8 +62,13 @@ public final class TransferAccess {
         return other == null ? delegate : new PowerGate(owner, other, delegate);
     }
 
-    private record ItemGate(BlockEntity owner, BlockPos other, IItemHandler source) implements IItemHandler {
-        private boolean open() { return permitted(owner, other); }
+    private record ItemGate(BlockEntity owner, BlockPos other, IItemHandler source, @Nullable BlockEntity partner) implements IItemHandler {
+        private boolean open() {
+            // Never expose a removed half through an old combined inventory after a split or reload.
+            return permitted(owner, other) && (partner == null || !partner.isRemoved()
+                && other.equals(ClaimAccess.chestHalf(owner.getBlockPos(), owner.getBlockState()))
+                && owner.getBlockPos().equals(ClaimAccess.chestHalf(other, partner.getBlockState())));
+        }
         // Keep slot topology stable for caches. Contents, filters and limits
         // are private while closed. A refused insert returns the original stack.
         @Override public int getSlots() { return source.getSlots(); }

@@ -1,86 +1,380 @@
 [
  [
   "accumulator",
+  "Accumulator",
   "chunenggui",
   "cng",
-  "nenggui"
+  "frontier:accumulator",
+  "nenggui",
+  "储能柜"
+ ],
+ [
+  "alu_sheet",
+  "Alloy Panel",
+  "frontier:alu_sheet",
+  "hejinban",
+  "jinban",
+  "qhjb",
+  "qinghejinban",
+  "轻合金板"
+ ],
+ [
+  "alumina",
+  "Alumina",
+  "frontier:alumina",
+  "hualv",
+  "yanghualv",
+  "yhl",
+  "氧化铝"
+ ],
+ [
+  "aluminum_ingot",
+  "Aluminum Ingot",
+  "frontier:aluminum_ingot",
+  "ld",
+  "lvding",
+  "铝锭"
+ ],
+ [
+  "ark",
+  "The Outbound",
+  "fangzhou",
+  "frontier:ark",
+  "haofangzhou",
+  "jinghaofangzhou",
+  "tjhfz",
+  "tuojinghaofangzhou",
+  "拓境号方舟"
+ ],
+ [
+  "avionics",
+  "Flight Computer",
+  "dianzhongshu",
+  "frontier:avionics",
+  "hangdianzhongshu",
+  "hdzs",
+  "zhongshu",
+  "航电中枢"
+ ],
+ [
+  "bauxite",
+  "Bauxite",
+  "frontier:bauxite",
+  "ltk",
+  "lvtukuang",
+  "tukuang",
+  "铝土矿"
  ],
  [
   "bauxite_deposit",
+  "Bauxite Seam",
+  "frontier:bauxite_deposit",
   "kuangziyuandian",
   "ltkzyd",
   "lvtukuangziyuandian",
   "tukuangziyuandian",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "铝土矿资源点"
  ],
  [
   "belt",
+  "Conveyor",
   "chuan song dai",
   "chuansongdai",
   "chuchuansongdai",
   "csd",
+  "frontier:belt",
   "jccsd",
   "jichuchuansongdai",
   "shusongdai",
-  "songdai"
+  "songdai",
+  "基础传送带"
+ ],
+ [
+  "belt_slope_cap",
+  "Upper Conveyor Slope",
+  "daishangduan",
+  "frontier:belt_slope_cap",
+  "podaishangduan",
+  "shangduan",
+  "xiepodaishangduan",
+  "xpdsd",
+  "斜坡带上端"
+ ],
+ [
+  "bitumen",
+  "Bitumen",
+  "frontier:bitumen",
+  "liqing",
+  "lq",
+  "沥青"
+ ],
+ [
+  "blueprint",
+  "Factory Blueprint",
+  "fangyangtuzhi",
+  "frontier:blueprint",
+  "fytz",
+  "lantu",
+  "tuzhi",
+  "yangtuzhi",
+  "放样图纸"
  ],
  [
   "brace",
+  "Diagonal Brace",
   "chengliang",
+  "frontier:brace",
   "xcl",
-  "xiechengliang"
+  "xiechengliang",
+  "斜撑梁"
+ ],
+ [
+  "brine",
+  "Concentrated Brine",
+  "frontier:brine",
+  "nongsuoyanshui",
+  "nsys",
+  "suoyanshui",
+  "yanshui",
+  "浓缩盐水",
+  "盐水"
+ ],
+ [
+  "ceramic",
+  "Insulator",
+  "cijueyuanpian",
+  "frontier:ceramic",
+  "jueyuanpian",
+  "taocijueyuanpian",
+  "tcjyp",
+  "yuanpian",
+  "陶瓷绝缘片"
+ ],
+ [
+  "chip",
+  "Processor",
+  "frontier:chip",
+  "jingpian",
+  "suanjingpian",
+  "ysjp",
+  "yunsuanjingpian",
+  "运算晶片"
  ],
  [
   "coal_deposit",
+  "Coal Seam",
+  "frontier:coal_deposit",
   "meiziyuandian",
   "mzyd",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "煤资源点"
  ],
  [
   "collider",
+  "Lattice Beam Chamber",
+  "frontier:collider",
   "geshuliushi",
   "jgsls",
   "jinggeshuliushi",
   "liushi",
-  "shuliushi"
+  "shuliushi",
+  "晶格束流室"
+ ],
+ [
+  "composite",
+  "Composite Skin",
+  "fhmp",
+  "frontier:composite",
+  "fuhemengpi",
+  "hemengpi",
+  "mengpi",
+  "复合蒙皮"
+ ],
+ [
+  "control_board",
+  "Control Board",
+  "dianluban",
+  "frontier:control_board",
+  "kongban",
+  "kongzhiban",
+  "kzb",
+  "lian-kong-ban",
+  "liankongban",
+  "lkb",
+  "联控板"
+ ],
+ [
+  "coolant",
+  "Coolant",
+  "frontier:coolant",
+  "jiezhi",
+  "lengquejiezhi",
+  "lqjz",
+  "quejiezhi",
+  "冷却介质"
+ ],
+ [
+  "copper_coil",
+  "Copper Winding",
+  "frontier:copper_coil",
+  "tongxianquan",
+  "txq",
+  "xianquan",
+  "铜线圈"
  ],
  [
   "copper_deposit",
+  "Copper Seam",
+  "frontier:copper_deposit",
   "tongziyuandian",
   "tzyd",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "铜资源点"
+ ],
+ [
+  "coupler",
+  "Shaft Coupling",
+  "chailianzhouqi",
+  "frontier:coupler",
+  "kclzq",
+  "kuaichailianzhouqi",
+  "lianzhouqi",
+  "zhouqi",
+  "快拆联轴器"
+ ],
+ [
+  "coupon_armature",
+  "Eccentric Ring",
+  "frontier:coupon_armature",
+  "pianxinshihuan",
+  "pxsh",
+  "shihuan",
+  "xinshihuan",
+  "偏心试环"
+ ],
+ [
+  "coupon_crimp",
+  "Crimp Impression",
+  "frontier:coupon_crimp",
+  "touyayin",
+  "xiantouyayin",
+  "xtyy",
+  "yayin",
+  "线头压印"
+ ],
+ [
+  "coupon_fracture",
+  "Fracture Coupon",
+  "duankou",
+  "frontier:coupon_fracture",
+  "kuangduankou",
+  "shuangkuangduankou",
+  "skdk",
+  "双矿断口"
+ ],
+ [
+  "coupon_grating",
+  "Grating Slide",
+  "dgsc",
+  "dgzc",
+  "duiguangshanchi",
+  "duiguangzhachi",
+  "frontier:coupon_grating",
+  "guangshanchi",
+  "shanchi",
+  "对光栅尺"
+ ],
+ [
+  "coupon_quench",
+  "Quench Coupon",
+  "chaoshipian",
+  "frontier:coupon_quench",
+  "scsp",
+  "shichaoshipian",
+  "shipian",
+  "失超试片"
+ ],
+ [
+  "coupon_radiator",
+  "Radiator Coupon",
+  "frontier:coupon_radiator",
+  "fsmsk",
+  "fushemianshikuai",
+  "mianshikuai",
+  "shemianshikuai",
+  "shikuai",
+  "辐射面试块"
+ ],
+ [
+  "coupon_seal",
+  "Immersion Seal",
+  "fengban",
+  "frontier:coupon_seal",
+  "jfb",
+  "jinfengban",
+  "浸封板"
+ ],
+ [
+  "coupon_travel",
+  "Travel Gauge",
+  "biaochi",
+  "chengbiaochi",
+  "frontier:coupon_travel",
+  "hcbc",
+  "huichengbiaochi",
+  "回程标尺"
+ ],
+ [
+  "crude_oil",
+  "Oil Sand",
+  "frontier:crude_oil",
+  "yousha",
+  "ys",
+  "油砂"
  ],
  [
   "crude_oil_deposit",
+  "Oil Sand Seam",
+  "frontier:crude_oil_deposit",
   "shaziyuandian",
   "youshaziyuandian",
   "yszyd",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "油砂资源点"
  ],
  [
   "depot",
+  "Freight Relay",
+  "frontier:depot",
   "huoyunzhan",
   "huoyunzhongjizhan",
   "hyzjz",
   "jizhan",
   "yunzhongjizhan",
-  "zhongjizhan"
+  "zhongjizhan",
+  "货运中继站"
  ],
  [
   "diamond_deposit",
+  "Diamond Seam",
+  "frontier:diamond_deposit",
   "shiziyuandian",
   "yuandian",
   "ziyuandian",
   "zszyd",
-  "zuanshiziyuandian"
+  "zuanshiziyuandian",
+  "钻石资源点"
  ],
  [
   "dispatch_board",
+  "Freight Inspection Console",
   "dingdan",
+  "frontier:dispatch_board",
   "hetong",
   "lianyunyanshoutai",
   "lyyst",
@@ -88,266 +382,1098 @@
   "yanshoutai",
   "ysh",
   "yst",
-  "yunyanshoutai"
+  "yunyanshoutai",
+  "联运验收台"
+ ],
+ [
+  "dispatch_chip",
+  "Route Chip",
+  "frontier:dispatch_chip",
+  "hangxianxinpian",
+  "hxxp",
+  "xianxinpian",
+  "xinpian",
+  "航线芯片"
+ ],
+ [
+  "distillate",
+  "Distillate",
+  "frontier:distillate",
+  "liufen",
+  "qingzhiliufen",
+  "qzlf",
+  "zhiliufen",
+  "轻质馏分",
+  "馏分"
  ],
  [
   "drill",
+  "Seam Drill",
   "caikuangji",
   "ckj",
   "dimaizuanji",
   "dmzj",
+  "frontier:drill",
   "maizuanji",
-  "zuanji"
+  "zuanji",
+  "地脉钻机"
+ ],
+ [
+  "drive",
+  "Cruise Drive",
+  "frontier:drive",
+  "hangyinqing",
+  "yhyq",
+  "yinqing",
+  "yuanhangyinqing",
+  "远航引擎"
+ ],
+ [
+  "drive_module",
+  "Overdrive Unit",
+  "chaopinmokuai",
+  "cpmk",
+  "frontier:drive_module",
+  "mokuai",
+  "pinmokuai",
+  "超频模块"
+ ],
+ [
+  "efficiency_module",
+  "Economizer",
+  "frontier:efficiency_module",
+  "jienengmokuai",
+  "jnmk",
+  "mokuai",
+  "nengmokuai",
+  "节能模块"
  ],
  [
   "express_belt",
+  "Pulse Conveyor",
   "chongchuansongdai",
   "chuansongdai",
+  "frontier:express_belt",
   "maichongchuansongdai",
   "mccsd",
-  "songdai"
+  "songdai",
+  "脉冲传送带"
  ],
  [
   "factory_lamp",
+  "Workshop Lamp",
   "chejiandeng",
   "cjd",
+  "frontier:factory_lamp",
   "gcd",
   "gongchangdeng",
-  "jiandeng"
+  "jiandeng",
+  "车间灯"
  ],
  [
   "fast_belt",
+  "Rapid Conveyor",
   "chuansongdai",
+  "frontier:fast_belt",
   "kscsd",
   "kuaisuchuansongdai",
   "songdai",
-  "suchuansongdai"
+  "suchuansongdai",
+  "快速传送带"
+ ],
+ [
+  "fertilizer",
+  "Mineral Fertilizer",
+  "feiliao",
+  "frontier:fertilizer",
+  "kuangwufeiliao",
+  "kwfl",
+  "wufeiliao",
+  "矿物肥料"
+ ],
+ [
+  "fiber",
+  "Carbon Fiber",
+  "frontier:fiber",
+  "tanxianwei",
+  "txw",
+  "xianwei",
+  "碳纤维"
+ ],
+ [
+  "field_lens",
+  "Field Lens",
+  "changtoujing",
+  "ctj",
+  "frontier:field_lens",
+  "toujing",
+  "场透镜"
+ ],
+ [
+  "flight_record",
+  "First Flight Record",
+  "frontier:flight_record",
+  "hangjilu",
+  "jilu",
+  "shjl",
+  "shouhangjilu",
+  "首航记录"
+ ],
+ [
+  "fluid_canister",
+  "Fluid Canister",
+  "bianxieyeguan",
+  "bxyg",
+  "byyg",
+  "frontier:fluid_canister",
+  "xieyeguan",
+  "yeguan",
+  "便携液罐"
  ],
  [
   "foundation",
+  "Composite Foundation",
   "diji",
   "fhdj",
+  "frontier:foundation",
   "fuhediji",
-  "hediji"
+  "hediji",
+  "复合地基"
+ ],
+ [
+  "frame",
+  "Chassis",
+  "frontier:frame",
+  "kuangjia",
+  "peikuangjia",
+  "zhuangpeikuangjia",
+  "zpkj",
+  "装配框架"
+ ],
+ [
+  "freight_container",
+  "Freight Container",
+  "bantiaoxiang",
+  "btx",
+  "cangchu",
+  "container",
+  "daxiangzi",
+  "daxingbantiaoxiang",
+  "freight",
+  "frontier:freight_container",
+  "huoxiang",
+  "huoyunjizhuangxiang",
+  "hyjzx",
+  "jizhuangxiang",
+  "jzx",
+  "yunjizhuangxiang",
+  "zhuangxiang",
+  "货运集装箱"
+ ],
+ [
+  "fuel_cell",
+  "Fuel Cartridge",
+  "frontier:fuel_cell",
+  "liaobang",
+  "ranliaobang",
+  "rlb",
+  "燃料棒"
  ],
  [
   "fuel_turbine",
+  "Fuel Turbine",
+  "frontier:fuel_turbine",
   "liaotoupingji",
   "pingji",
   "ranliaotoupingji",
   "rltpj",
-  "toupingji"
+  "toupingji",
+  "燃料透平机"
+ ],
+ [
+  "fusion_cell",
+  "Fusion Cell",
+  "bianxin",
+  "frontier:fusion_cell",
+  "jbx",
+  "jubianxin",
+  "聚变芯"
  ],
  [
   "fusion_core",
+  "Fusion Generator",
   "bianfadiancang",
   "diancang",
   "fadiancang",
+  "frontier:fusion_core",
   "jbfdc",
-  "jubianfadiancang"
+  "jubianfadiancang",
+  "聚变发电舱"
  ],
  [
   "gantry",
+  "Support Truss",
   "chenghengjia",
+  "frontier:gantry",
   "hengjia",
   "zchj",
-  "zhichenghengjia"
+  "zhichenghengjia",
+  "支撑桁架"
  ],
  [
   "girder",
+  "Steel I-Beam",
+  "frontier:girder",
   "gangjia",
   "gangliang",
   "gongzigangliang",
   "gongziliang",
   "gzgl",
   "gzl",
-  "zigangliang"
+  "zigangliang",
+  "工字钢梁"
  ],
  [
   "gold_deposit",
+  "Gold Seam",
+  "frontier:gold_deposit",
   "jinziyuandian",
   "jzyd",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "金资源点"
+ ],
+ [
+  "graphite",
+  "Graphite",
+  "frontier:graphite",
+  "shimo",
+  "sm",
+  "石墨"
  ],
  [
   "grating",
+  "Vent Grating",
   "fenggezha",
+  "frontier:grating",
   "gezha",
   "tfgz",
-  "tongfenggezha"
+  "tongfenggezha",
+  "通风格栅"
  ],
  [
   "guarded_ramp",
+  "Guarded Stairs",
+  "frontier:guarded_ramp",
   "fslt",
   "fushoulouti",
   "louti",
-  "shoulouti"
+  "shoulouti",
+  "扶手楼梯"
+ ],
+ [
+  "habitat",
+  "Habitat Section",
+  "cangduan",
+  "frontier:habitat",
+  "jucangduan",
+  "qijucangduan",
+  "qjcd",
+  "栖居舱段"
+ ],
+ [
+  "haul_bay",
+  "Transfer Platform",
+  "frontier:haul_bay",
+  "hengyiyuetai",
+  "hyyt",
+  "yiyuetai",
+  "yt",
+  "yuetai",
+  "月台",
+  "横移月台"
+ ],
+ [
+  "haul_beam",
+  "Clamp Rail",
+  "frontier:haul_beam",
+  "jialunlianggui",
+  "jllg",
+  "lg",
+  "lianggui",
+  "lunlianggui",
+  "夹轮梁轨",
+  "梁轨"
+ ],
+ [
+  "haul_cell",
+  "Isolated Power Coupler",
+  "dianxia",
+  "dx",
+  "frontier:haul_cell",
+  "gelidianxia",
+  "gldx",
+  "lidianxia",
+  "电匣",
+  "隔离电匣"
+ ],
+ [
+  "haul_dry",
+  "Slatted Freight Car",
+  "changxiang",
+  "cx",
+  "frontier:haul_dry",
+  "gelanhuoxiang",
+  "glhx",
+  "huoxiang",
+  "lanhuoxiang",
+  "敞厢",
+  "格栏货厢"
+ ],
+ [
+  "haul_head",
+  "Station Head",
+  "chezhanshou",
+  "frontier:haul_head",
+  "lczs",
+  "liechezhanshou",
+  "zhanshou",
+  "zs",
+  "列车站首",
+  "站首"
+ ],
+ [
+  "haul_motor",
+  "Bidirectional Locomotive",
+  "frontier:haul_motor",
+  "jc",
+  "jiche",
+  "qianyinji",
+  "qyj",
+  "shuangxiangqianyinji",
+  "sxqyj",
+  "xiangqianyinji",
+  "yinji",
+  "双向牵引机",
+  "机车",
+  "牵引机"
+ ],
+ [
+  "haul_power",
+  "Power Car",
+  "dianxiang",
+  "dx",
+  "frontier:haul_power",
+  "piandianxiang",
+  "shanpiandianxiang",
+  "spdx",
+  "zhapiandianxiang",
+  "zpdx",
+  "栅片电厢",
+  "电厢"
+ ],
+ [
+  "haul_tank",
+  "Banded Tank Car",
+  "baoguguanxiang",
+  "bggx",
+  "frontier:haul_tank",
+  "guanxiang",
+  "guguanxiang",
+  "gx",
+  "抱箍罐厢",
+  "罐厢"
  ],
  [
   "hearth_generator",
+  "Hearth Generator",
   "dianji",
   "fadianji",
+  "frontier:hearth_generator",
   "huofadianji",
   "tanhuofadianji",
-  "thfdj"
+  "thfdj",
+  "炭火发电机"
+ ],
+ [
+  "heat_shield",
+  "Ablative Shield",
+  "frontier:heat_shield",
+  "gereceng",
+  "receng",
+  "shaoshigereceng",
+  "shigereceng",
+  "ssgrc",
+  "烧蚀隔热层"
+ ],
+ [
+  "hover_pack",
+  "Hover Pack",
+  "beibao",
+  "frontier:hover_pack",
+  "tingbeibao",
+  "xtbb",
+  "xuantingbeibao",
+  "悬停背包"
+ ],
+ [
+  "impact_driver",
+  "Salvage Driver",
+  "banshou",
+  "chongjibanshou",
+  "frontier:impact_driver",
+  "hscjbs",
+  "huishouchongjibanshou",
+  "jibanshou",
+  "shouchongjibanshou",
+  "回收冲击扳手"
+ ],
+ [
+  "industrial_crate",
+  "Industrial Crate",
+  "cangchu",
+  "chuwuxiang",
+  "cwx",
+  "frontier:industrial_crate",
+  "gongyechucangxiang",
+  "gongyechuwuxiang",
+  "gongyexiang",
+  "gycwx",
+  "gyx",
+  "shuangxiang",
+  "wuxiang",
+  "xiangzi",
+  "yechuwuxiang",
+  "工业储物箱"
  ],
  [
   "iron_deposit",
+  "Iron Seam",
+  "frontier:iron_deposit",
   "tieziyuandian",
   "tzyd",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "铁资源点"
+ ],
+ [
+  "iron_plate",
+  "Iron Sheet",
+  "frontier:iron_plate",
+  "tb",
+  "tieban",
+  "铁板"
  ],
  [
   "kiln",
+  "Electric Kiln",
   "dianlu",
   "dianreyao",
   "dry",
-  "reyao"
+  "frontier:kiln",
+  "reyao",
+  "电热窑"
+ ],
+ [
+  "laminate",
+  "Copper Laminate",
+  "frontier:laminate",
+  "ftjb",
+  "futongjiban",
+  "jiban",
+  "tongjiban",
+  "覆铜基板"
  ],
  [
   "lapis_deposit",
+  "Lapis Seam",
+  "frontier:lapis_deposit",
   "jinshiziyuandian",
   "qingjinshiziyuandian",
   "qjszyd",
   "shiziyuandian",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "青金石资源点"
  ],
  [
   "launch_pad",
+  "Launch Control",
   "fashekongzhizuo",
+  "frontier:launch_pad",
   "fskzz",
   "kongzhizuo",
   "shekongzhizuo",
-  "zhizuo"
+  "zhizuo",
+  "发射控制座"
+ ],
+ [
+  "life_support",
+  "Life Support",
+  "baoxunhuanqi",
+  "frontier:life_support",
+  "huanqi",
+  "sbxhq",
+  "shengbaoxunhuanqi",
+  "xunhuanqi",
+  "生保循环器"
  ],
  [
   "lift_pad",
+  "Industrial Lift Pad",
+  "frontier:lift_pad",
   "gongyeshengjiangtai",
   "gysjt",
   "jiangtai",
   "shengjiangtai",
-  "yeshengjiangtai"
+  "yeshengjiangtai",
+  "工业升降台"
  ],
  [
   "line_tap",
+  "Line Tap",
   "dianduanzi",
   "duanzi",
+  "frontier:line_tap",
   "pddz",
-  "peidianduanzi"
+  "peidianduanzi",
+  "配电端子"
+ ],
+ [
+  "load_frame",
+  "Load-Bearing Frame",
+  "chenglikuangjia",
+  "clkj",
+  "frontier:load_frame",
+  "kuangjia",
+  "likuangjia",
+  "承力框架"
+ ],
+ [
+  "logistics_core",
+  "Routing Core",
+  "frontier:logistics_core",
+  "hexin",
+  "liuhexin",
+  "wlhx",
+  "wuliuhexin",
+  "物流核心"
  ],
  [
   "loom",
+  "Assembly Cell",
   "dianzhuangpeitai",
+  "frontier:loom",
   "jdzpt",
   "jidianzhuangpeitai",
   "peitai",
   "zhuangpeiji",
-  "zhuangpeitai"
+  "zhuangpeitai",
+  "机电装配台"
  ],
  [
   "manifold",
+  "Fluid Manifold",
   "fenyefa",
+  "frontier:manifold",
   "fyf",
-  "yefa"
+  "yefa",
+  "分液阀"
  ],
  [
   "matrix_bank",
+  "Matrix Bank",
   "chunengzhenlie",
+  "frontier:matrix_bank",
   "juzhenchunengzhenlie",
   "jzcnzl",
   "nengzhenlie",
   "zhenchunengzhenlie",
-  "zhenlie"
+  "zhenlie",
+  "矩阵储能阵列"
  ],
  [
   "merger",
+  "Merger",
+  "frontier:merger",
   "heliuqi",
   "hlq",
-  "liuqi"
+  "liuqi",
+  "合流器"
  ],
  [
   "meter",
+  "Batch Feeder",
   "dinglianggongliaoqi",
   "dlglq",
+  "frontier:meter",
   "gongliaoqi",
   "lianggongliaoqi",
-  "liaoqi"
+  "liaoqi",
+  "定量供料器"
+ ],
+ [
+  "minecraft:barrel",
+  "barrel",
+  "minecraft:barrel",
+  "mt",
+  "mutong",
+  "木桶"
+ ],
+ [
+  "minecraft:brick",
+  "brick",
+  "hongzhuan",
+  "hz",
+  "minecraft:brick",
+  "红砖"
+ ],
+ [
+  "minecraft:bricks",
+  "bricks",
+  "hongzhuankuai",
+  "hzk",
+  "minecraft:bricks",
+  "zhuankuai",
+  "红砖块"
+ ],
+ [
+  "minecraft:charcoal",
+  "charcoal",
+  "minecraft:charcoal",
+  "mt",
+  "mutan",
+  "木炭"
+ ],
+ [
+  "minecraft:coal",
+  "coal",
+  "meitan",
+  "minecraft:coal",
+  "mt",
+  "煤炭"
+ ],
+ [
+  "minecraft:cobblestone",
+  "cobblestone",
+  "minecraft:cobblestone",
+  "ys",
+  "yuanshi",
+  "圆石"
+ ],
+ [
+  "minecraft:copper_ingot",
+  "copper ingot",
+  "minecraft:copper_ingot",
+  "td",
+  "tongding",
+  "铜锭"
+ ],
+ [
+  "minecraft:diamond",
+  "diamond",
+  "minecraft:diamond",
+  "zs",
+  "zuanshi",
+  "钻石"
+ ],
+ [
+  "minecraft:glass",
+  "bl",
+  "boli",
+  "glass",
+  "minecraft:glass",
+  "玻璃"
+ ],
+ [
+  "minecraft:glowstone_dust",
+  "glowstone dust",
+  "minecraft:glowstone_dust",
+  "shifen",
+  "yingshifen",
+  "ysf",
+  "荧石粉"
+ ],
+ [
+  "minecraft:gold_ingot",
+  "gold ingot",
+  "jd",
+  "jinding",
+  "minecraft:gold_ingot",
+  "金锭"
+ ],
+ [
+  "minecraft:gravel",
+  "gravel",
+  "minecraft:gravel",
+  "shali",
+  "sl",
+  "砂砾"
+ ],
+ [
+  "minecraft:hopper",
+  "hopper",
+  "ld",
+  "loudou",
+  "minecraft:hopper",
+  "漏斗"
+ ],
+ [
+  "minecraft:iron_ingot",
+  "iron ingot",
+  "minecraft:iron_ingot",
+  "td",
+  "tieding",
+  "铁锭"
+ ],
+ [
+  "minecraft:lapis_lazuli",
+  "jinshi",
+  "lapis lazuli",
+  "minecraft:lapis_lazuli",
+  "qingjinshi",
+  "qjs",
+  "青金石"
+ ],
+ [
+  "minecraft:powered_rail",
+  "dltg",
+  "donglitiegui",
+  "litiegui",
+  "minecraft:powered_rail",
+  "powered rail",
+  "tiegui",
+  "动力铁轨"
+ ],
+ [
+  "minecraft:quartz",
+  "jieshiying",
+  "minecraft:quartz",
+  "quartz",
+  "shiying",
+  "sy",
+  "xiajieshiying",
+  "xjsy",
+  "下界石英",
+  "石英"
+ ],
+ [
+  "minecraft:rail",
+  "minecraft:rail",
+  "rail",
+  "tg",
+  "tiegui",
+  "铁轨"
+ ],
+ [
+  "minecraft:raw_copper",
+  "ct",
+  "cutong",
+  "minecraft:raw_copper",
+  "raw copper",
+  "粗铜"
+ ],
+ [
+  "minecraft:raw_gold",
+  "cj",
+  "cujin",
+  "minecraft:raw_gold",
+  "raw gold",
+  "粗金"
+ ],
+ [
+  "minecraft:raw_iron",
+  "ct",
+  "cutie",
+  "minecraft:raw_iron",
+  "raw iron",
+  "粗铁"
+ ],
+ [
+  "minecraft:redstone",
+  "hongshi",
+  "hongshifen",
+  "hs",
+  "hsf",
+  "minecraft:redstone",
+  "redstone",
+  "shifen",
+  "红石",
+  "红石粉"
+ ],
+ [
+  "minecraft:redstone_block",
+  "hongshikuai",
+  "hsk",
+  "minecraft:redstone_block",
+  "redstone block",
+  "shikuai",
+  "红石块"
+ ],
+ [
+  "minecraft:sand",
+  "minecraft:sand",
+  "sand",
+  "shazi",
+  "sz",
+  "沙子"
+ ],
+ [
+  "minecraft:slime_ball",
+  "minecraft:slime_ball",
+  "nianyeqiu",
+  "nyq",
+  "slime ball",
+  "yeqiu",
+  "黏液球"
+ ],
+ [
+  "minecraft:water",
+  "minecraft:water",
+  "s",
+  "shui",
+  "water",
+  "水"
+ ],
+ [
+  "motor",
+  "Industrial Motor",
+  "dianji",
+  "frontier:motor",
+  "gongyedianji",
+  "gydj",
+  "yedianji",
+  "工业电机"
+ ],
+ [
+  "night_visor",
+  "Low-Light Visor",
+  "dizhaoduhumujing",
+  "duhumujing",
+  "dzdhmj",
+  "frontier:night_visor",
+  "humujing",
+  "mujing",
+  "zhaoduhumujing",
+  "低照度护目镜"
+ ],
+ [
+  "observatory",
+  "Long-Range Array",
+  "cezhenlie",
+  "frontier:observatory",
+  "guancezhenlie",
+  "kongguancezhenlie",
+  "shenkongguancezhenlie",
+  "skgczl",
+  "zhenlie",
+  "深空观测阵列"
+ ],
+ [
+  "optics",
+  "Fiber Optics",
+  "frontier:optics",
+  "guangxianshu",
+  "gxs",
+  "xianshu",
+  "光纤束"
  ],
  [
   "panel",
+  "Modular Panel",
+  "frontier:panel",
   "peiqiangban",
   "qiangban",
   "zhuangpeiqiangban",
-  "zpqb"
+  "zpqb",
+  "装配墙板"
  ],
  [
   "panel_window",
+  "Workshop Window",
   "chachuang",
   "chejianguanchachuang",
   "cjgcc",
+  "frontier:panel_window",
   "guanchachuang",
-  "jianguanchachuang"
+  "jianguanchachuang",
+  "车间观察窗"
+ ],
+ [
+  "petroleum",
+  "Crude Petroleum",
+  "frontier:petroleum",
+  "yuanyou",
+  "zhiyuanyou",
+  "zhongzhiyuanyou",
+  "zzyy",
+  "原油",
+  "重质原油"
  ],
  [
   "pipe",
+  "Transfer Pipe",
+  "frontier:pipe",
   "guandao",
   "shuyeguan",
   "syg",
-  "yeguan"
+  "yeguan",
+  "输液管"
+ ],
+ [
+  "piston_ring",
+  "Pressure Seal",
+  "fenghuan",
+  "frontier:piston_ring",
+  "gaoyamifenghuan",
+  "gymfh",
+  "mifenghuan",
+  "yamifenghuan",
+  "高压密封环"
+ ],
+ [
+  "pole_column",
+  "Utility Pole",
+  "diangan",
+  "frontier:pole_column",
+  "xiandiangan",
+  "zhixiandiangan",
+  "zxdg",
+  "支线电杆"
+ ],
+ [
+  "polymer",
+  "Polymer",
+  "chengjuhewu",
+  "frontier:polymer",
+  "gcjhw",
+  "gongchengjuhewu",
+  "hewu",
+  "juhewu",
+  "工程聚合物"
+ ],
+ [
+  "power_bay",
+  "Power Distribution Bay",
+  "cangduan",
+  "diancangduan",
+  "frontier:power_bay",
+  "pdcd",
+  "peidiancangduan",
+  "配电舱段"
  ],
  [
   "prism_deposit",
+  "Starlight Seam",
+  "frontier:prism_deposit",
   "huiziyuandian",
   "xhzyd",
   "xinghuiziyuandian",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "星辉资源点"
+ ],
+ [
+  "prism_matrix",
+  "Prismatic Matrix",
+  "frontier:prism_matrix",
+  "huijuzhen",
+  "juzhen",
+  "xhjz",
+  "xinghuijuzhen",
+  "星辉矩阵"
+ ],
+ [
+  "prism_shard",
+  "Starlight Cluster",
+  "frontier:prism_shard",
+  "huijingcu",
+  "jingcu",
+  "xhjc",
+  "xhjj",
+  "xinghuijingcu",
+  "星辉晶簇"
+ ],
+ [
+  "process_card",
+  "Process Card",
+  "chuka",
+  "cunchuka",
+  "frontier:process_card",
+  "gongyicunchuka",
+  "gycck",
+  "yicunchuka",
+  "工艺存储卡"
  ],
  [
   "pump",
+  "Intake Pump",
+  "frontier:pump",
   "qsb",
   "qushuibeng",
-  "shuibeng"
+  "shuibeng",
+  "取水泵"
  ],
  [
   "pylon",
+  "Transmission Pylon",
   "dianta",
+  "frontier:pylon",
   "gaojiashudianta",
   "gjsdt",
   "jiashudianta",
-  "shudianta"
+  "shudianta",
+  "高架输电塔"
  ],
  [
   "pylon_column",
+  "Transmission Pylon",
   "dianta",
+  "frontier:pylon_column",
   "gaojiashudianta",
   "gjsdt",
   "jiashudianta",
-  "shudianta"
+  "shudianta",
+  "高架输电塔"
+ ],
+ [
+  "quantum_bus",
+  "Quantum Bus",
+  "frontier:quantum_bus",
+  "liangzizongxian",
+  "lzzx",
+  "zizongxian",
+  "zongxian",
+  "量子总线"
  ],
  [
   "quartz_deposit",
+  "Quartz Seam",
+  "frontier:quartz_deposit",
   "shiyingziyuandian",
   "syzyd",
   "yingziyuandian",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "石英资源点"
  ],
  [
   "quench",
+  "Quench Bed",
   "csc",
   "cuishichuang",
+  "frontier:quench",
   "shichuang",
   "zaoshiji",
   "zhaoshiji",
-  "zsj"
+  "zsj",
+  "淬石床"
  ],
  [
   "rail_dock",
+  "Rail Freight Dock",
   "daozhuangxietai",
+  "frontier:rail_dock",
   "gdzxt",
   "guidaozhuangxietai",
   "huozhan",
@@ -355,136 +1481,290 @@
   "tieluhuoyun",
   "xietai",
   "zhuangxietai",
-  "zxt"
+  "zxt",
+  "轨道装卸台"
  ],
  [
   "ramp",
+  "Industrial Ramp",
+  "frontier:ramp",
   "gongyepodao",
   "gypd",
   "podao",
-  "yepodao"
+  "yepodao",
+  "工业坡道"
  ],
  [
   "redstone_deposit",
+  "Redstone Seam",
+  "frontier:redstone_deposit",
   "hongshiziyuandian",
   "hszyd",
   "shiziyuandian",
   "yuandian",
-  "ziyuandian"
+  "ziyuandian",
+  "红石资源点"
  ],
  [
   "refinery",
+  "Fractionating Column",
+  "frontier:refinery",
   "jinglianta",
   "lianta",
   "lianxujinglianta",
   "lxjlt",
-  "xujinglianta"
+  "xujinglianta",
+  "连续精炼塔"
  ],
  [
   "resonant_tap",
+  "High-Voltage Tap",
   "duanzi",
+  "frontier:resonant_tap",
   "shengyaduanzi",
   "sydz",
-  "yaduanzi"
+  "yaduanzi",
+  "升压端子"
  ],
  [
   "retort",
+  "Thermal Reactor",
   "fanyingfu",
+  "frontier:retort",
   "jiefanyingfu",
   "rejiefanyingfu",
   "rjfyf",
-  "yingfu"
+  "yingfu",
+  "热解反应釜"
+ ],
+ [
+  "rivet",
+  "Rivet",
+  "frontier:rivet",
+  "maoding",
+  "md",
+  "铆钉"
  ],
  [
   "roller",
+  "Roll Forming Press",
+  "frontier:roller",
   "gunyazhengxingji",
   "guyaji",
   "gyzxj",
   "gzj",
   "xingji",
   "yazhengxingji",
-  "zhengxingji"
+  "zhengxingji",
+  "辊压整形机"
+ ],
+ [
+  "rotor",
+  "Machined Rotor",
+  "chezhuanzi",
+  "frontier:rotor",
+  "jczz",
+  "jingchezhuanzi",
+  "zhuanzi",
+  "精车转子"
+ ],
+ [
+  "router",
+  "Two-Point Router",
+  "buxianyi",
+  "dianbuxianyi",
+  "frontier:router",
+  "sdbxy",
+  "shuangdianbuxianyi",
+  "xianyi",
+  "双点布线仪"
  ],
  [
   "safety_rail",
+  "Safety Railing",
   "anquanhulan",
   "aqhl",
+  "frontier:safety_rail",
   "hulan",
-  "quanhulan"
+  "quanhulan",
+  "安全护栏"
+ ],
+ [
+  "salt",
+  "Process Salt",
+  "frontier:salt",
+  "gongyeyan",
+  "gyy",
+  "yeyan",
+  "工业盐"
+ ],
+ [
+  "scanner",
+  "Seam Scanner",
+  "frontier:scanner",
+  "kantanyi",
+  "kty",
+  "tanyi",
+  "勘探仪"
+ ],
+ [
+  "scrap",
+  "Metal Cuttings",
+  "bianjiaoliao",
+  "frontier:scrap",
+  "jiaoliao",
+  "jinshubianjiaoliao",
+  "jsbjl",
+  "shubianjiaoliao",
+  "金属边角料"
  ],
  [
   "seal_fuel",
+  "Everflame Medal",
+  "frontier:seal_fuel",
   "jinianzhang",
   "mingjinianzhang",
   "nianzhang",
   "zhangmingjinianzhang",
-  "zmjnz"
+  "zmjnz",
+  "长明纪念章"
  ],
  [
   "seal_fusion",
+  "Sun Core Medal",
+  "frontier:seal_fusion",
   "jinianzhang",
   "nianzhang",
   "xinjinianzhang",
   "yaoxinjinianzhang",
-  "yxjnz"
+  "yxjnz",
+  "曜心纪念章"
  ],
  [
   "seal_motor",
+  "Rotor Medal",
+  "frontier:seal_motor",
   "jinianzhang",
   "jixinjinianzhang",
   "jxjnz",
   "nianzhang",
-  "xinjinianzhang"
+  "xinjinianzhang",
+  "机芯纪念章"
  ],
  [
   "seal_optic",
+  "Star Lens Medal",
+  "frontier:seal_optic",
   "jingjinianzhang",
   "jinianzhang",
   "nianzhang",
   "xingjingjinianzhang",
-  "xjjnz"
+  "xjjnz",
+  "星镜纪念章"
  ],
  [
   "seal_orbit",
+  "Far Voyager Medal",
+  "frontier:seal_orbit",
   "hangjinianzhang",
   "jinianzhang",
   "nianzhang",
   "yhjnz",
-  "yuanhangjinianzhang"
+  "yuanhangjinianzhang",
+  "远航纪念章"
  ],
  [
   "seal_rail",
+  "Wayfinder Medal",
+  "frontier:seal_rail",
   "jinianzhang",
   "nianzhang",
   "tongtujinianzhang",
   "ttjnz",
-  "tujinianzhang"
+  "tujinianzhang",
+  "通途纪念章"
  ],
  [
   "seal_steel",
+  "Bridgewright Medal",
+  "frontier:seal_steel",
   "jinianzhang",
   "nianzhang",
   "qiaojinianzhang",
   "zhuqiaojinianzhang",
-  "zqjnz"
+  "zqjnz",
+  "铸桥纪念章"
  ],
  [
   "seal_water",
+  "Wellspring Medal",
+  "frontier:seal_water",
   "jinianzhang",
   "nianzhang",
   "qingquanjinianzhang",
   "qqjnz",
-  "quanjinianzhang"
+  "quanjinianzhang",
+  "清泉纪念章"
+ ],
+ [
+  "sensor",
+  "Telemetry Unit",
+  "ceyi",
+  "chejianxunjian",
+  "frontier:sensor",
+  "xunjian",
+  "yaoce",
+  "yaoceyi",
+  "ycy",
+  "遥测仪"
  ],
  [
   "service_gate",
+  "Service Gate",
+  "frontier:service_gate",
   "jianxiuzhamen",
   "jxzm",
   "xiuzhamen",
-  "zhamen"
+  "zhamen",
+  "检修闸门"
+ ],
+ [
+  "servo",
+  "Servomotor",
+  "cfjg",
+  "cifujigou",
+  "frontier:servo",
+  "fujigou",
+  "jigou",
+  "伺服机构"
+ ],
+ [
+  "silicon",
+  "Silicon Wafer",
+  "frontier:silicon",
+  "gp",
+  "guipian",
+  "硅片"
+ ],
+ [
+  "sky_chart",
+  "Zenith Survey Chart",
+  "chatu",
+  "frontier:sky_chart",
+  "kancha",
+  "kanchatu",
+  "qiongkanchatu",
+  "tianqiong",
+  "tianqiongkanchatu",
+  "tq",
+  "tqkct",
+  "xuanzhi",
+  "天穹勘察图"
  ],
  [
   "sky_console",
+  "Zenith Control Station",
+  "frontier:sky_console",
   "kongtai",
   "qiongzhongkongtai",
   "tianqiongshuniu",
@@ -494,622 +1774,412 @@
   "zhongju",
   "zhongkong",
   "zhongkongtai",
-  "zkt"
- ],
- [
-  "sky_receiver",
-  "daoshoudianqi",
-  "dianqi",
-  "gdsdq",
-  "guidaoshoudianqi",
-  "sdq",
-  "shoudianqi",
-  "yidifadian"
- ],
- [
-  "solar_array",
-  "dianban",
-  "jidianban",
-  "rizhaojidianban",
-  "rzjdb",
-  "zhaojidianban"
- ],
- [
-  "sorter",
-  "shaixuanqi",
-  "sxq",
-  "xuanqi"
- ],
- [
-  "splitter",
-  "fenliuqi",
-  "flq",
-  "liuqi"
- ],
- [
-  "steel_deck",
-  "gangjiaban",
-  "gangzhijiaban",
-  "gujiaban",
-  "gzjb",
-  "jgjb",
-  "jiaban",
-  "jiagujiaban"
- ],
- [
-  "stripe_tile",
-  "dizhuan",
-  "jiedizhuan",
-  "jingjiedizhuan",
-  "jjdz"
- ],
- [
-  "sulfur_deposit",
-  "huangziyuandian",
-  "lhzyd",
-  "liuhuangziyuandian",
-  "yuandian",
-  "ziyuandian"
- ],
- [
-  "tank",
-  "chongchuguan",
-  "chuguan",
-  "hccg",
-  "huanchongchuguan"
- ],
- [
-  "turbo_drill",
-  "lunzuanji",
-  "wlzj",
-  "wolunzuanji",
-  "zuanji"
- ],
- [
-  "uplink",
-  "hangzongzhuangtai",
-  "yhzzt",
-  "yuanhangzongzhuangtai",
-  "zhuangtai",
-  "zongzhuangtai"
- ],
- [
-  "weaver",
-  "caizhizaoji",
-  "fczzj",
-  "fucaizhizaoji",
-  "zaoji",
-  "zhizaoji"
- ],
- [
-  "wind_rotor",
-  "fengzhuanzi",
-  "yfzz",
-  "yingfengzhuanzi",
-  "zhuanzi"
- ],
- [
-  "alu_sheet",
-  "hejinban",
-  "jinban",
-  "qhjb",
-  "qinghejinban"
- ],
- [
-  "alumina",
-  "hualv",
-  "yanghualv",
-  "yhl"
- ],
- [
-  "aluminum_ingot",
-  "ld",
-  "lvding"
- ],
- [
-  "ark",
-  "fangzhou",
-  "haofangzhou",
-  "jinghaofangzhou",
-  "tjhfz",
-  "tuojinghaofangzhou"
- ],
- [
-  "avionics",
-  "dianzhongshu",
-  "hangdianzhongshu",
-  "hdzs",
-  "zhongshu"
- ],
- [
-  "bauxite",
-  "ltk",
-  "lvtukuang",
-  "tukuang"
- ],
- [
-  "bitumen",
-  "liqing",
-  "lq"
- ],
- [
-  "blueprint",
-  "fangyangtuzhi",
-  "fytz",
-  "lantu",
-  "tuzhi",
-  "yangtuzhi"
- ],
- [
-  "ceramic",
-  "cijueyuanpian",
-  "jueyuanpian",
-  "taocijueyuanpian",
-  "tcjyp",
-  "yuanpian"
- ],
- [
-  "chip",
-  "jingpian",
-  "suanjingpian",
-  "ysjp",
-  "yunsuanjingpian"
- ],
- [
-  "composite",
-  "fhmp",
-  "fuhemengpi",
-  "hemengpi",
-  "mengpi"
- ],
- [
-  "control_board",
-  "dianluban",
-  "kongban",
-  "kongzhiban",
-  "kzb",
-  "lian-kong-ban",
-  "liankongban",
-  "lkb"
- ],
- [
-  "coolant",
-  "jiezhi",
-  "lengquejiezhi",
-  "lqjz",
-  "quejiezhi"
- ],
- [
-  "copper_coil",
-  "tongxianquan",
-  "txq",
-  "xianquan"
- ],
- [
-  "coupler",
-  "chailianzhouqi",
-  "kclzq",
-  "kuaichailianzhouqi",
-  "lianzhouqi",
-  "zhouqi"
- ],
- [
-  "crude_oil",
-  "yousha",
-  "ys"
- ],
- [
-  "dispatch_chip",
-  "hangxianxinpian",
-  "hxxp",
-  "xianxinpian",
-  "xinpian"
- ],
- [
-  "drive",
-  "hangyinqing",
-  "yhyq",
-  "yinqing",
-  "yuanhangyinqing"
- ],
- [
-  "drive_module",
-  "chaopinmokuai",
-  "cpmk",
-  "mokuai",
-  "pinmokuai"
- ],
- [
-  "efficiency_module",
-  "jienengmokuai",
-  "jnmk",
-  "mokuai",
-  "nengmokuai"
- ],
- [
-  "fertilizer",
-  "feiliao",
-  "kuangwufeiliao",
-  "kwfl",
-  "wufeiliao"
- ],
- [
-  "fiber",
-  "tanxianwei",
-  "txw",
-  "xianwei"
- ],
- [
-  "field_lens",
-  "changtoujing",
-  "ctj",
-  "toujing"
- ],
- [
-  "flight_record",
-  "hangjilu",
-  "jilu",
-  "shjl",
-  "shouhangjilu"
- ],
- [
-  "fluid_canister",
-  "bianxieyeguan",
-  "bxyg",
-  "byyg",
-  "xieyeguan",
-  "yeguan"
- ],
- [
-  "frame",
-  "kuangjia",
-  "peikuangjia",
-  "zhuangpeikuangjia",
-  "zpkj"
- ],
- [
-  "fuel_cell",
-  "liaobang",
-  "ranliaobang",
-  "rlb"
- ],
- [
-  "fusion_cell",
-  "bianxin",
-  "jbx",
-  "jubianxin"
- ],
- [
-  "graphite",
-  "shimo",
-  "sm"
- ],
- [
-  "habitat",
-  "cangduan",
-  "jucangduan",
-  "qijucangduan",
-  "qjcd"
- ],
- [
-  "heat_shield",
-  "gereceng",
-  "receng",
-  "shaoshigereceng",
-  "shigereceng",
-  "ssgrc"
- ],
- [
-  "hover_pack",
-  "beibao",
-  "tingbeibao",
-  "xtbb",
-  "xuantingbeibao"
- ],
- [
-  "impact_driver",
-  "banshou",
-  "chongjibanshou",
-  "hscjbs",
-  "huishouchongjibanshou",
-  "jibanshou",
-  "shouchongjibanshou"
- ],
- [
-  "iron_plate",
-  "tb",
-  "tieban"
- ],
- [
-  "laminate",
-  "ftjb",
-  "futongjiban",
-  "jiban",
-  "tongjiban"
- ],
- [
-  "life_support",
-  "baoxunhuanqi",
-  "huanqi",
-  "sbxhq",
-  "shengbaoxunhuanqi",
-  "xunhuanqi"
- ],
- [
-  "logistics_core",
-  "hexin",
-  "liuhexin",
-  "wlhx",
-  "wuliuhexin"
- ],
- [
-  "motor",
-  "dianji",
-  "gongyedianji",
-  "gydj",
-  "yedianji"
- ],
- [
-  "night_visor",
-  "dizhaoduhumujing",
-  "duhumujing",
-  "dzdhmj",
-  "humujing",
-  "mujing",
-  "zhaoduhumujing"
- ],
- [
-  "observatory",
-  "cezhenlie",
-  "guancezhenlie",
-  "kongguancezhenlie",
-  "shenkongguancezhenlie",
-  "skgczl",
-  "zhenlie"
- ],
- [
-  "optics",
-  "guangxianshu",
-  "gxs",
-  "xianshu"
- ],
- [
-  "piston_ring",
-  "fenghuan",
-  "gaoyamifenghuan",
-  "gymfh",
-  "mifenghuan",
-  "yamifenghuan"
- ],
- [
-  "polymer",
-  "chengjuhewu",
-  "gcjhw",
-  "gongchengjuhewu",
-  "hewu",
-  "juhewu"
- ],
- [
-  "prism_matrix",
-  "huijuzhen",
-  "juzhen",
-  "xhjz",
-  "xinghuijuzhen"
- ],
- [
-  "prism_shard",
-  "huijingcu",
-  "jingcu",
-  "xhjc",
-  "xhjj",
-  "xinghuijingcu"
- ],
- [
-  "process_card",
-  "chuka",
-  "cunchuka",
-  "gongyicunchuka",
-  "gycck",
-  "yicunchuka"
- ],
- [
-  "quantum_bus",
-  "liangzizongxian",
-  "lzzx",
-  "zizongxian",
-  "zongxian"
- ],
- [
-  "rivet",
-  "maoding",
-  "md"
- ],
- [
-  "rotor",
-  "chezhuanzi",
-  "jczz",
-  "jingchezhuanzi",
-  "zhuanzi"
- ],
- [
-  "router",
-  "buxianyi",
-  "dianbuxianyi",
-  "sdbxy",
-  "shuangdianbuxianyi",
-  "xianyi"
- ],
- [
-  "salt",
-  "gongyeyan",
-  "gyy",
-  "yeyan"
- ],
- [
-  "scanner",
-  "kantanyi",
-  "kty",
-  "tanyi"
- ],
- [
-  "scrap",
-  "bianjiaoliao",
-  "jiaoliao",
-  "jinshubianjiaoliao",
-  "jsbjl",
-  "shubianjiaoliao"
- ],
- [
-  "sensor",
-  "ceyi",
-  "chejianxunjian",
-  "xunjian",
-  "yaoce",
-  "yaoceyi",
-  "ycy"
- ],
- [
-  "servo",
-  "cfjg",
-  "cifujigou",
-  "fujigou",
-  "jigou"
- ],
- [
-  "silicon",
-  "gp",
-  "guipian"
- ],
- [
-  "sky_chart",
-  "chatu",
-  "kancha",
-  "kanchatu",
-  "qiongkanchatu",
-  "tianqiong",
-  "tianqiongkanchatu",
-  "tq",
-  "tqkct",
-  "xuanzhi"
+  "zkt",
+  "天穹中控台"
  ],
  [
   "sky_crown",
+  "Corona Receipt",
+  "frontier:sky_crown",
   "gmhlhz",
   "guanmianhelonghuizhi",
   "guanmianhuizhi",
   "helonghuizhi",
   "huizhi",
   "longhuizhi",
-  "mianhelonghuizhi"
+  "mianhelonghuizhi",
+  "冠冕合拢回执"
  ],
  [
   "sky_medal",
+  "Zenith Medal",
+  "frontier:sky_medal",
   "niuxunzhang",
   "qiongshuniuxunzhang",
   "shuniuxunzhang",
   "tianqiongshuniuxunzhang",
   "tqsnxz",
   "xunzhang",
-  "zhongjuxunzhang"
+  "zhongjuxunzhang",
+  "天穹枢纽勋章"
  ],
  [
   "sky_orbit",
+  "Orbit Receipt",
   "bhyshz",
   "bihuanhuizhi",
   "bihuanyanshouhuizhi",
+  "frontier:sky_orbit",
   "huanyanshouhuizhi",
   "huizhi",
   "shouhuizhi",
-  "yanshouhuizhi"
+  "yanshouhuizhi",
+  "闭环验收回执"
+ ],
+ [
+  "sky_receiver",
+  "Orbital Receiver",
+  "daoshoudianqi",
+  "dianqi",
+  "frontier:sky_receiver",
+  "gdsdq",
+  "guidaoshoudianqi",
+  "sdq",
+  "shoudianqi",
+  "yidifadian",
+  "轨道受电器"
  ],
  [
   "sky_spire",
+  "Tower Receipt",
   "batahuizhi",
   "batajungonghuizhi",
   "btjghz",
+  "frontier:sky_spire",
   "gonghuizhi",
   "huizhi",
   "jungonghuizhi",
-  "tajungonghuizhi"
+  "tajungonghuizhi",
+  "八塔竣工回执"
  ],
  [
   "slag",
+  "Mineral Slag",
+  "frontier:slag",
   "kuangzha",
-  "kz"
+  "kz",
+  "矿渣"
+ ],
+ [
+  "solar_array",
+  "Solar Array",
+  "dianban",
+  "frontier:solar_array",
+  "jidianban",
+  "rizhaojidianban",
+  "rzjdb",
+  "zhaojidianban",
+  "日照集电板"
+ ],
+ [
+  "sorter",
+  "Filter Junction",
+  "frontier:sorter",
+  "shaixuanqi",
+  "sxq",
+  "xuanqi",
+  "筛选器"
+ ],
+ [
+  "splitter",
+  "Distributor",
+  "fenliuqi",
+  "flq",
+  "frontier:splitter",
+  "liuqi",
+  "分流器"
  ],
  [
   "stator",
+  "Stator",
   "dianjidingzi",
   "dingzi",
   "djdz",
-  "jidingzi"
+  "frontier:stator",
+  "jidingzi",
+  "电机定子"
+ ],
+ [
+  "steel_deck",
+  "Reinforced Deck",
+  "frontier:steel_deck",
+  "gangjiaban",
+  "gangzhijiaban",
+  "gujiaban",
+  "gzjb",
+  "jgjb",
+  "jiaban",
+  "jiagujiaban",
+  "加固甲板"
  ],
  [
   "steel_ingot",
+  "Steel Ingot",
+  "frontier:steel_ingot",
   "gangding",
-  "gd"
+  "gd",
+  "钢锭"
  ],
  [
   "steel_plate",
+  "Steel Sheet",
+  "frontier:steel_plate",
   "gangban",
-  "gb"
+  "gb",
+  "钢板"
+ ],
+ [
+  "stripe_tile",
+  "Hazard Tile",
+  "dizhuan",
+  "frontier:stripe_tile",
+  "jiedizhuan",
+  "jingjiedizhuan",
+  "jjdz",
+  "警戒地砖"
  ],
  [
   "sulfur",
+  "Sulfur",
+  "frontier:sulfur",
   "lh",
-  "liuhuang"
+  "liuhuang",
+  "硫磺"
+ ],
+ [
+  "sulfur_deposit",
+  "Sulfur Seam",
+  "frontier:sulfur_deposit",
+  "huangziyuandian",
+  "lhzyd",
+  "liuhuangziyuandian",
+  "yuandian",
+  "ziyuandian",
+  "硫磺资源点"
  ],
  [
   "superconductor",
+  "Superconductor",
   "cdh",
   "chaodaohuan",
-  "daohuan"
+  "daohuan",
+  "frontier:superconductor",
+  "超导环"
  ],
  [
   "surveyor",
+  "Layout Tool",
+  "fangyang",
+  "frontier:surveyor",
+  "fy",
   "psq",
   "pusheqi",
-  "sheqi"
+  "quanzhanyi",
+  "qzy",
+  "sheqi",
+  "surveyor",
+  "total station",
+  "全站仪",
+  "放样",
+  "铺设器"
+ ],
+ [
+  "tank",
+  "Buffer Tank",
+  "chongchuguan",
+  "chuguan",
+  "frontier:tank",
+  "hccg",
+  "huanchongchuguan",
+  "缓冲储罐"
  ],
  [
   "trail_boots",
+  "Strider Boots",
+  "frontier:trail_boots",
   "lixue",
   "xingzhulixue",
   "yuanxingzhulixue",
   "yxzlx",
-  "zhulixue"
+  "zhulixue",
+  "远行助力靴"
+ ],
+ [
+  "trial_bench",
+  "Research Bench",
+  "frontier:trial_bench",
+  "keyan",
+  "ky",
+  "shiyantai",
+  "syt",
+  "yanjiu",
+  "yanjiutai",
+  "yantai",
+  "yjt",
+  "研究",
+  "研究台",
+  "科研",
+  "试验台"
+ ],
+ [
+  "trial_chuck",
+  "Twin Chuck",
+  "frontier:trial_chuck",
+  "jiazuo",
+  "jz",
+  "shuangzhoujiazuo",
+  "szjz",
+  "zhoujiazuo",
+  "双轴夹座",
+  "夹座"
+ ],
+ [
+  "trial_head",
+  "Optical Reader",
+  "dt",
+  "dutou",
+  "frontier:trial_head",
+  "gdt",
+  "guangdutou",
+  "光读头",
+  "读头"
  ],
  [
   "turbine",
+  "Turbine Module",
+  "frontier:turbine",
   "pingzujian",
   "toupingzujian",
   "tpzj",
-  "zujian"
+  "zujian",
+  "透平组件"
+ ],
+ [
+  "turbo_drill",
+  "Turbine Drill",
+  "frontier:turbo_drill",
+  "lunzuanji",
+  "wlzj",
+  "wolunzuanji",
+  "zuanji",
+  "涡轮钻机"
+ ],
+ [
+  "uplink",
+  "Orbital Drydock",
+  "frontier:uplink",
+  "hangzongzhuangtai",
+  "yhzzt",
+  "yuanhangzongzhuangtai",
+  "zhuangtai",
+  "zongzhuangtai",
+  "远航总装台"
+ ],
+ [
+  "upload_port",
+  "Surplus Intake",
+  "cailiaocang",
+  "chuankou",
+  "clc",
+  "frontier:upload_port",
+  "gc",
+  "gongcang",
+  "liaoshangchuankou",
+  "shangchuankou",
+  "ssc",
+  "suishencang",
+  "vault",
+  "wdc",
+  "weiducang",
+  "ylsck",
+  "yuliaoshangchuankou",
+  "个人仓",
+  "余料上传口",
+  "公仓",
+  "材料仓",
+  "维度仓",
+  "随身仓"
+ ],
+ [
+  "utility_pole",
+  "Utility Pole",
+  "diangan",
+  "dianxian gan",
+  "dianxiangan",
+  "dianxianganzi",
+  "dxg",
+  "frontier:utility_pole",
+  "muzhidiangan",
+  "xiandiangan",
+  "zhixiandiangan",
+  "zhixiandianganzi",
+  "zxdg",
+  "支线电杆"
  ],
  [
   "valve",
+  "Regulator",
   "diaoyafa",
   "dyf",
-  "yafa"
+  "frontier:valve",
+  "yafa",
+  "调压阀"
+ ],
+ [
+  "weaver",
+  "Composite Loom",
+  "caizhizaoji",
+  "fczzj",
+  "frontier:weaver",
+  "fucaizhizaoji",
+  "zaoji",
+  "zhizaoji",
+  "复材织造机"
+ ],
+ [
+  "wind_rotor",
+  "Wind Rotor",
+  "fengzhuanzi",
+  "frontier:wind_rotor",
+  "yfzz",
+  "yingfengzhuanzi",
+  "zhuanzi",
+  "迎风转子"
  ],
  [
   "wire",
+  "Wire",
   "daoxian",
-  "dx"
+  "dx",
+  "frontier:wire",
+  "导线"
  ],
  [
   "wire_spool",
+  "Line Pliers",
+  "Wiring Reel",
   "dianxian",
+  "frontier:wire_spool",
+  "jiaxianpan",
   "jiaxianqian",
+  "jxp",
   "jxq",
-  "xianqian"
+  "wire spool",
+  "xianpan",
+  "xianqian",
+  "架线盘",
+  "架线钳",
+  "线盘"
+ ],
+ [
+  "wound_bus",
+  "Wound Busbar",
+  "frontier:wound_bus",
+  "mupai",
+  "raozumupai",
+  "rzmp",
+  "zumupai",
+  "绕组母排"
  ],
  [
   "wrench",
+  "Routing Wrench",
   "banshou",
   "bs",
+  "frontier:wrench",
   "guanxianbanshou",
   "gxbs",
-  "xianbanshou"
+  "xianbanshou",
+  "管线扳手"
  ]
 ]

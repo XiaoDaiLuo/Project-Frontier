@@ -123,7 +123,6 @@ public class MillRenderer<T extends BlockEntity> implements BlockEntityRenderer<
         stack.translate(.5,0,.5);
         stack.mulPose(ROTATIONS[Mill.rotation(Mill.facing(state))]);
         stack.translate(-d.core.x-.5,-d.core.y,-d.core.z-.5);
-        var atlas=buffers.getBuffer(Sheets.cutoutBlockSheet());
         var mc=Minecraft.getInstance();
         // A hysteresis band avoids toggling between meshes on every camera bob.
         // Both meshes use the same pivots, easing, cycle time and light samples.
@@ -131,6 +130,7 @@ public class MillRenderer<T extends BlockEntity> implements BlockEntityRenderer<
         motor.distant=!a.closerToCenterThan(eye,motor.distant?32:36);
         var models=motor.distant?LOW:MODELS;
         var renderer=mc.getBlockRenderer().getModelRenderer();
+        var rand=net.minecraft.util.RandomSource.create(42);
         for(var part:d.motion) {
             if(part.activeOnly&&!running || part.idleOnly&&running)continue;
             double cycle=motor.elapsed/part.period+part.phase;
@@ -141,7 +141,11 @@ public class MillRenderer<T extends BlockEntity> implements BlockEntityRenderer<
             BakedModel model=mc.getModelManager().getModel(id);
             stack.pushPose();
             transform(stack,part,t);
-            renderer.renderModel(stack.last(),atlas,state,model,1,1,1,part.emissive?LightTexture.FULL_BRIGHT:light,OverlayTexture.NO_OVERLAY);
+            int useLight=part.emissive?LightTexture.FULL_BRIGHT:light;
+            for(RenderType rt:model.getRenderTypes(state,rand,net.neoforged.neoforge.client.model.data.ModelData.EMPTY)) {
+                var buf=buffers.getBuffer(rt==RenderType.translucent()?Sheets.translucentCullBlockSheet():Sheets.cutoutBlockSheet());
+                renderer.renderModel(stack.last(),buf,state,model,1,1,1,useLight,OverlayTexture.NO_OVERLAY,net.neoforged.neoforge.client.model.data.ModelData.EMPTY,rt);
+            }
             stack.popPose();
         }
         stack.popPose();

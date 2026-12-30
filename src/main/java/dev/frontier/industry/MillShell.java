@@ -65,7 +65,6 @@ public final class MillShell extends Block {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack held,BlockState s,Level world,BlockPos p,
             Player player,InteractionHand hand,BlockHitResult hit) {
-        if(held.getItem() instanceof BlockItem)return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         BlockPos core=Mill.anchor(p,s);
         BlockState target=controller(world,core,s);
         if(target==null||!Mill.permits(player,p,s))return ItemInteractionResult.FAIL;

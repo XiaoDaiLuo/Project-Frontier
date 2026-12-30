@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "parts": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "frontier:copper_coil"
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "frontier:haul/head"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "parts",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "frontier:haul/head"
+    ]
+  }
+}
