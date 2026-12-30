@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,unloading=false": {
+      "model": "frontier:block/rail_dock",
+      "y": 0
+    },
+    "facing=east,unloading=false": {
+      "model": "frontier:block/rail_dock",
+      "y": 90
+    },
+    "facing=south,unloading=false": {
+      "model": "frontier:block/rail_dock",
+      "y": 180
+    },
+    "facing=west,unloading=false": {
+      "model": "frontier:block/rail_dock",
+      "y": 270
+    },
+    "facing=north,unloading=true": {
+      "model": "frontier:block/rail_dock_unload",
+      "y": 0
+    },
+    "facing=east,unloading=true": {
+      "model": "frontier:block/rail_dock_unload",
+      "y": 90
+    },
+    "facing=south,unloading=true": {
+      "model": "frontier:block/rail_dock_unload",
+      "y": 180
+    },
+    "facing=west,unloading=true": {
+      "model": "frontier:block/rail_dock_unload",
+      "y": 270
+    }
+  }
+}

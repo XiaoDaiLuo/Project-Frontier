@@ -1,0 +1,25 @@
+_version = 6
+[server]
+realTimeUpdateDistanceRadiusInChunks = 48
+maxGenerationRequestDistance = 48
+maxSyncOnLoadRequestDistance = 160
+synchronizeOnLoad = true
+savedLodsOnly = false
+generationRequestRateLimit = 4
+syncOnLoadRateLimit = 16
+globalBandwidthLimit = 2048
+playerBandwidthLimit = 256
+[common.logging.warning]
+showGarbageCollectorWarning = false
+[common.multiThreading]
+numberOfThreads = 3
+threadRunTimeRatio = "0.65"
+threadPriority = 3
+[common.worldGenerator]
+generatorPlan = "SURFACE_THEN_CHUNKS"
+chunkGeneratorMode = "FEATURES"
+pauseIfMovingQuickly = true
+limitIfServerUnhealthy = true
+[client.advanced.autoUpdater]
+enableAutoUpdater = false
+enableSilentUpdates = false

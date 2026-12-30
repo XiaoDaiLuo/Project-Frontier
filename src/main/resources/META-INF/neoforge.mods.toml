@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="frontier"
+version="1.1.0"
+displayName="拓境工业 · Project Frontier"
+authors="Frontier Workshop"
+logoFile="frontier.png"
+logoBlur=false
+description='''Industrial expeditions, power grids, automatic production and deep space engineering. 为工业远征、立体工厂和多人合作设计。'''
+[[mixins]]
+config="frontier.mixins.json"
+[[dependencies.frontier]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frontier]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"

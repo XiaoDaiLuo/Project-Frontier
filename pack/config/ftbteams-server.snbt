@@ -1,0 +1,5 @@
+{
+	# 共享工程与救援。死亡不清退成员，团队人数不另设硬上限。
+	limited_lives: 0
+	max_party_size: 0
+}

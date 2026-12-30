@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " V ",
+    "CBC",
+    "IFI"
+  ],
+  "key": {
+    "V": {
+      "item": "frontier:valve"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "B": {
+      "item": "minecraft:bucket"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:pump",
+    "count": 1
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "STS",
+    "FCF",
+    "VWT"
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:steel_ingot"
+    },
+    "T": {
+      "item": "frontier:turbine"
+    },
+    "C": {
+      "item": "frontier:control_board"
+    },
+    "V": {
+      "item": "frontier:servo"
+    },
+    "F": {
+      "item": "frontier:frame"
+    },
+    "W": {
+      "item": "frontier:copper_coil"
+    }
+  },
+  "result": {
+    "id": "frontier:fuel_turbine",
+    "count": 1
+  }
+}

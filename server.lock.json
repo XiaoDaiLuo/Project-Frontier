@@ -1,0 +1,687 @@
+[
+  {
+    "path": "neoforge-21.1.268-installer.jar",
+    "sha256": "6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff",
+    "size": 6992416,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-installer.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/minecraft/server/1.21.1/server-1.21.1.jar",
+    "sha256": "e3bc55693e93cda0188f2e60aea28113fc647c5e85a15fa3d1b347349231b4bb",
+    "size": 51627615,
+    "urls": [
+      "https://piston-data.mojang.com/v1/objects/59353fb40c36d304f2035d51e7d6e6baa98dc05c/server.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-mappings.txt",
+    "sha256": "9d0b04bead421c8229aff14b534432bbc927bea642e7c8593d1276b8df8ba53f",
+    "size": 7456063,
+    "urls": [
+      "https://piston-data.mojang.com/v1/objects/03f8985492bda0afc0898465341eb0acef35f570/server.txt"
+    ]
+  },
+  {
+    "path": "libraries/com/electronwill/night-config/core/3.8.3/core-3.8.3.jar",
+    "sha256": "971dc88c1c22085611ee1c300f5bbf8595938178e819befbb5e98c3cbd272b79",
+    "size": 382911,
+    "urls": [
+      "https://maven.neoforged.net/releases/com/electronwill/night-config/core/3.8.3/core-3.8.3.jar",
+      "https://repo.maven.apache.org/maven2/com/electronwill/night-config/core/3.8.3/core-3.8.3.jar",
+      "https://libraries.minecraft.net/com/electronwill/night-config/core/3.8.3/core-3.8.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/electronwill/night-config/toml/3.8.3/toml-3.8.3.jar",
+    "sha256": "ccb92882264bf071e3916ab122fe5ea3e211b8ebf199201698a1324f151f928f",
+    "size": 39516,
+    "urls": [
+      "https://maven.neoforged.net/releases/com/electronwill/night-config/toml/3.8.3/toml-3.8.3.jar",
+      "https://repo.maven.apache.org/maven2/com/electronwill/night-config/toml/3.8.3/toml-3.8.3.jar",
+      "https://libraries.minecraft.net/com/electronwill/night-config/toml/3.8.3/toml-3.8.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar",
+    "sha256": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7",
+    "size": 19936,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar",
+      "https://maven.neoforged.net/releases/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar",
+      "https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar",
+    "sha256": "4241c14a7727c34feea6507ec801318a3d4a90f070e4525681079fb94ee4c593",
+    "size": 283367,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar",
+      "https://maven.neoforged.net/releases/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar",
+      "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/code/gson/gson/2.8.9/gson-2.8.9.jar",
+    "sha256": "d3999291855de495c94c743761b8ab5176cfeabe281a5ab0d8e8d45326fd703e",
+    "size": 258075,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/code/gson/gson/2.8.9/gson-2.8.9.jar",
+      "https://maven.neoforged.net/releases/com/google/code/gson/gson/2.8.9/gson-2.8.9.jar",
+      "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.8.9/gson-2.8.9.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/errorprone/error_prone_annotations/2.18.0/error_prone_annotations-2.18.0.jar",
+    "sha256": "9e6814cb71816988a4fd1b07a993a8f21bb7058d522c162b1de849e19bea54ae",
+    "size": 16017,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/errorprone/error_prone_annotations/2.18.0/error_prone_annotations-2.18.0.jar",
+      "https://maven.neoforged.net/releases/com/google/errorprone/error_prone_annotations/2.18.0/error_prone_annotations-2.18.0.jar",
+      "https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.18.0/error_prone_annotations-2.18.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+    "sha256": "a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26",
+    "size": 4617,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+      "https://maven.neoforged.net/releases/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+      "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/guava/guava/20.0/guava-20.0.jar",
+    "sha256": "36a666e3b71ae7f0f0dca23654b67e086e6c93d192f60ba5dfd5519db6c288c8",
+    "size": 2442625,
+    "urls": [
+      "https://maven.neoforged.net/releases/com/google/guava/guava/20.0/guava-20.0.jar",
+      "https://repo.maven.apache.org/maven2/com/google/guava/guava/20.0/guava-20.0.jar",
+      "https://libraries.minecraft.net/com/google/guava/guava/20.0/guava-20.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar",
+    "sha256": "bc65dea7cfd9e4dacf8419d8af0e741655857d27885bb35d943d7187fc3a8fce",
+    "size": 3041591,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar",
+      "https://maven.neoforged.net/releases/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar",
+      "https://repo.maven.apache.org/maven2/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar",
+    "sha256": "b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99",
+    "size": 2199,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar",
+      "https://maven.neoforged.net/releases/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar",
+      "https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/google/j2objc/j2objc-annotations/2.8/j2objc-annotations-2.8.jar",
+    "sha256": "f02a95fa1a5e95edb3ed859fd0fb7df709d121a35290eff8b74dce2ab7f4d6ed",
+    "size": 9301,
+    "urls": [
+      "https://libraries.minecraft.net/com/google/j2objc/j2objc-annotations/2.8/j2objc-annotations-2.8.jar",
+      "https://maven.neoforged.net/releases/com/google/j2objc/j2objc-annotations/2.8/j2objc-annotations-2.8.jar",
+      "https://repo.maven.apache.org/maven2/com/google/j2objc/j2objc-annotations/2.8/j2objc-annotations-2.8.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/machinezoo/noexception/noexception/1.7.1/noexception-1.7.1.jar",
+    "sha256": "3d70aaea3904918587a21bdf99ab6ade9ab1dd0eaf6119344ba513f60f575816",
+    "size": 250861,
+    "urls": [
+      "https://maven.neoforged.net/releases/com/machinezoo/noexception/noexception/1.7.1/noexception-1.7.1.jar",
+      "https://repo.maven.apache.org/maven2/com/machinezoo/noexception/noexception/1.7.1/noexception-1.7.1.jar",
+      "https://libraries.minecraft.net/com/machinezoo/noexception/noexception/1.7.1/noexception-1.7.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/mojang/logging/1.2.7/logging-1.2.7.jar",
+    "sha256": "3dc3190204bac5f4184d8405bfe1f724f73a6a15a0d3f36ec7f69e6872c1a76c",
+    "size": 15343,
+    "urls": [
+      "https://libraries.minecraft.net/com/mojang/logging/1.2.7/logging-1.2.7.jar",
+      "https://maven.neoforged.net/releases/com/mojang/logging/1.2.7/logging-1.2.7.jar"
+    ]
+  },
+  {
+    "path": "libraries/com/opencsv/opencsv/4.4/opencsv-4.4.jar",
+    "sha256": "5d8969c14c7acecc318a9321d34b1289afd1bdd41c0e772667fd0a4f53e291a0",
+    "size": 167167,
+    "urls": [
+      "https://maven.neoforged.net/releases/com/opencsv/opencsv/4.4/opencsv-4.4.jar",
+      "https://repo.maven.apache.org/maven2/com/opencsv/opencsv/4.4/opencsv-4.4.jar",
+      "https://libraries.minecraft.net/com/opencsv/opencsv/4.4/opencsv-4.4.jar"
+    ]
+  },
+  {
+    "path": "libraries/commons-beanutils/commons-beanutils/1.9.3/commons-beanutils-1.9.3.jar",
+    "sha256": "c058e39c7c64203d3a448f3adb588cb03d6378ed808485618f26e137f29dae73",
+    "size": 246174,
+    "urls": [
+      "https://maven.neoforged.net/releases/commons-beanutils/commons-beanutils/1.9.3/commons-beanutils-1.9.3.jar",
+      "https://repo.maven.apache.org/maven2/commons-beanutils/commons-beanutils/1.9.3/commons-beanutils-1.9.3.jar",
+      "https://libraries.minecraft.net/commons-beanutils/commons-beanutils/1.9.3/commons-beanutils-1.9.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/commons-collections/commons-collections/3.2.2/commons-collections-3.2.2.jar",
+    "sha256": "eeeae917917144a68a741d4c0dff66aa5c5c5fd85593ff217bced3fc8ca783b8",
+    "size": 588337,
+    "urls": [
+      "https://maven.neoforged.net/releases/commons-collections/commons-collections/3.2.2/commons-collections-3.2.2.jar",
+      "https://repo.maven.apache.org/maven2/commons-collections/commons-collections/3.2.2/commons-collections-3.2.2.jar",
+      "https://libraries.minecraft.net/commons-collections/commons-collections/3.2.2/commons-collections-3.2.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/commons-io/commons-io/2.15.1/commons-io-2.15.1.jar",
+    "sha256": "a58af12ee1b68cfd2ebb0c27caef164f084381a00ec81a48cc275fd7ea54e154",
+    "size": 501218,
+    "urls": [
+      "https://libraries.minecraft.net/commons-io/commons-io/2.15.1/commons-io-2.15.1.jar",
+      "https://maven.neoforged.net/releases/commons-io/commons-io/2.15.1/commons-io-2.15.1.jar",
+      "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.15.1/commons-io-2.15.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/commons-logging/commons-logging/1.2/commons-logging-1.2.jar",
+    "sha256": "daddea1ea0be0f56978ab3006b8ac92834afeefbd9b7e4e6316fca57df0fa636",
+    "size": 61829,
+    "urls": [
+      "https://libraries.minecraft.net/commons-logging/commons-logging/1.2/commons-logging-1.2.jar",
+      "https://maven.neoforged.net/releases/commons-logging/commons-logging/1.2/commons-logging-1.2.jar",
+      "https://repo.maven.apache.org/maven2/commons-logging/commons-logging/1.2/commons-logging-1.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/cpw/mods/bootstraplauncher/2.0.2/bootstraplauncher-2.0.2.jar",
+    "sha256": "d3f29309140540570fd6c709509706aa8fb133c1c8aef24491688f1a3f4e1d49",
+    "size": 11116,
+    "urls": [
+      "https://maven.neoforged.net/releases/cpw/mods/bootstraplauncher/2.0.2/bootstraplauncher-2.0.2.jar",
+      "https://repo.maven.apache.org/maven2/cpw/mods/bootstraplauncher/2.0.2/bootstraplauncher-2.0.2.jar",
+      "https://libraries.minecraft.net/cpw/mods/bootstraplauncher/2.0.2/bootstraplauncher-2.0.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/cpw/mods/modlauncher/11.0.5/modlauncher-11.0.5.jar",
+    "sha256": "fd9b9fc7cf043d2264ea0113eac6b258f0a71fece5b00e831bfbdf9726c78a24",
+    "size": 116486,
+    "urls": [
+      "https://maven.neoforged.net/releases/cpw/mods/modlauncher/11.0.5/modlauncher-11.0.5.jar",
+      "https://repo.maven.apache.org/maven2/cpw/mods/modlauncher/11.0.5/modlauncher-11.0.5.jar",
+      "https://libraries.minecraft.net/cpw/mods/modlauncher/11.0.5/modlauncher-11.0.5.jar"
+    ]
+  },
+  {
+    "path": "libraries/cpw/mods/securejarhandler/3.0.8/securejarhandler-3.0.8.jar",
+    "sha256": "945c63d6deafc821616b0380c23867d9b8c2852438f8a6df72732ab933fc587d",
+    "size": 103765,
+    "urls": [
+      "https://maven.neoforged.net/releases/cpw/mods/securejarhandler/3.0.8/securejarhandler-3.0.8.jar",
+      "https://repo.maven.apache.org/maven2/cpw/mods/securejarhandler/3.0.8/securejarhandler-3.0.8.jar",
+      "https://libraries.minecraft.net/cpw/mods/securejarhandler/3.0.8/securejarhandler-3.0.8.jar"
+    ]
+  },
+  {
+    "path": "libraries/de/siegmar/fastcsv/2.0.0/fastcsv-2.0.0.jar",
+    "sha256": "665d52cb6f35ca236919be9ac81653c208628507f91d6bf13479bc11496db616",
+    "size": 29476,
+    "urls": [
+      "https://maven.neoforged.net/releases/de/siegmar/fastcsv/2.0.0/fastcsv-2.0.0.jar",
+      "https://repo.maven.apache.org/maven2/de/siegmar/fastcsv/2.0.0/fastcsv-2.0.0.jar",
+      "https://libraries.minecraft.net/de/siegmar/fastcsv/2.0.0/fastcsv-2.0.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/sponge-mixin-0.16.4+mixin.0.8.7.jar",
+    "sha256": "921a2ca066d82d15d2939efd5eb22754e308db74b1e4277130a76625c3638dfd",
+    "size": 1504204,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/sponge-mixin-0.16.4+mixin.0.8.7.jar",
+      "https://repo.maven.apache.org/maven2/net/fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/sponge-mixin-0.16.4+mixin.0.8.7.jar",
+      "https://libraries.minecraft.net/net/fabricmc/sponge-mixin/0.16.4+mixin.0.8.7/sponge-mixin-0.16.4+mixin.0.8.7.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/jodah/typetools/0.6.3/typetools-0.6.3.jar",
+    "sha256": "408300867804be05d1083cc0287dd3a21295a9e76090e288013ba5a4182dc96d",
+    "size": 18281,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/jodah/typetools/0.6.3/typetools-0.6.3.jar",
+      "https://repo.maven.apache.org/maven2/net/jodah/typetools/0.6.3/typetools-0.6.3.jar",
+      "https://libraries.minecraft.net/net/jodah/typetools/0.6.3/typetools-0.6.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/md-5/SpecialSource/1.11.0/SpecialSource-1.11.0.jar",
+    "sha256": "a47cd9a3db46a0cc3b769bd19a2a91d4ad0e9d019153d186f099bbaf5db16445",
+    "size": 88737,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/md-5/SpecialSource/1.11.0/SpecialSource-1.11.0.jar",
+      "https://repo.maven.apache.org/maven2/net/md-5/SpecialSource/1.11.0/SpecialSource-1.11.0.jar",
+      "https://libraries.minecraft.net/net/md-5/SpecialSource/1.11.0/SpecialSource-1.11.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/minecraftforge/srgutils/0.4.15/srgutils-0.4.15.jar",
+    "sha256": "f6bdebb7fae108329acddfc812f237c7f6328a98e3f282a105edfc161d0215e3",
+    "size": 69393,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/minecraftforge/srgutils/0.4.15/srgutils-0.4.15.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/minecrell/terminalconsoleappender/1.3.0/terminalconsoleappender-1.3.0.jar",
+    "sha256": "1afea1bca095068f7f4483f061feed94753be34233ddb0df9ec380fc14d5a985",
+    "size": 16949,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/minecrell/terminalconsoleappender/1.3.0/terminalconsoleappender-1.3.0.jar",
+      "https://repo.maven.apache.org/maven2/net/minecrell/terminalconsoleappender/1.3.0/terminalconsoleappender-1.3.0.jar",
+      "https://libraries.minecraft.net/net/minecrell/terminalconsoleappender/1.3.0/terminalconsoleappender-1.3.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/accesstransformers/at-modlauncher/10.0.1/at-modlauncher-10.0.1.jar",
+    "sha256": "2a4b447c6944a2b89e383c1eed9a26bb5cc60330a5bb26ef0a912a38d52df935",
+    "size": 2347,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/accesstransformers/at-modlauncher/10.0.1/at-modlauncher-10.0.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/fancymodloader/earlydisplay/4.0.45/earlydisplay-4.0.45.jar",
+    "sha256": "27a791a19a7967b89cbaa820e7748ad6a1e9d8460217d232c4006f852884044f",
+    "size": 261719,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/fancymodloader/earlydisplay/4.0.45/earlydisplay-4.0.45.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/fancymodloader/loader/4.0.45/loader-4.0.45.jar",
+    "sha256": "8390398e67df23e72d85ed809685be2752c8ec545b7cbb6ad4b70fdc81e4dcd4",
+    "size": 505696,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/4.0.45/loader-4.0.45.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/installertools/binarypatcher/2.1.2/binarypatcher-2.1.2-fatjar.jar",
+    "sha256": "9d73d565b775c8ec9da83da6d2a25454c7aad95eba22f64def9261f214cc49ba",
+    "size": 624217,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/installertools/binarypatcher/2.1.2/binarypatcher-2.1.2-fatjar.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/installertools/cli-utils/2.1.2/cli-utils-2.1.2.jar",
+    "sha256": "023a5a0cc7579fbf10a0bdd2a47a8ac1a10046a6432fef36ec850ab1ccf5504d",
+    "size": 9379,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/installertools/cli-utils/2.1.2/cli-utils-2.1.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/installertools/installertools/2.1.2/installertools-2.1.2.jar",
+    "sha256": "fc695a63f7cdc7f673f7a94d94c9f35518850594bd8fa5c933b0fff38352d8bb",
+    "size": 83543,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/installertools/installertools/2.1.2/installertools-2.1.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/installertools/jarsplitter/2.1.2/jarsplitter-2.1.2.jar",
+    "sha256": "fe98ac94c75afcf77b1b6156effcffe72140d861f7e165303c35a5abe1a4f834",
+    "size": 7790,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/installertools/jarsplitter/2.1.2/jarsplitter-2.1.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/AutoRenamingTool/2.0.3/AutoRenamingTool-2.0.3-all.jar",
+    "sha256": "43fcb978664ba04fc0b3b1b1a14eccabb4bc87b7a415e0eb8bdd1c2f12324321",
+    "size": 746919,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/AutoRenamingTool/2.0.3/AutoRenamingTool-2.0.3-all.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/JarJarFileSystems/0.4.1/JarJarFileSystems-0.4.1.jar",
+    "sha256": "d9f88af1223ff23395c64ff0b0fe367563288a37bd38709bf667b6b39944bfab",
+    "size": 31807,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/JarJarFileSystems/0.4.1/JarJarFileSystems-0.4.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/JarJarMetadata/0.4.1/JarJarMetadata-0.4.1.jar",
+    "sha256": "05d7b89f09c6de1a9b61d0e786c8fd808aed044babf321653e14abd6740d5546",
+    "size": 15648,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/JarJarMetadata/0.4.1/JarJarMetadata-0.4.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/JarJarSelector/0.4.1/JarJarSelector-0.4.1.jar",
+    "sha256": "f34bab02a5e967650dc52b7cb37a200051a7078f7d1868597699d78697da2400",
+    "size": 17168,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/JarJarSelector/0.4.1/JarJarSelector-0.4.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/accesstransformers/10.0.1/accesstransformers-10.0.1.jar",
+    "sha256": "89fb0dc3d68f8a5961f309ee110dad7d2c1094ba204595602b71e02e104838a1",
+    "size": 67234,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/accesstransformers/10.0.1/accesstransformers-10.0.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/bus/8.0.5/bus-8.0.5.jar",
+    "sha256": "705e24f37752809499a5cd0c7dd31eaabf3d933c5d3b2060168e94e9ef62593a",
+    "size": 30340,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/bus/8.0.5/bus-8.0.5.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/coremods/7.0.3/coremods-7.0.3.jar",
+    "sha256": "d24c0d3e31af23cac36a0f9f98654b875f678b27ddccd8b28d331c1878a6de4a",
+    "size": 22659,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/coremods/7.0.3/coremods-7.0.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/mergetool/2.0.0/mergetool-2.0.0-api.jar",
+    "sha256": "0260881294d8b218afe3d673f084d3745a55c28b35205d07d5e62d7f22202a00",
+    "size": 2550,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/mergetool/2.0.0/mergetool-2.0.0-api.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar",
+    "sha256": "e6fcccbf378ebe0c8a400292f92f5308429ec18b620a024e5eb3a8801f5e43d5",
+    "size": 3565563,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/neoform/1.21.1-20240808.144430/neoform-1.21.1-20240808.144430.zip",
+    "sha256": "3fcdf0f0d115774cfceaf206a05a6dc964e2189bfd00f5b5f863e37f4b7733c7",
+    "size": 1683830,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/neoform/1.21.1-20240808.144430/neoform-1.21.1-20240808.144430.zip"
+    ]
+  },
+  {
+    "path": "libraries/net/neoforged/srgutils/1.0.0/srgutils-1.0.0.jar",
+    "sha256": "16663ae2504a0522cca386af6c11281d3fde61d25b6bd2690d7200e900b26c36",
+    "size": 71421,
+    "urls": [
+      "https://maven.neoforged.net/releases/net/neoforged/srgutils/1.0.0/srgutils-1.0.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar",
+    "sha256": "df26cc58f235f477db07f753ba5a3ab243ebe5789d9f89ecf68dd62ea9a66c28",
+    "size": 78146,
+    "urls": [
+      "https://libraries.minecraft.net/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar",
+      "https://maven.neoforged.net/releases/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar",
+      "https://repo.maven.apache.org/maven2/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/antlr/antlr4-runtime/4.13.1/antlr4-runtime-4.13.1.jar",
+    "sha256": "54665d2838cc66458343468efc539e454fc95b46a8a04b13c6ac43fc9be63505",
+    "size": 326305,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/antlr/antlr4-runtime/4.13.1/antlr4-runtime-4.13.1.jar",
+      "https://repo.maven.apache.org/maven2/org/antlr/antlr4-runtime/4.13.1/antlr4-runtime-4.13.1.jar",
+      "https://libraries.minecraft.net/org/antlr/antlr4-runtime/4.13.1/antlr4-runtime-4.13.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/commons/commons-collections4/4.2/commons-collections4-4.2.jar",
+    "sha256": "6a594721d51444fd97b3eaefc998a77f606dedb03def494f74755aead3c9df3e",
+    "size": 752798,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/apache/commons/commons-collections4/4.2/commons-collections4-4.2.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.2/commons-collections4-4.2.jar",
+      "https://libraries.minecraft.net/org/apache/commons/commons-collections4/4.2/commons-collections4-4.2.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar",
+    "sha256": "7b96bf3ee68949abb5bc465559ac270e0551596fa34523fddf890ec418dde13c",
+    "size": 657952,
+    "urls": [
+      "https://libraries.minecraft.net/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar",
+      "https://maven.neoforged.net/releases/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/commons/commons-lang3/3.8.1/commons-lang3-3.8.1.jar",
+    "sha256": "dac807f65b07698ff39b1b07bfef3d87ae3fd46d91bbf8a2bc02b2a831616f68",
+    "size": 501879,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/apache/commons/commons-lang3/3.8.1/commons-lang3-3.8.1.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.8.1/commons-lang3-3.8.1.jar",
+      "https://libraries.minecraft.net/org/apache/commons/commons-lang3/3.8.1/commons-lang3-3.8.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/commons/commons-text/1.3/commons-text-1.3.jar",
+    "sha256": "8185b3a5311092d83ed1f184c2d093b3105d726bbd76867c32b3511542bb99a8",
+    "size": 182954,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/apache/commons/commons-text/1.3/commons-text-1.3.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/commons/commons-text/1.3/commons-text-1.3.jar",
+      "https://libraries.minecraft.net/org/apache/commons/commons-text/1.3/commons-text-1.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/logging/log4j/log4j-api/2.22.1/log4j-api-2.22.1.jar",
+    "sha256": "5d7beae7ff15d8516d6517121d7f12a79a6ac180df64b5fcec55d5be21056e53",
+    "size": 335001,
+    "urls": [
+      "https://libraries.minecraft.net/org/apache/logging/log4j/log4j-api/2.22.1/log4j-api-2.22.1.jar",
+      "https://maven.neoforged.net/releases/org/apache/logging/log4j/log4j-api/2.22.1/log4j-api-2.22.1.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.22.1/log4j-api-2.22.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/logging/log4j/log4j-core/2.22.1/log4j-core-2.22.1.jar",
+    "sha256": "46dccecac556623d8e2ce8648496824a82951d139062a4e61148aff1a25ed18d",
+    "size": 1900022,
+    "urls": [
+      "https://libraries.minecraft.net/org/apache/logging/log4j/log4j-core/2.22.1/log4j-core-2.22.1.jar",
+      "https://maven.neoforged.net/releases/org/apache/logging/log4j/log4j-core/2.22.1/log4j-core-2.22.1.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-core/2.22.1/log4j-core-2.22.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/logging/log4j/log4j-slf4j2-impl/2.22.1/log4j-slf4j2-impl-2.22.1.jar",
+    "sha256": "1920cd69d8682c7ef249bb407a3d0685723aa1785867cf4c53258da6bf14da97",
+    "size": 27364,
+    "urls": [
+      "https://libraries.minecraft.net/org/apache/logging/log4j/log4j-slf4j2-impl/2.22.1/log4j-slf4j2-impl-2.22.1.jar",
+      "https://maven.neoforged.net/releases/org/apache/logging/log4j/log4j-slf4j2-impl/2.22.1/log4j-slf4j2-impl-2.22.1.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-slf4j2-impl/2.22.1/log4j-slf4j2-impl-2.22.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar",
+    "sha256": "91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee",
+    "size": 58077,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar",
+      "https://repo.maven.apache.org/maven2/org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar",
+      "https://libraries.minecraft.net/org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/checkerframework/checker-qual/3.33.0/checker-qual-3.33.0.jar",
+    "sha256": "e316255bbfcd9fe50d165314b85abb2b33cb2a66a93c491db648e498a82c2de1",
+    "size": 223979,
+    "urls": [
+      "https://libraries.minecraft.net/org/checkerframework/checker-qual/3.33.0/checker-qual-3.33.0.jar",
+      "https://maven.neoforged.net/releases/org/checkerframework/checker-qual/3.33.0/checker-qual-3.33.0.jar",
+      "https://repo.maven.apache.org/maven2/org/checkerframework/checker-qual/3.33.0/checker-qual-3.33.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/codehaus/plexus/plexus-utils/3.3.0/plexus-utils-3.3.0.jar",
+    "sha256": "76d174792540e2775af94d03d10fb2d3c776e2cd0ac0ebf427d3e570072bb9ce",
+    "size": 263253,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/codehaus/plexus/plexus-utils/3.3.0/plexus-utils-3.3.0.jar",
+      "https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-utils/3.3.0/plexus-utils-3.3.0.jar",
+      "https://libraries.minecraft.net/org/codehaus/plexus/plexus-utils/3.3.0/plexus-utils-3.3.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/jline/jline-reader/3.20.0/jline-reader-3.20.0.jar",
+    "sha256": "acd1c94d1e228aa7b7962f69b21ed3a9fd828eb3a63e4baf9086954e626af1f0",
+    "size": 171052,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/jline/jline-reader/3.20.0/jline-reader-3.20.0.jar",
+      "https://repo.maven.apache.org/maven2/org/jline/jline-reader/3.20.0/jline-reader-3.20.0.jar",
+      "https://libraries.minecraft.net/org/jline/jline-reader/3.20.0/jline-reader-3.20.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/jline/jline-terminal/3.20.0/jline-terminal-3.20.0.jar",
+    "sha256": "12125170e795519ba6dc8010c070b53c76aae92b485c1e37530e54ab5dd08d43",
+    "size": 228481,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/jline/jline-terminal/3.20.0/jline-terminal-3.20.0.jar",
+      "https://repo.maven.apache.org/maven2/org/jline/jline-terminal/3.20.0/jline-terminal-3.20.0.jar",
+      "https://libraries.minecraft.net/org/jline/jline-terminal/3.20.0/jline-terminal-3.20.0.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/openjdk/nashorn/nashorn-core/15.4/nashorn-core-15.4.jar",
+    "sha256": "6f816e84dfd63a81d4eaa7829c08337bbaff3ec683ff3bf6bbd90d017a00dc6f",
+    "size": 2167292,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/openjdk/nashorn/nashorn-core/15.4/nashorn-core-15.4.jar",
+      "https://repo.maven.apache.org/maven2/org/openjdk/nashorn/nashorn-core/15.4/nashorn-core-15.4.jar",
+      "https://libraries.minecraft.net/org/openjdk/nashorn/nashorn-core/15.4/nashorn-core-15.4.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar",
+    "sha256": "dede75a21306b65974ecd8f87114ff6970f09fb794157a4ca09ab25c888c2bfc",
+    "size": 35140,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm-analysis/9.3/asm-analysis-9.3.jar",
+    "sha256": "37fd5392bb2cf4c15f202ffefd46d0e92bb34ff848c549f30d426a60d6b29495",
+    "size": 34276,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm-analysis/9.3/asm-analysis-9.3.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-analysis/9.3/asm-analysis-9.3.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm-analysis/9.3/asm-analysis-9.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar",
+    "sha256": "6d0abefb7cbf972ea16edb37ec14835372505063a45f976ab7ea889ed9497895",
+    "size": 74840,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm-commons/9.3/asm-commons-9.3.jar",
+    "sha256": "a347c24732db2aead106b6e5996a015b06a3ef86e790a4f75b61761f0d2f7f39",
+    "size": 72716,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm-commons/9.3/asm-commons-9.3.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.3/asm-commons-9.3.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm-commons/9.3/asm-commons-9.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar",
+    "sha256": "3dfb0d5b6a106cd40b5b250e39935fbf2f927f4477546a5369a3ac609cf0506b",
+    "size": 51958,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm-tree/9.3/asm-tree-9.3.jar",
+    "sha256": "ae629c2609f39681ef8d140a42a23800464a94f2d23e36d8f25cd10d5e4caff4",
+    "size": 52669,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm-tree/9.3/asm-tree-9.3.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.3/asm-tree-9.3.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm-tree/9.3/asm-tree-9.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar",
+    "sha256": "1bb99d091fba2597dc6d51193e9bbcf0d8447e7ed96bd8f0198b18152f09655c",
+    "size": 95628,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar",
+    "sha256": "ed825d10ab1399c8c0cb669e688cf0c8c82629b4c8399b58352b68e92ca10fcb",
+    "size": 126151,
+    "urls": [
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar",
+      "https://libraries.minecraft.net/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/ow2/asm/asm/9.3/asm-9.3.jar",
+    "sha256": "1263369b59e29c943918de11d6d6152e2ec6085ce63e5710516f8c67d368e4bc",
+    "size": 122176,
+    "urls": [
+      "https://libraries.minecraft.net/org/ow2/asm/asm/9.3/asm-9.3.jar",
+      "https://maven.neoforged.net/releases/org/ow2/asm/asm/9.3/asm-9.3.jar",
+      "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.3/asm-9.3.jar"
+    ]
+  },
+  {
+    "path": "libraries/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar",
+    "sha256": "0818930dc8d7debb403204611691da58e49d42c50b6ffcfdce02dadb7c3c2b6c",
+    "size": 64579,
+    "urls": [
+      "https://libraries.minecraft.net/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar",
+      "https://maven.neoforged.net/releases/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar",
+      "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar"
+    ]
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GVG",
+    "CTC",
+    "MBM"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "V": {
+      "item": "frontier:valve"
+    },
+    "C": {
+      "item": "frontier:ceramic"
+    },
+    "T": {
+      "item": "frontier:retort"
+    },
+    "M": {
+      "item": "frontier:motor"
+    },
+    "B": {
+      "item": "frontier:control_board"
+    }
+  },
+  "result": {
+    "id": "frontier:refinery",
+    "count": 1
+  }
+}

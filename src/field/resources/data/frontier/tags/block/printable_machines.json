@@ -1,0 +1,20 @@
+{
+  "values": [
+    "frontier:drill",
+    "frontier:turbo_drill",
+    "frontier:roller",
+    "frontier:kiln",
+    "frontier:loom",
+    "frontier:retort",
+    "frontier:refinery",
+    "frontier:weaver",
+    "frontier:collider",
+    "frontier:uplink",
+    "frontier:quench",
+    "frontier:fuel_turbine",
+    "frontier:fusion_core",
+    "frontier:pump",
+    "frontier:tank",
+    "frontier:depot"
+  ]
+}

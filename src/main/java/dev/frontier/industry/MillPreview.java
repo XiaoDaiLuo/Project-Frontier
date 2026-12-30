@@ -1,0 +1,293 @@
+package dev.frontier.industry;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.*;
+import java.util.*;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.texture.*;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.*;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Translucent world-space assembly, geometry and textures from the real block
+ * models. No world edits, temporary entities, own shader or fixed screen size.
+ */
+@EventBusSubscriber(modid="frontier",value=Dist.CLIENT)
+public final class MillPreview {
+    private static final int OK=0x52e6cf, BAD=0xff6c5d, WARN=0xffc478, WHITE=0xf1fffa;
+    private static final KeyMapping ORIENT=new KeyMapping("key.frontier.orient",KeyConflictContext.IN_GAME,
+        InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_R,"key.categories.frontier");
+    private static final RandomSource RANDOM=RandomSource.create(8);
+    private static final Direction[] SIDES={null,Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST,Direction.UP,Direction.DOWN};
+    private static View last;
+    private static int playerHash;
+    private record Cursor(int world,long tick,BlockPos pos,Direction side,Direction yaw,boolean hold,int rotation,String key){}
+    private record View(Cursor cursor,MillPlan plan,List<Mill.Port> ports,AABB bounds){}
+    private MillPreview(){}
+    private static InteractionHand assemblyHand(net.minecraft.world.entity.player.Player p) {
+        if(p==null)return null;
+        if(p.getMainHandItem().getItem() instanceof MillItem)return InteractionHand.MAIN_HAND;
+        if(p.getMainHandItem().isEmpty() && p.getOffhandItem().getItem() instanceof MillItem)return InteractionHand.OFF_HAND;
+        return null;
+    }
+    @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event){event.register(ORIENT);}
+    @SubscribeEvent public static void input(ClientTickEvent.Post event) {
+        var mc=Minecraft.getInstance();
+        if(mc.level==null||assemblyHand(mc.player)==null)last=null;
+        else if(System.identityHashCode(mc.player)!=playerHash){
+            playerHash=System.identityHashCode(mc.player);
+            if(mc.getConnection()!=null)PacketDistributor.sendToServer(new MillControls.Orient(MillControls.turns(mc.player)));
+        }
+        while(ORIENT.consumeClick()) {
+            var p=mc.player;
+            if(mc.screen!=null || assemblyHand(p)==null)continue;
+            int turns=p.isShiftKeyDown()?0:(MillControls.turns(p)+1)&3;
+            MillControls.set(p,turns);
+            last=null;
+            PacketDistributor.sendToServer(new MillControls.Orient(turns));
+        }
+    }
+    @SubscribeEvent public static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event){
+        if(!(event.getItemStack().getItem() instanceof MillItem item))return;
+        var d=Mill.DESIGNS.get(item.key());
+        var tips=event.getToolTip();
+        tips.add(Component.literal("§6整机  §f"+d.w+" × "+d.d+" × "+d.h+" §7宽、深、高  ·  一次装配"));
+        if(net.minecraft.client.gui.screens.Screen.hasShiftDown()){
+            tips.add(Component.literal("§7主手安装距离 +5 格  ·  潜行关闭吸附"));
+            tips.add(Component.literal("§7"+(d.drill()?"正中底座对准资源点":"正面下沿中点对准基座")+"  ·  §e"+keyName()+" §7转向"));
+            if(item.key().equals("quench"))tips.add(Component.literal("§6锚点正下方保留一格熔岩源，接水后工作"));
+            var row=new LinkedHashMap<String,Integer>();
+            for(var port:d.ports)row.merge(port.role,1,Integer::sum);
+            var text=Component.empty();
+            for(var entry:row.entrySet()) {
+                String role=entry.getKey();
+                var sample=new Mill.Port(BlockPos.ZERO,Direction.NORTH,role,0);
+                String name=switch(role){case "item_in"->"进料";case "item_out"->"出料";default->Mill.portLabel(sample);};
+                text.append(Component.literal(name+(entry.getValue()>1?" ×"+entry.getValue():"")+"  ").withColor(Lesson.portColor(sample)));
+            }
+            tips.add(text);
+        }
+    }
+    private static String keyName(){return ORIENT.getTranslatedKeyMessage().getString();}
+    private static View current(Minecraft mc) {
+        var p=mc.player;
+        if(p==null || mc.level==null || mc.options.hideGui || p.isSpectator()||mc.screen!=null
+                || !(mc.hitResult instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK)return null;
+        InteractionHand hand=assemblyHand(p);
+        if(hand==null)return null;
+        ItemStack held=p.getItemInHand(hand);
+        if(!(held.getItem() instanceof MillItem item))return null;
+        var cursor=new Cursor(System.identityHashCode(mc.level),mc.level.getGameTime(),hit.getBlockPos(),
+            hit.getDirection(),p.getDirection(),p.isShiftKeyDown(),MillControls.turns(p),item.key());
+        if(last!=null && last.cursor.equals(cursor))return last;
+        var plan=MillPlan.resolve(new BlockPlaceContext(p,hand,held,hit),item.key());
+        var d=plan.design;
+        var a=Mill.at(d.key,plan.origin,plan.face,0,0,0);
+        var b=Mill.at(d.key,plan.origin,plan.face,d.w-1,d.h-1,d.d-1);
+        last=new View(cursor,plan,Mill.ports(d.key,plan.origin,plan.face),AABB.encapsulatingFullBlocks(a,b));
+        return last;
+    }
+    @SubscribeEvent public static void draw(RenderLevelStageEvent event) {
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)return;
+        var mc=Minecraft.getInstance();
+        var view=current(mc);
+        if(view==null){
+            FieldPlan.materialize(mc,event);
+            showSockets(mc,event);
+            return;
+        }
+        var src=mc.renderBuffers().bufferSource();
+        var poses=event.getPoseStack();
+        Vec3 cam=event.getCamera().getPosition();
+        poses.pushPose();
+        poses.translate(-cam.x,-cam.y,-cam.z);
+        var plan=view.plan;
+        int paint=plan.clear()?OK:BAD;
+        var type=RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS);
+        var translucent=src.getBuffer(type);
+        ghost(mc,poses,translucent,plan.design,plan.origin,plan.face,plan.states,plan.errors.keySet(),plan.clear(),0x86ffef,.54f);
+        src.endBatch(type);
+        var out=src.getBuffer(RenderType.lines());
+        var bounds=view.bounds;
+        var floor=bounds.setMaxY(bounds.minY+.05).inflate(.012);
+        box(poses,out,floor,paint,.96f);
+        for(double x=bounds.minX+1;x<bounds.maxX;x++)
+            box(poses,out,new AABB(x-.003,bounds.minY+.05,bounds.minZ,x+.003,bounds.minY+.054,bounds.maxZ),paint,.41f);
+        for(double z=bounds.minZ+1;z<bounds.maxZ;z++)
+            box(poses,out,new AABB(bounds.minX,bounds.minY+.05,z-.003,bounds.maxX,bounds.minY+.054,z+.003),paint,.41f);
+        box(poses,out,new AABB(plan.origin).inflate(.013),WHITE,1);
+        box(poses,out,new AABB(plan.origin).deflate(.055),WHITE,.72f);
+        for(var p:view.ports) {
+            int color=Lesson.portColor(p);
+            outlinePort(poses,out,p,color);
+        }
+        for(BlockPos bad:plan.errors.keySet())box(poses,out,new AABB(bad).inflate(.018),BAD,1);
+        poses.popPose();
+        src.endBatch(RenderType.lines());
+    }
+    static void ghost(Minecraft mc,PoseStack poses,VertexConsumer translucent,Mill.Design d,
+                      BlockPos origin,Direction direction,Map<BlockPos,BlockState> states,Set<BlockPos> errors,
+                      boolean clear,int tint,float alpha) {
+        var models=mc.getBlockRenderer();
+        for(var row:states.entrySet()) {
+            BlockPos pos=row.getKey();
+            BlockState state=row.getValue();
+            boolean blocked=errors.contains(pos);
+            poses.pushPose();
+            poses.translate(pos.getX(),pos.getY(),pos.getZ());
+            model(poses.last(),translucent,models.getBlockModel(state),state,blocked?BAD:clear?tint:0xffba8f,blocked?.74f:alpha);
+            poses.popPose();
+        }
+        if(d==null)return;
+        poses.pushPose();
+        poses.translate(origin.getX()+.5,origin.getY(),origin.getZ()+.5);
+        poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-90*Mill.rotation(direction)));
+        poses.translate(-d.core.x-.5,-d.core.y,-d.core.z-.5);
+        for(var part:d.motion){
+            if(part.activeOnly)continue;
+            var baked=MillRenderer.model(part);
+            if(baked==null)continue;
+            poses.pushPose();
+            MillRenderer.transform(poses,part,part.phase);
+            model(poses.last(),translucent,baked,states.get(origin),clear?tint:0xffb697,alpha+.08f);
+            poses.popPose();
+        }
+        poses.popPose();
+    }
+    private static void model(PoseStack.Pose pose,VertexConsumer out,BakedModel model,BlockState s,int color,float alpha) {
+        for(Direction dir:SIDES) {
+            RANDOM.setSeed(42);
+            for(var quad:model.getQuads(s,dir,RANDOM,ModelData.EMPTY,null)) {
+                float shade=switch(quad.getDirection().getAxis()){case Y->1;case Z->.91f;case X->.79f;};
+                out.putBulkData(pose,quad,red(color)*shade,green(color)*shade,blue(color)*shade,alpha,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY);
+            }
+        }
+    }
+    private static float red(int c){return ((c>>16)&255)/255f;}
+    private static float green(int c){return ((c>>8)&255)/255f;}
+    private static float blue(int c){return (c&255)/255f;}
+    private static void box(PoseStack poses,VertexConsumer out,AABB box,int c,float a) {
+        LevelRenderer.renderLineBox(poses,out,box,red(c),green(c),blue(c),a);
+    }
+    private static void outlinePort(PoseStack poses,VertexConsumer out,Mill.Port p,int color) {
+        Direction dir=p.face();
+        boolean x=dir.getAxis()==Direction.Axis.X;
+        Vec3 panel=p.pos().getCenter().relative(dir,.512);
+        box(poses,out,AABB.ofSize(panel,x?.032:.77,.74,x?.77:.032),color,1);
+        Vec3 tip=panel.relative(dir,.22);
+        box(poses,out,AABB.ofSize(tip,x?.42:.07,.07,x?.07:.42),color,1);
+        double offset=p.role().endsWith("in")?.04:.4;
+        box(poses,out,AABB.ofSize(panel.relative(dir,offset),.158,.158,.158),color,1);
+    }
+    private static String mode(Minecraft mc){
+        var item=mc.player.getMainHandItem();
+        var id=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem());
+        if(id.equals(Industry.id("router")))item=mc.player.getOffhandItem();
+        if(item.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock() instanceof LineBlock line)
+            return line.wet?"fluid_":"item_";
+        if(item.getItem() instanceof Canister)return "fluid_";
+        if(id.getNamespace().equals("frontier"))return switch(id.getPath()){
+            case "line_tap","resonant_tap","accumulator","matrix_bank","hearth_generator" -> "power";
+            case "wrench","sensor" -> "all";
+            default -> "";
+        };
+        if(id.getNamespace().equals("minecraft"))return switch(id.getPath()){
+            case "comparator","repeater","lever","redstone","redstone_block","redstone_torch" -> "control";
+            default -> "";
+        };
+        return "";
+    }
+    private static void showSockets(Minecraft mc,RenderLevelStageEvent event){
+        if(mc.level==null||mc.player==null||mc.screen!=null||mc.options.hideGui||mc.player.isSpectator()
+            ||!(mc.hitResult instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK)return;
+        var here=hit.getBlockPos();
+        var state=mc.level.getBlockState(here);
+        if(!Mill.formed(state))return;
+        String focus=mode(mc);
+        if(focus.isEmpty())return;
+        var d=Mill.design(state);
+        if(d==null)return;
+        var front=Mill.facing(state);
+        var core=Mill.anchor(here,state);
+        var buffer=mc.renderBuffers().bufferSource();
+        var poses=event.getPoseStack();
+        var camera=event.getCamera().getPosition();
+        poses.pushPose();
+        poses.translate(-camera.x,-camera.y,-camera.z);
+        var lines=buffer.getBuffer(RenderType.lines());
+        if(focus.equals("control")||focus.equals("all")){
+            var panel=d.at(core,front,d.control).getCenter().relative(front,.515);
+            boolean across=front.getAxis()==Direction.Axis.Z;
+            box(poses,lines,AABB.ofSize(panel,across?.74:.04,.68,across?.04:.74),0xff624d,1);
+        }
+        for(var cell:d.ports){
+            if(!focus.equals("all")&&!cell.role.startsWith(focus))continue;
+            var port=new Mill.Port(d.at(core,front,cell),Mill.turn(cell.face,Mill.rotation(front)),cell.role,cell.lane);
+            outlinePort(poses,lines,port,Lesson.portColor(port));
+        }
+        poses.popPose();
+        buffer.endBatch(RenderType.lines());
+    }
+    @SubscribeEvent public static void hud(RenderGuiEvent.Post event) {
+        var mc=Minecraft.getInstance();
+        if(mc.player==null||mc.level==null||mc.options.hideGui||mc.screen!=null||mc.getDebugOverlay().showDebugScreen())return;
+        var view=current(mc);var g=event.getGuiGraphics();
+        if(view!=null) {
+            var plan=view.plan;var d=plan.design;
+            String title=d.block().getName().getString()+"  "+d.w+"×"+d.d+"×"+d.h+"   朝"+Lesson.compass(plan.face);
+            int color=!plan.clear()?BAD:plan.overhang>0||!plan.warning.isEmpty()?WARN:OK;
+            String status=!plan.clear()?plan.message()+"  ×"+plan.errors.size():!plan.warning.isEmpty()?"可放置 · "+plan.warning:plan.overhang>0?"可放置 · 悬空 "+plan.overhang+" 格":
+                !plan.mineral.isEmpty()?plan.mineral:view.cursor.hold?"精确放置":plan.snap.isEmpty()?"机位可用":plan.snap;
+            if(!plan.clear() && !plan.errors.isEmpty())status+="  "+plan.errors.keySet().iterator().next().toShortString();
+            String control=keyName()+" 转向   潜行定位   潜行 + "+keyName()+" 复位";
+            String hint=FieldPlan.alignment(mc,plan,keyName());
+            panel(g,mc,title,status,hint.isEmpty()?control:hint,color);
+        } else if(mc.hitResult instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK) {
+            BlockPos pos=hit.getBlockPos();
+            var state=mc.level.getBlockState(pos);
+            if(Mill.control(state)&&hit.getDirection()==Mill.facing(state)){
+                panel(g,mc,Mill.design(state).block().getName().getString()+"   红石控制",
+                    "通电停机 · 比较器读"+(Mill.design(state).key.equals("fuel_turbine") || Mill.design(state).key.equals("fusion_core")?"储电":"产物量"),"",0xff725f);
+                return;
+            }
+            var port=Mill.port(pos,state);
+            if(port==null || port.face()!=hit.getDirection())return;
+            Direction travel=port.role().endsWith("in")?port.face().getOpposite():port.face();
+            String name=Mill.design(state).block().getName().getString();
+            String desc=port.role().equals("power")?"电力端子贴在外侧":(port.role().startsWith("fluid")?"管道":"输送带")+"箭头朝"+Lesson.compass(travel);
+            String choice=mode(mc);
+            if(mc.player.getMainHandItem().getItem() instanceof Canister && port.role().startsWith("fluid_"))
+                desc=port.role().equals("fluid_in")?"潜行右击 · 灌入液体":"右击 · 抽取液体";
+            boolean conflict=!choice.isEmpty()&&!choice.equals("all")&&!port.role().startsWith(choice);
+            panel(g,mc,name+"   "+Mill.portLabel(port),desc,conflict?"当前物品与接口不匹配":"",conflict?WARN:Lesson.portColor(port));
+        }
+    }
+    private static void panel(GuiGraphics g,Minecraft mc,String first,String second,String third,int c) {
+        int x=7,y=g.guiWidth()<544?45:8;
+        int width=Math.min(g.guiWidth()-14,Math.max(mc.font.width(first),Math.max(mc.font.width(second),mc.font.width(third)))+16);
+        int h=third.isEmpty()?30:42;
+        g.fill(x,y,x+width,y+h,0xdf0a1922);
+        g.fill(x,y,x+2,y+h,0xff000000|c);
+        g.drawString(mc.font,mc.font.plainSubstrByWidth(first,width-14),x+8,y+5,0xfff0f8ef,false);
+        g.drawString(mc.font,mc.font.plainSubstrByWidth(second,width-14),x+8,y+17,0xff000000|c,false);
+        if(!third.isEmpty())g.drawString(mc.font,mc.font.plainSubstrByWidth(third,width-14),x+8,y+29,0xffacbbc8,false);
+    }
+}
+

@@ -1,0 +1,18 @@
+{
+  "item.storagedrawers.hopper_upgrade": "漏斗升级",
+  "item.storagedrawers.hopper_upgrade.desc": "像漏斗一样收集掉落的物品",
+  "item.storagedrawers.magnet_upgrade": "磁铁升级 (I)",
+  "item.storagedrawers.magnet_upgrade.desc": "收集抽屉周围的掉落物",
+  "item.storagedrawers.magnet_upgrade.range": "收集范围增加 %s",
+  "item.storagedrawers.magnet_upgrade.speed": "每次收集 %d 组，间隔 %d 刻",
+  "item.storagedrawers.magnet_upgrade_2": "磁铁升级 (II)",
+  "item.storagedrawers.magnet_upgrade_3": "磁铁升级 (III)",
+  "item.storagedrawers.suspend_key": "暂停钥匙",
+  "item.storagedrawers.suspend_key.desc": "暂停抽屉管理器的输入和输出\n同时暂停大多数升级的功能",
+  "item.storagedrawers.personal_key_ftb": "私人钥匙 (FTB)",
+  "item.storagedrawers.personal_key_ftb.desc": "禁止其他玩家使用抽屉\n同队成员仍可使用",
+  "item.storagedrawers.personal_key_unlock": "私人钥匙（管理员）",
+  "item.storagedrawers.personal_key_unlock.desc": "解锁其他玩家用私人钥匙上锁的抽屉",
+  "tooltip.storagedrawers.waila.suspended": "已暂停",
+  "tooltip.storagedrawers.waila.magnetic": "磁力收集"
+}

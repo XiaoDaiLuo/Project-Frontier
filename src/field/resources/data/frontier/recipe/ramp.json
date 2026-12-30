@@ -1,0 +1,18 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:ramp",
+    "count": 6
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F  ",
+    "FF ",
+    "FFF"
+  ],
+  "key": {
+    "F": {
+      "item": "frontier:foundation"
+    }
+  }
+}

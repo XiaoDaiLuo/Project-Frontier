@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "PCP",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "frontier:fast_belt"
+    },
+    "P": {
+      "item": "frontier:polymer"
+    },
+    "C": {
+      "item": "frontier:chip"
+    }
+  },
+  "result": {
+    "id": "frontier:express_belt",
+    "count": 18
+  }
+}

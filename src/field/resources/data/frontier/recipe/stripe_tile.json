@@ -1,0 +1,21 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:stripe_tile",
+    "count": 8
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "FYF",
+    "FFF"
+  ],
+  "key": {
+    "F": {
+      "item": "frontier:foundation"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    }
+  }
+}

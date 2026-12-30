@@ -1,0 +1,27 @@
+{
+  "type": "frontier:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ABA",
+    "SQS",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "frontier:accumulator"
+    },
+    "B": {
+      "item": "frontier:superconductor"
+    },
+    "S": {
+      "item": "frontier:composite"
+    },
+    "Q": {
+      "item": "frontier:quantum_bus"
+    }
+  },
+  "result": {
+    "id": "frontier:matrix_bank",
+    "count": 1
+  }
+}

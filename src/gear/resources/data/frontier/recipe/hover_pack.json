@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PCP",
+    "VFV",
+    "TST"
+  ],
+  "key": {
+    "P": {
+      "item": "frontier:composite"
+    },
+    "C": {
+      "item": "frontier:control_board"
+    },
+    "V": {
+      "item": "frontier:servo"
+    },
+    "F": {
+      "item": "frontier:fuel_cell"
+    },
+    "T": {
+      "item": "frontier:turbine"
+    },
+    "S": {
+      "item": "frontier:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "frontier:hover_pack",
+    "count": 1
+  }
+}

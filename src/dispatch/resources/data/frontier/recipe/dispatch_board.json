@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CIC",
+    "PBP",
+    "SFS"
+  ],
+  "key": {
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "I": {
+      "item": "frontier:control_board"
+    },
+    "P": {
+      "item": "frontier:steel_plate"
+    },
+    "B": {
+      "item": "minecraft:barrel"
+    },
+    "S": {
+      "item": "minecraft:smooth_stone"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:dispatch_board",
+    "count": 1
+  }
+}

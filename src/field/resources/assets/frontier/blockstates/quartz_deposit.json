@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "grade=0": {
+      "model": "frontier:block/quartz_deposit_0"
+    },
+    "grade=1": {
+      "model": "frontier:block/quartz_deposit_1"
+    },
+    "grade=2": {
+      "model": "frontier:block/quartz_deposit_2"
+    }
+  }
+}

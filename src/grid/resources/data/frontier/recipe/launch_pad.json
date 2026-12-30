@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CAC",
+    "QSQ",
+    "PFP"
+  ],
+  "key": {
+    "C": {
+      "item": "frontier:composite"
+    },
+    "A": {
+      "item": "frontier:avionics"
+    },
+    "Q": {
+      "item": "frontier:quantum_bus"
+    },
+    "S": {
+      "item": "frontier:superconductor"
+    },
+    "P": {
+      "item": "frontier:steel_plate"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:launch_pad",
+    "count": 1
+  }
+}

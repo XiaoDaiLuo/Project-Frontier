@@ -1,0 +1,21 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:girder",
+    "count": 12
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    " S ",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_nugget"
+    },
+    "S": {
+      "item": "frontier:steel_ingot"
+    }
+  }
+}

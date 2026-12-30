@@ -1,0 +1,32 @@
+{
+	# 工业区可以很大，强制加载范围则按在线团队限额。
+	disable_protection: false
+	no_wilderness: false
+	piston_protection: true
+	protect_unknown_explosions: true
+	pvp_mode: "per_team"
+	long_range_tracker_interval: 40
+	claiming: {
+		party_limit_mode: "sum"
+		max_claimed_chunks: 1024
+		hard_team_claim_limit: 4096
+		max_idle_days_before_unclaim: 0.0d
+	}
+	force_loading: {
+		# never 在 FTB Chunks 2101 中只禁止全队离线时的强加载。
+		force_load_mode: "never"
+		max_force_loaded_chunks: 9
+		hard_team_force_limit: 36
+		max_idle_days_before_unforce: 0.0d
+	}
+	fake_players: {
+		fake_players: "check"
+	}
+	team_prop_defaults: {
+		def_fake_players: false
+		def_fake_player_ids: true
+		def_allow_explosions: false
+		def_mob_griefing: false
+		def_pvp: false
+	}
+}

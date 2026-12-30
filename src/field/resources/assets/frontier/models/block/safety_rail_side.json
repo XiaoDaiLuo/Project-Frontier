@@ -1,0 +1,130 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "brass": "frontier:block/field/brass",
+    "steel": "frontier:block/field/steel",
+    "particle": "frontier:block/field/brass"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        6,
+        0
+      ],
+      "to": [
+        9,
+        8,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel",
+          "uv": [
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#steel",
+          "uv": [
+            10,
+            8,
+            16,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            8,
+            6,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            7,
+            0,
+            9,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            7,
+            10,
+            9,
+            16
+          ]
+        }
+      },
+      "shade": true
+    },
+    {
+      "from": [
+        7,
+        12,
+        0
+      ],
+      "to": [
+        9,
+        15,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            7,
+            1,
+            9,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            10,
+            1,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            0,
+            1,
+            6,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#brass",
+          "uv": [
+            7,
+            0,
+            9,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#brass",
+          "uv": [
+            7,
+            10,
+            9,
+            16
+          ]
+        }
+      },
+      "shade": true
+    }
+  ]
+}

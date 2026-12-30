@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "frontier:block/ramp"
+    },
+    "facing=east": {
+      "model": "frontier:block/ramp",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "frontier:block/ramp",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "frontier:block/ramp",
+      "y": 270
+    }
+  }
+}

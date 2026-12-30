@@ -1,0 +1,578 @@
+{
+	id: "05E31311271EFED6"
+	group: ""
+	filename: "sky"
+	order_index: 17
+	default_quest_shape: "circle"
+	default_hide_dependency_lines: false
+	icon: { id: "frontier:sky_medal" }
+	images: [
+		{
+			id: "5F92916739A8CD88"
+			x: -4.43d
+			y: -3.427d
+			width: 2.15d
+			height: 0.68d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:7A16CE842CE15E25"
+		}
+		{
+			id: "729B53516EA87E2D"
+			x: 0.0d
+			y: -3.427d
+			width: 6.4d
+			height: 0.68d
+			position_locked: true
+			image: "#185362"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:762AA8B60380DDB9"
+		}
+		{
+			id: "09AB7897D44A065E"
+			x: 4.43d
+			y: -3.427d
+			width: 2.15d
+			height: 0.68d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:7BBFB834F9C27CA7"
+		}
+		{
+			id: "2C665D985A1CA910"
+			x: -4.43d
+			y: 3.267d
+			width: 2.15d
+			height: 0.56d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:7BBFB834F9C27CA7"
+		}
+		{
+			id: "1F5A49906906E833"
+			x: 0.0d
+			y: 3.267d
+			width: 6.4d
+			height: 0.56d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 5
+			click_action: "open_quest:22714BE2158E6D87"
+		}
+		{
+			id: "400D6A4900C30D75"
+			x: 4.43d
+			y: 3.267d
+			width: 2.15d
+			height: 0.56d
+			position_locked: true
+			image: "#185362"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:22714BE2158E6D87"
+		}
+	]
+	quests: [
+		{
+			id: "762AA8B60380DDB9"
+			x: -4.8d
+			y: 0.0d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:flight_record" }
+			dependencies: ["3EBB11A9A04BF538"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "159EBF67B68FD5ED"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:flight_record" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "45E01CD4BDD89995"
+					type: "xp"
+					xp: 30
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "421AAC302DBF552F"
+			x: -3.44d
+			y: 0.0d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:sky_chart" }
+			dependencies: ["762AA8B60380DDB9"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "434E87C370C7365F"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:sky_chart" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "3AC386A3C21C0CD9"
+					type: "xp"
+					xp: 30
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "7A0D5DFFC1B5F0D7"
+			x: -2.08d
+			y: 0.0d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:sky_console" }
+			dependencies: ["421AAC302DBF552F"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "55C6736B3500E627"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:sky_console" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "0B83B444298520DC"
+					type: "xp"
+					xp: 40
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "6269ADE0C633D276"
+			x: -0.72d
+			y: 0.0d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:sky_console" }
+			dependencies: ["7A0D5DFFC1B5F0D7"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "154233C6433A85E4"
+					disable_toast: true
+					type: "interaction"
+					interaction_type: "block"
+					to_interact: "frontier:sky_console"
+				}
+			]
+			rewards: [
+				{
+					id: "58D3B3D0AC5621B1"
+					type: "xp"
+					xp: 20
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "06C6C4D9A36D4368"
+			x: 0.72d
+			y: 0.0d
+			size: 1.24d
+			shape: "gear"
+			icon: { id: "frontier:sky_spire" }
+			dependencies: ["7A0D5DFFC1B5F0D7"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "5C3DD2BBD4546172"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:sky_spire" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "476277B1F1DAE07C"
+					type: "xp"
+					xp: 80
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				7A0D5DFFC1B5F0D7: [
+					-1.62d
+					1.31d
+					0.22d
+					1.31d
+				]
+			}
+		}
+		{
+			id: "6142D5369E57C0A7"
+			x: 2.08d
+			y: 0.0d
+			size: 1.24d
+			shape: "gear"
+			icon: { id: "frontier:sky_orbit" }
+			dependencies: ["06C6C4D9A36D4368"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "499F02C51B1E9697"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:sky_orbit" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "0C149D09F6411B49"
+					type: "xp"
+					xp: 100
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "6651EAB3A7FEC0C4"
+			x: 3.44d
+			y: 0.0d
+			size: 1.24d
+			shape: "gear"
+			icon: { id: "frontier:sky_crown" }
+			dependencies: ["6142D5369E57C0A7"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "3E77C1073D2EBCB5"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:sky_crown" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "5A56211B0F40F691"
+					type: "xp"
+					xp: 120
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "22714BE2158E6D87"
+			x: 4.8d
+			y: 0.0d
+			size: 1.24d
+			shape: "gear"
+			icon: { id: "frontier:sky_medal" }
+			dependencies: ["6651EAB3A7FEC0C4"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "63499E59F6C8EACE"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:sky_medal" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "29076AC796B6E84D"
+					type: "xp"
+					xp: 250
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "691C3BC70DC010E9"
+			x: -4.08d
+			y: -2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_steel" }
+			dependencies: ["3EBB11A9A04BF538", "3BEA3E55F2ECAFF6"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "1EFD16944BFA2321"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_steel" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "199A162466B33AAB"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "4646163D5E4F9051"
+			x: -1.36d
+			y: -2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_motor" }
+			dependencies: ["3EBB11A9A04BF538", "609521B129EB2385"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "759EE68462C06178"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_motor" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "3B34D1C6FEA92F58"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "5EB1121743CC2C3E"
+			x: 1.36d
+			y: -2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_water" }
+			dependencies: ["3EBB11A9A04BF538", "6A984E57363188D6"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "1B512DFEDD45964A"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_water" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "6205B9A6C2A6E3AF"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "1E62EC03C791049F"
+			x: 4.08d
+			y: -2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_fuel" }
+			dependencies: ["3EBB11A9A04BF538", "06AD5685B3F394A9"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "55A5B95D00A800BE"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_fuel" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "5C1324776CB4EFF0"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "721E2EB1ECFD622E"
+			x: 4.08d
+			y: 2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_rail" }
+			dependencies: ["3EBB11A9A04BF538", "6398154F74115B08"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "531C86D635C0B43A"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_rail" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "3946A6C567C51596"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "567B31EF729C8D25"
+			x: 1.36d
+			y: 2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_optic" }
+			dependencies: ["3EBB11A9A04BF538", "3DE7F6AC1BD46A73"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "22F0BB0159FB027F"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_optic" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "737DAFA84D814DC5"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "1529DB8B35655D8A"
+			x: -1.36d
+			y: 2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_fusion" }
+			dependencies: ["3EBB11A9A04BF538", "0EE91D04B7660F1F"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "68C6B92C56EB7E84"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_fusion" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "2BCD44CD9C7A73FF"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "7CF9FAF9A971B512"
+			x: -4.08d
+			y: 2.067d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_orbit" }
+			dependencies: ["3EBB11A9A04BF538", "13FCE58349431516"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "5B01063C8B257884"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_orbit" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "5DE5DD9E98B44F63"
+					type: "xp"
+					xp: 25
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+	]
+}

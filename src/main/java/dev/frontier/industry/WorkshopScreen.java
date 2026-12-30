@@ -1,0 +1,454 @@
+package dev.frontier.industry;
+
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.*;
+import java.util.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.*;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.lwjgl.glfw.GLFW;
+
+/** Illustrations use the same baked block states as the world, on both the title and in-game menus. */
+public final class WorkshopScreen extends Screen {
+    private static final int DEEP=0xff091a23,INK=0xff112b36,PLATE=0xff1e3b45,LINE=0xff2a505a,
+        SELECT=0xff286064,GOLD=0xffffb666,MINT=0xff72e5c1,SUB=0xffa8c9cf,BRIGHT=0xfffff7e8;
+    private final Screen back;
+    private final List<Lesson> guides=Lesson.catalog();
+    private final LinkedHashMap<String,Integer> legend=new LinkedHashMap<>();
+    private final Map<String,ItemStack> symbols=new HashMap<>();
+    private final Map<String,String> labels=new HashMap<>();
+    private int x,y,w,h,vx,vy,vw,vh,foot,legendX;
+    private float yaw=-33f,pitch=27f;
+    private static int page,step;
+    private boolean moving,sliding;
+    private float panX,panY,zoom=1;
+    private String hovered;
+    private boolean indexOpen;
+    private int cursor;
+    private Component detail;
+    private String hint="";
+    static void selected(int selectedPage,int selectedStep){page=selectedPage;step=selectedStep;}
+    private void project(){
+        hint=FieldPlan.toggle(lesson(),page,step);
+        if(hint.isEmpty())onClose();
+    }
+    private final List<ItemStack> covers=guides.stream().map(g->Industry.item(g.icon).getDefaultInstance()).toList();
+    public WorkshopScreen(Screen parent){super(Component.literal("装配图解"));back=parent;}
+    private Lesson lesson(){return guides.get(page);}
+    @Override protected void init(){
+        w=Math.min(660,width-10);h=Math.min(412,height-10);
+        x=(width-w)/2;y=(height-h)/2;foot=y+h-77;
+        vx=x+7;vy=y+31;vw=w-Mth.clamp(w/3,101,147)-12;vh=foot-vy-5;
+        legendX=vx+vw+6;
+        update();
+    }
+    private void update(){
+        hint="";
+        step=Mth.clamp(step,0,lesson().steps.size()-1);legend.clear();symbols.clear();labels.clear();
+        int rows=font.split(Component.literal(lesson().steps.get(step).body()),w-21).size();
+        foot=y+h-Math.max(77,47+rows*10);
+        vh=foot-vy-5;
+        restrainPan();
+        for(var block:lesson().blocks)if(block.step()==step){
+            String id=block.key();
+            if(id.equals("pylon_column"))continue;
+            legend.merge(id,1,Integer::sum);
+            String label=block.label();
+            labels.put(id,label);
+            var item=switch(id){
+                case "water"->Items.WATER_BUCKET;case "lava"->Items.LAVA_BUCKET;
+                default->block.state().getBlock().asItem();
+            };
+            symbols.put(id,new ItemStack(item));
+        }
+    }
+    private void go(int n){page=Math.floorMod(n,guides.size());step=0;resetView();update();}
+    private void change(int n){
+        if(n>=lesson().steps.size()){go(page+1);return;}
+        if(n<0){go(page-1);n=lesson().steps.size()-1;}
+        step=n;update();
+    }
+    private static boolean hit(double mx,double my,int left,int top,int length,int height){
+        return mx>=left&&mx<left+length&&my>=top&&my<top+height;
+    }
+    private void text(GuiGraphics g,String msg,int left,int top,int color){g.drawString(font,msg,left,top,color,false);}
+    private void area(GuiGraphics g,int left,int top,int length,int height,int color){g.fill(left,top,left+length,top+height,color);}
+    private void center(GuiGraphics g,String msg,int mid,int top,int color){text(g,msg,mid-font.width(msg)/2,top,color);}
+    private void key(GuiGraphics g,int mx,int my,int left,int top,int length,String msg,boolean accent){
+        boolean hover=hit(mx,my,left,top,length,17);
+        area(g,left,top,length,17,hover?SELECT:accent?0xff24544f:PLATE);
+        center(g,msg,left+length/2,top+4,accent?MINT:BRIGHT);
+    }
+    private boolean overhead(){return pitch==90f&&yaw==0f;}
+    private void angle(){
+        if(overhead())resetView();else{pitch=90;yaw=0;panX=panY=0;zoom=1f;}
+    }
+    private int column(){return (w-20)/2;}
+    private int rowHeight(){return Math.min(39,(h-64)/((guides.size()+1)/2));}
+    private int menuItem(double u,double v){
+        for(int i=0;i<guides.size();i++){
+            if(hit(u,v,x+8+i%2*(column()+4),y+33+i/2*rowHeight(),column(),rowHeight()-3))return i;
+        }
+        return -1;
+    }
+    private void index(GuiGraphics g,int mx,int my){
+        key(g,mx,my,x+8,y+5,50,"返回",true);
+        center(g,"装配图解  /  选一节",x+w/2,y+10,BRIGHT);
+        int hover=menuItem(mx,my);
+        for(int i=0;i<guides.size();i++){
+            Lesson entry=guides.get(i);
+            int a=x+8+i%2*(column()+4),b=y+33+i/2*rowHeight(),bar=rowHeight()-3;
+            int mid=b+bar/2;
+            int active=hover>=0?hover:cursor;
+            area(g,a,b,column(),bar,i==active?SELECT:i==page?PLATE:INK);
+            if(i==page)area(g,a,b,2,bar,GOLD);
+            text(g,(i<9?"0":"")+(i+1),a+7,mid-4,i==page?GOLD:SUB);
+            if(bar>=16)g.renderItem(covers.get(i),a+25,mid-8);
+            else {
+                g.pose().pushPose();g.pose().translate(a+27,mid-6,0);
+                g.pose().scale(.75f,.75f,1);g.renderItem(covers.get(i),0,0);g.pose().popPose();
+            }
+            text(g,entry.name,a+46,mid-4,BRIGHT);
+            if(column()>166){
+                String n=entry.steps.size()+" 步";
+                text(g,n,a+column()-font.width(n)-9,mid-4,i==active?MINT:SUB);
+            }
+        }
+        center(g,"方向键选择   ·   回车打开   ·   Tab 返回",x+w/2,y+h-20,SUB);
+    }
+    private void toggleIndex(){indexOpen=!indexOpen;cursor=page;moving=false;}
+    private int stepAt(double mx,double my){
+        for(int i=0;i<lesson().steps.size();i++)
+            if(hit(mx,my,x+w-9-(lesson().steps.size()-i)*13,foot+3,12,15))return i;
+        return -1;
+    }
+    private static String delta(int value){return value>0?"+"+value:Integer.toString(value);}
+    private String position(BlockPos target){
+        var p=target.subtract(lesson().blocks.getFirst().anchor());
+        return "  Δ "+delta(p.getX())+" "+delta(p.getY())+" "+delta(p.getZ());
+    }
+    private void routeMap(GuiGraphics g,float fit,float zeroX,float zeroZ,int mx,int my){
+        Component pick=null;
+        int highest=Integer.MIN_VALUE;
+        boolean ports=false, onMap=hit(mx,my,vx,vy,vw,vh);
+        g.pose().pushPose();
+        g.pose().translate(0,0,450);
+        for(var part:lesson().blocks){
+            if(part.step()>step)continue;
+            float cx=zeroX+(part.x()+.5f)*fit,cy=zeroZ+(part.z()+.5f)*fit;
+            int px=Math.round(cx),py=Math.round(cy);
+            var bounds=part.hull();
+            boolean over=onMap&&mx>=zeroX+fit*bounds.minX&&mx<zeroX+fit*bounds.maxX
+                &&my>=zeroZ+fit*bounds.minZ&&my<zeroZ+fit*bounds.maxZ;
+            String label=part.label();
+            var target=part.anchor();
+            if(part.large()){
+                ports=true;
+                int l=Math.round(zeroX+(float)bounds.minX*fit),r=Math.round(zeroX+(float)bounds.maxX*fit);
+                int t=Math.round(zeroZ+(float)bounds.minZ*fit),b=Math.round(zeroZ+(float)bounds.maxZ*fit);
+                int line=part.step()==step?0xe3ffd39b:0x9972cfcc;
+                area(g,l,t,r-l,1,line);area(g,l,b-1,r-l,1,line);
+                area(g,l,t,1,b-t,line);area(g,r-1,t,1,b-t,line);
+                // The white pin marks one placement, the edge tabs are the physical ports.
+                int pin=Math.clamp((int)(fit/5),1,3);
+                area(g,px-pin-1,py-pin-1,pin*2+3,pin*2+3,0xdd07141b);
+                area(g,px-pin,py-pin,pin*2+1,pin*2+1,BRIGHT);
+                String marker=Math.abs(mx-px)<=pin+1&&Math.abs(my-py)<=pin+1?"放置点":"";
+                for(var port:part.ports()){
+                    int dx=port.face().getStepX(),dz=port.face().getStepZ();
+                    int x=Math.round(zeroX+(port.pos().getX()+.5f+.37f*dx)*fit);
+                    int y=Math.round(zeroZ+(port.pos().getZ()+.5f+.37f*dz)*fit);
+                    int half=Math.clamp((int)(fit*.32),1,5),a=dx==0?half:1,c=dz==0?half:1;
+                    area(g,x-a-1,y-c-1,a*2+3,c*2+3,0xf607171c);
+                    area(g,x-a,y-c,a*2+1,c*2+1,0xff000000|Lesson.portColor(port));
+                    if(Math.abs(mx-x)<=a+1&&Math.abs(my-y)<=c+1){
+                        marker=Lesson.connection(port)+" · 接在";
+                        target=port.pos().relative(port.face());
+                    }
+                }
+                label+=" · "+(marker.isEmpty()?part.dimensions():marker);
+            }else if(part.state().getBlock() instanceof LineBlock){
+                var face=part.state().getValue(LineBlock.FACE);
+                label+=" · 朝"+Lesson.compass(face);
+                if(fit>=6&&face.getAxis().isHorizontal()){
+                    int dx=face.getStepX(),dy=face.getStepZ();
+                    area(g,px-3,py-3,7,7,0xd80a1720);
+                    int fg=part.step()==step?GOLD:MINT;
+                    for(int n=-2;n<=2;n++)area(g,px+n*dx,py+n*dy,1,1,fg);
+                    for(int sign:new int[]{-1,1})for(int n=1;n<=2;n++)
+                        area(g,px+(2-n)*dx+sign*n*dy,py+(2-n)*dy+sign*n*dx,1,1,fg);
+                }
+            }else if(!part.stock().isEmpty())label+=" · "+part.cargo();
+            if(over&&part.y()>=highest){
+                highest=part.y();
+                pick=Component.literal(label+position(target));
+            }
+        }
+        if(ports){
+            String[] names={"锚点","电","进料","出料","进液","出液"};
+            int[] colors={BRIGHT,0xffffdc44,0xff49dfab,0xffff9c41,0xff62c7ff,0xffd995ff};
+            int cursor=vx+5;
+            area(g,vx,vy+vh-15,vw,15,0xe90a2029);
+            for(int i=0;i<names.length;i++){
+                area(g,cursor,vy+vh-10,4,4,colors[i]);
+                text(g,names[i],cursor+6,vy+vh-12,colors[i]);
+                cursor+=font.width(names[i])+11;
+            }
+        }
+        g.pose().popPose();
+        detail=pick;
+    }
+    private void resetView(){
+        yaw=-33;pitch=27;zoom=1f;panX=panY=0;
+    }
+    private void restrainPan(){
+        float xspan=vw*(zoom-.6f)/2,yspan=vh*(zoom-.6f)/2;
+        panX=Mth.clamp(panX,-xspan,xspan);panY=Mth.clamp(panY,-yspan,yspan);
+    }
+    private final Map<Mill.Motion,ModelResourceLocation> motionIds=new IdentityHashMap<>();
+    // Animated belts, shafts and wheels are separate baked parts in the real
+    // renderer. Render those pieces on the same pivot, even at the title menu.
+    private void motion(Lesson.Part p,PoseStack pose,MultiBufferSource buffers,double age){
+        var d=Mill.design(p.state());
+        if(d==null||d.motion==null||d.motion.length==0)return;
+        var renderer=minecraft.getBlockRenderer().getModelRenderer();
+        var atlas=buffers.getBuffer(Sheets.cutoutBlockSheet());
+        pose.pushPose();
+        pose.translate(p.x()-d.core.x,p.y()-d.core.y,p.z()-d.core.z);
+        for(var member:d.motion){
+            if(member.idleOnly)continue;
+            double cycles=age/member.period+member.phase;
+            float t=(float)(cycles-Math.floor(cycles));
+            if(member.pulse!=null&&(t<member.pulse[0]||t>=member.pulse[1]))continue;
+            var id=motionIds.computeIfAbsent(member,m->ModelResourceLocation.standalone(ResourceLocation.parse(m.model)));
+            var model=minecraft.getModelManager().getModel(id);
+            pose.pushPose();
+            MillRenderer.transform(pose,member,t);
+            renderer.renderModel(pose.last(),atlas,p.state(),model,1,1,1,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+    private void paintStage(GuiGraphics g,int mx,int my){
+        g.flush();g.enableScissor(vx,vy,vx+vw,vy+vh);
+        area(g,vx,vy,vw,vh,INK);
+        for(int i=vx+10;i<vx+vw;i+=12)for(int j=vy+10;j<vy+vh;j+=12)area(g,i,j,1,1,0xff28505b);
+        g.flush();
+        var rot=new Quaternionf().rotateX((float)Math.toRadians(pitch)).rotateY((float)Math.toRadians(yaw));
+        var v=new Vector3f();
+        float xmin=1000,xmax=-1000,ymin=1000,ymax=-1000,zmin=1000,zmax=-1000;
+        for(var part:lesson().blocks){
+            var box=part.hull();
+            for(int mask=0;mask<8;mask++){
+                v.set((float)((mask&1)==0?box.minX:box.maxX),(float)((mask&2)==0?box.minY:box.maxY),
+                    (float)((mask&4)==0?box.minZ:box.maxZ));
+                rot.transform(v);
+                xmin=Math.min(xmin,v.x());xmax=Math.max(xmax,v.x());
+                ymin=Math.min(ymin,v.y());ymax=Math.max(ymax,v.y());
+                zmin=Math.min(zmin,v.z());zmax=Math.max(zmax,v.z());
+            }
+        }
+        boolean showPorts=overhead()&&lesson().blocks.stream().anyMatch(part->part.step()<=step&&part.large());
+        int room=vh-(showPorts?15:0);
+        float fit=zoom*Math.min(59f,Math.min((vw-16)/(xmax-xmin),(room-15)/(ymax-ymin)));
+        float depth=Math.min(fit,334f/(zmax-zmin));
+        float zeroX=vx+vw*.5f-(xmin+xmax)*fit*.5f+panX;
+        float zeroZ=vy+room*.5f+(ymin+ymax)*fit*.5f+panY;
+        var pose=g.pose();
+        pose.pushPose();
+        pose.translate(zeroX,zeroZ,211-(zmin+zmax)*depth*.5f);
+        pose.scale(fit,-fit,depth);pose.mulPose(rot);
+        Lighting.setupFor3DItems();
+        var render=minecraft.getBlockRenderer();
+        var buffer=g.bufferSource();
+        double age=net.minecraft.Util.getMillis()/50.0;
+        for(var part:lesson().blocks){
+            if(part.step()>step)continue;
+            for(var entry:part.body().entrySet()){
+                var p=entry.getKey();
+                pose.pushPose();pose.translate(p.getX(),p.getY(),p.getZ());
+                render.renderSingleBlock(entry.getValue(),pose,buffer,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,ModelData.EMPTY,null);
+                pose.popPose();
+            }
+            if(part.large())motion(part,pose,buffer,age);
+        }
+        for(var wire:lesson().cables)if(wire.visible(step)){
+            var out=buffer.getBuffer(RenderType.lines());
+            for(int i=0;i<24;i++){
+                for(int j=0;j<2;j++){
+                    double f=(i+j)/24d;
+                    out.addVertex(pose.last(),(float)Mth.lerp(f,wire.x(),wire.x2()),(float)(Mth.lerp(f,wire.y(),wire.y2())-.8*f*(1-f)),(float)Mth.lerp(f,wire.z(),wire.z2()))
+                        .setColor(wire.removal()==step?0xffff805e:wire.step()==step?GOLD:SUB).setNormal(pose.last(),(float)(wire.x2()-wire.x()),(float)(wire.y2()-wire.y()-.8+1.6*f),(float)(wire.z2()-wire.z()));
+                }
+            }
+        }
+        var out=buffer.getBuffer(RenderType.lines());
+        for(var part:lesson().blocks)if(part.step()==step&&!part.key().equals("pylon_column")){
+            if(hovered!=null&&hovered.equals(part.key()))
+                LevelRenderer.renderLineBox(pose,out,part.hull().inflate(.018),.3f,1,.8f,1);
+            else if(part.large()&&!overhead())
+                LevelRenderer.renderLineBox(pose,out,part.hull().inflate(.006),.65f,.94f,.91f,.45f);
+        }
+        pose.popPose();g.flush();
+        if(overhead())routeMap(g,fit,zeroX,zeroZ,mx,my);
+        pose.pushPose();pose.translate(0,0,450);
+        String orientation=overhead()?"北 ↑":"";
+        if(zoom>1f)orientation+="  "+Math.round(zoom*100)+"%";
+        if(!orientation.isBlank()){
+            area(g,vx,vy,font.width(orientation)+12,14,0xe4091a23);
+            text(g,orientation,vx+5,vy+3,SUB);
+        }
+        if(!hint.isEmpty()){
+            var lines=font.split(Component.literal(hint),vw-14);
+            area(g,vx,vy,vw,lines.size()*11+8,0xf4091a23);
+            for(int i=0;i<lines.size();i++)g.drawString(font,lines.get(i),vx+6,vy+5+i*11,GOLD,false);
+        }
+        pose.popPose();
+        g.flush();g.disableScissor();
+    }
+    @Override public void render(GuiGraphics g,int mx,int my,float partial){
+        if(minecraft.level==null)Landing.backdrop(g,width,height);
+        g.fill(0,0,width,height,0x9906181e);area(g,x,y,w,h,DEEP);area(g,x+2,y+2,w-4,24,INK);
+        area(g,x+3,y+3,3,22,GOLD);
+        key(g,mx,my,x+w-27,y+5,19,"×",false);
+        detail=null;
+        if(indexOpen){index(g,mx,my);return;}
+        key(g,mx,my,x+8,y+5,50,"图解目录",true);
+        int mid=x+w/2;
+        key(g,mx,my,mid-91,y+5,18,"<",false);key(g,mx,my,mid+73,y+5,18,">",false);
+        center(g,(page+1)+" / "+guides.size()+"   "+lesson().name,mid,y+10,BRIGHT);
+        int side=x+w-legendX-7;
+        area(g,legendX,vy,side,vh,INK);
+        text(g,"本步新增",legendX+8,vy+7,MINT);
+        int index=0,row=Math.clamp((vh-23)/Math.max(1,legend.size()),14,20);hovered=null;
+        for(var id:legend.keySet()){
+            int top=vy+22+index++*row;
+            if(hit(mx,my,legendX+4,top,side-8,19)){hovered=id;area(g,legendX+4,top,side-8,19,SELECT);}
+            var stack=symbols.get(id);
+            if(!stack.isEmpty())g.renderItem(stack,legendX+6,top+1);
+            else text(g,"◆",legendX+9,top+5,GOLD);
+            text(g,font.plainSubstrByWidth(labels.get(id),side-51),legendX+25,top+5,BRIGHT);
+            String count="×"+legend.get(id);
+            text(g,count,legendX+side-font.width(count)-6,top+5,GOLD);
+        }
+        long wiring=lesson().cables.stream().filter(c->c.action(step)).count();
+        if(wiring>0&&vh>=43+row*index){
+            boolean cut=lesson().cables.stream().anyMatch(c->c.removal()==step);
+            text(g,(cut?"拆线  ×":"架线钳  ×")+wiring+" 段",legendX+8,vy+26+row*index,cut?0xffff805e:GOLD);
+            index++;
+        }
+        if(vh>=22+row*index+43)text(g,overhead()?"悬停查接口":"左键拖动旋转",legendX+8,vy+vh-37,SUB);
+        if(vh>=22+row*index+31)text(g,"Shift 滚轮缩放",legendX+8,vy+vh-26,SUB);
+        if(vh>=22+row*index+20)text(g,zoom>1?"中键移 · 右键复位":"V 切换视角",legendX+8,vy+vh-15,SUB);
+        paintStage(g,mx,my);
+        var stage=lesson().steps.get(step);
+        area(g,x+7,foot,w-14,1,LINE);
+        text(g,(step+1)+" / "+lesson().steps.size(),x+10,foot+6,MINT);
+        text(g,stage.name(),x+52,foot+6,BRIGHT);
+        int selectedStep=stepAt(mx,my);
+        if(selectedStep>=0)detail=Component.literal(lesson().steps.get(selectedStep).name());
+        int bar=13;
+        for(int i=0;i<lesson().steps.size();i++)area(g,x+w-9-(lesson().steps.size()-i)*bar,foot+9,bar-3,3,i==selectedStep?GOLD:i<=step?MINT:PLATE);
+        var lines=font.split(Component.literal(stage.body()),w-21);
+        for(int i=0;i<lines.size();i++)g.drawString(font,lines.get(i),x+10,foot+20+i*10,SUB,false);
+        key(g,mx,my,x+8,y+h-23,61,"上一步",false);
+        int start=minecraft.level==null?mid-32:mid-66;
+        key(g,mx,my,start,y+h-23,64,overhead()?"立体视图":"俯视接线",false);
+        if(minecraft.level!=null){
+            key(g,mx,my,mid+2,y+h-23,64,FieldPlan.on(page)?"取消投影":"施工投影",true);
+            if(hit(mx,my,mid+2,y+h-23,64,17)){
+                detail=Component.literal(!hint.isEmpty()?hint:FieldPlan.on(page)?"P 清除投影": "P 从准星处沿朝向投影 · Alt + 滚轮切步骤");
+            }
+        }
+        if(hit(mx,my,start,y+h-23,64,17))detail=Component.literal("V 俯视 · Shift 滚轮缩放 · 中键拖动 · 右键复位");
+        if(hit(mx,my,x+8,y+5,50,17))detail=Component.literal("Tab 选节 · 上下键切换");
+        key(g,mx,my,x+w-69,y+h-23,61,step+1==lesson().steps.size()?"下一节":"下一步",true);
+        if(hovered!=null){
+            String label=labels.get(hovered);
+            for(var part:lesson().blocks)if(part.step()==step&&part.key().equals(hovered)){
+                if(part.large())label+=" · 宽×深×高 "+part.dimensions();
+                break;
+            }
+            g.renderTooltip(font,Component.literal(label),mx,my);
+        }
+        else if(detail!=null)g.renderTooltip(font,detail,mx,my);
+    }
+    @Override public boolean mouseClicked(double mx,double my,int button){
+        if(indexOpen){
+            int n=menuItem(mx,my);
+            if(button==1||hit(mx,my,x+8,y+5,50,17))toggleIndex();
+            else if(button==0&&hit(mx,my,x+w-27,y+5,19,17))onClose();
+            else if(button==0&&n>=0){toggleIndex();if(n!=page)go(n);}
+            return true;
+        }
+        if(button==1){resetView();return true;}
+        if((button==2||button==0&&hasShiftDown())&&hit(mx,my,vx,vy,vw,vh)){sliding=true;return true;}
+        if(button!=0)return super.mouseClicked(mx,my,button);
+        if(hit(mx,my,x+w-27,y+5,19,17))onClose();
+        else if(hit(mx,my,x+8,y+5,50,17))toggleIndex();
+        else if(minecraft.level!=null&&hit(mx,my,x+w/2+2,y+h-23,64,17))project();
+        else if(hit(mx,my,x+w/2-(minecraft.level==null?32:66),y+h-23,64,17))angle();
+        else if(stepAt(mx,my)>=0)change(stepAt(mx,my));
+        else if(hit(mx,my,x+w/2-91,y+5,18,17))go(page-1);
+        else if(hit(mx,my,x+w/2+73,y+5,18,17))go(page+1);
+        else if(hit(mx,my,x+8,y+h-23,61,17))change(step-1);
+        else if(hit(mx,my,x+w-69,y+h-23,61,17))change(step+1);
+        else if(hit(mx,my,vx,vy,vw,vh))moving=true;
+        return true;
+    }
+    @Override public boolean mouseReleased(double x,double y,int button){moving=sliding=false;return super.mouseReleased(x,y,button);}
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        if(sliding){panX+=(float)dx;panY+=(float)dy;restrainPan();return true;}
+        if(button==0&&moving){yaw+=(float)dx*.9f;pitch=Mth.clamp(pitch+(float)dy*.75f,-75f,85f);return true;}
+        return false;
+    }
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
+        if(indexOpen)cursor=Math.floorMod(cursor-2*(int)Math.signum(vertical),guides.size());
+        else if(hasShiftDown()&&hit(x,y,vx,vy,vw,vh)){
+            float old=zoom;
+            zoom=Mth.clamp(zoom*(float)Math.pow(1.22,vertical),1f,4f);
+            float dx=(float)x-vx-vw*.5f,dy=(float)y-vy-vh*.5f;
+            panX=zoom==1?0:dx-(dx-panX)*zoom/old;panY=zoom==1?0:dy-(dy-panY)*zoom/old;
+            restrainPan();
+        }else change(step-(int)Math.signum(vertical));
+        return true;
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(IndustryClient.GUIDE.matches(key,scan)){onClose();return true;}
+        if(key==GLFW.GLFW_KEY_TAB){toggleIndex();return true;}
+        if(indexOpen){
+            switch(key){
+                case GLFW.GLFW_KEY_ESCAPE->toggleIndex();
+                case GLFW.GLFW_KEY_UP->cursor=Math.floorMod(cursor-2,guides.size());
+                case GLFW.GLFW_KEY_DOWN->cursor=(cursor+2)%guides.size();
+                case GLFW.GLFW_KEY_LEFT->cursor=Math.floorMod(cursor-1,guides.size());
+                case GLFW.GLFW_KEY_RIGHT->cursor=(cursor+1)%guides.size();
+                case GLFW.GLFW_KEY_SPACE,GLFW.GLFW_KEY_ENTER->{int n=cursor;toggleIndex();if(n!=page)go(n);}
+            }
+            return true;
+        }
+        switch(key){
+            case GLFW.GLFW_KEY_V->angle();
+            case GLFW.GLFW_KEY_P->{if(minecraft.level!=null)project();}
+            case GLFW.GLFW_KEY_RIGHT,GLFW.GLFW_KEY_SPACE->change(step+1);
+            case GLFW.GLFW_KEY_LEFT->change(step-1);
+            case GLFW.GLFW_KEY_UP->go(page-1);
+            case GLFW.GLFW_KEY_DOWN->go(page+1);
+            default->{return super.keyPressed(key,scan,mods);}
+        }
+        return true;
+    }
+    @Override public void onClose(){FieldPlan.step(page,step);minecraft.setScreen(back);}
+    @Override public boolean isPauseScreen(){return false;}
+}
+

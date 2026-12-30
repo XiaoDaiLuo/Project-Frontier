@@ -1,0 +1,17 @@
+{
+  "item.frontier.trail_boots": "远行助力靴",
+  "item.frontier.trail_boots.hint": "自动迈过低坎，硬着陆缓冲增加 9 格。",
+  "item.frontier.night_visor": "低照度护目镜",
+  "item.frontier.night_visor.hint": "戴在头部即可夜视。仍需照亮厂区以防刷怪。",
+  "item.frontier.impact_driver": "回收冲击扳手",
+  "item.frontier.impact_driver.hint": "左键拆卸设备、框架和抽屉，正常掉落物优先入包。",
+  "item.frontier.hover_pack": "悬停背包",
+  "gear.frontier.level": "可飞行 %1$s / %2$s 秒",
+  "gear.frontier.controls": "胸甲槽 · 双击跳跃起降，跳跃上升，潜行下降。",
+  "gear.frontier.fill": "手持潜行右击装入燃料棒。飞尽时自动续装 1 根。",
+  "gear.frontier.autoload": "已续装燃料棒，还可飞行 %s 秒。",
+  "gear.frontier.empty": "燃料耗尽！缓降已启动，请尽快着陆。",
+  "gear.frontier.reserve": "飞行余量 %s 秒。检查背包中的燃料棒。",
+  "gear.frontier.full": "剩余空间放不下整根燃料棒。",
+  "gear.frontier.no_cell": "请把燃料棒放入主物品栏或快捷栏。"
+}

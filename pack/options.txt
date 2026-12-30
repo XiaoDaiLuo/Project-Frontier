@@ -1,0 +1,15 @@
+version:3955
+lang:zh_cn
+guiScale:3
+renderDistance:12
+simulationDistance:7
+graphicsMode:1
+maxFps:120
+mipmapLevels:4
+particles:1
+entityDistanceScaling:0.85
+autoJump:false
+tutorialStep:none
+showSubtitles:false
+key_key.ftbquests.quests:key.keyboard.grave.accent
+key_iris.keybind.reload:key.keyboard.f8

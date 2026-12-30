@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PVP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "frontier:pipe"
+    },
+    "V": {
+      "item": "frontier:valve"
+    }
+  },
+  "result": {
+    "id": "frontier:manifold",
+    "count": 3
+  }
+}

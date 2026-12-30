@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "frontier:tank"
+    },
+    {
+      "item": "frontier:iron_plate"
+    },
+    {
+      "item": "frontier:iron_plate"
+    }
+  ],
+  "result": {
+    "id": "frontier:fluid_canister",
+    "count": 1
+  }
+}

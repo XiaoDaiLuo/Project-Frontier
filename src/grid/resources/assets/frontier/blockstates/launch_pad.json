@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "frontier:block/launch_pad"
+    },
+    "lit=true": {
+      "model": "frontier:block/launch_pad_on"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "RCR",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "frontier:belt"
+    },
+    "R": {
+      "item": "frontier:rotor"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    }
+  },
+  "result": {
+    "id": "frontier:fast_belt",
+    "count": 12
+  }
+}

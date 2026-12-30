@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "frontier:block/dispatch_board",
+      "y": 0
+    },
+    "facing=north,lit=true": {
+      "model": "frontier:block/dispatch_board_lit",
+      "y": 0
+    },
+    "facing=east,lit=false": {
+      "model": "frontier:block/dispatch_board",
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "frontier:block/dispatch_board_lit",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "frontier:block/dispatch_board",
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "frontier:block/dispatch_board_lit",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "frontier:block/dispatch_board",
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "frontier:block/dispatch_board_lit",
+      "y": 270
+    }
+  }
+}

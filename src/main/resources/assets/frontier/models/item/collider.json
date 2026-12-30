@@ -1,0 +1,1 @@
+{"parent":"minecraft:item/generated","textures":{"layer0":"frontier:item/works/collider"},"display":{"firstperson_righthand":{"rotation":[0,-72,10],"translation":[1.13,2.68,1.25],"scale":[0.425,0.425,0.425]},"firstperson_lefthand":{"rotation":[0,72,-10],"translation":[1.13,2.68,1.25],"scale":[0.425,0.425,0.425]}}}

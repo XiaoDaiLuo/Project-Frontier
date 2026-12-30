@@ -1,0 +1,8 @@
+# Set -Xmx to fit available physical memory. Leave memory for OS and native caches.
+-Xms2G
+-Xmx6G
+-Dfile.encoding=UTF-8
+-Dstdout.encoding=UTF-8
+-Dstderr.encoding=UTF-8
+-Xss8M
+

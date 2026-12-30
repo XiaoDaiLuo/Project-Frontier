@@ -1,0 +1,532 @@
+{
+	id: "7A16CE842CE15E25"
+	group: ""
+	filename: "dispatch"
+	order_index: 16
+	default_quest_shape: "circle"
+	default_hide_dependency_lines: false
+	icon: { id: "frontier:dispatch_board" }
+	images: [
+		{
+			id: "658A551E71E2D9C6"
+			x: -4.43d
+			y: -3.44d
+			width: 2.15d
+			height: 0.68d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:741B100ECC7C4A22"
+		}
+		{
+			id: "4AA3D741F2F5D241"
+			x: 0.0d
+			y: -3.44d
+			width: 6.4d
+			height: 0.68d
+			position_locked: true
+			image: "#185362"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:3342F5847F0F2967"
+		}
+		{
+			id: "4C4E30C7FD35D9B0"
+			x: 4.43d
+			y: -3.44d
+			width: 2.15d
+			height: 0.68d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:7BBFB834F9C27CA7"
+		}
+		{
+			id: "2814340A1167561A"
+			x: -4.43d
+			y: 3.28d
+			width: 2.15d
+			height: 0.56d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:7BBFB834F9C27CA7"
+		}
+		{
+			id: "2B59AB38BF9D9411"
+			x: 0.0d
+			y: 3.28d
+			width: 6.4d
+			height: 0.56d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 5
+			click_action: "open_quest:15425D76A725E901"
+		}
+		{
+			id: "5F2589922E3B1602"
+			x: 4.43d
+			y: 3.28d
+			width: 2.15d
+			height: 0.56d
+			position_locked: true
+			image: "#185362"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:15425D76A725E901"
+		}
+	]
+	quests: [
+		{
+			id: "3342F5847F0F2967"
+			x: -4.8d
+			y: 0.0d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:dispatch_board" }
+			dependencies: ["1F185966FDF070BD"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "5CA951306CA4893D"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:dispatch_board" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "67494501E9B40396"
+					type: "xp"
+					xp: 15
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "36804DA69367ADE3"
+			x: -3.2d
+			y: 0.0d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:dispatch_board" }
+			dependencies: ["3342F5847F0F2967"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "41A3247D8D8264E0"
+					disable_toast: true
+					type: "interaction"
+					interaction_type: "block"
+					to_interact: "frontier:dispatch_board"
+				}
+			]
+			rewards: []
+			optional: true
+		}
+		{
+			id: "3BEA3E55F2ECAFF6"
+			x: -1.6d
+			y: -1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_steel" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "79EBBCBDE7DACAD0"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_steel" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "49E9071A57BDCDBB"
+					type: "xp"
+					xp: 18
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					-2.05d
+					0.0d
+					-1.6d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "609521B129EB2385"
+			x: -1.6d
+			y: 1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_motor" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "10B4300DAEADE6BF"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_motor" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "2584AA7316FD2A9B"
+					type: "xp"
+					xp: 20
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					-2.05d
+					0.0d
+					-1.6d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "6A984E57363188D6"
+			x: 0.0d
+			y: -1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_water" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "562E591410D49B93"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_water" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "1C22ED2C96F421BF"
+					type: "xp"
+					xp: 24
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					-0.45d
+					0.0d
+					0.0d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "06AD5685B3F394A9"
+			x: 0.0d
+			y: 1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_fuel" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "2E5403D70746C4AC"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_fuel" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "613B290EDCBF68FD"
+					type: "xp"
+					xp: 28
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					-0.45d
+					0.0d
+					0.0d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "6398154F74115B08"
+			x: 1.6d
+			y: -1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_rail" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "5C0E1AD6105F5625"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_rail" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "480E227EC6D37C15"
+					type: "xp"
+					xp: 32
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					1.15d
+					0.0d
+					1.6d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "3DE7F6AC1BD46A73"
+			x: 1.6d
+			y: 1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_optic" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "3A250887B7D1162F"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_optic" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "6309DB1AD9EF0860"
+					type: "xp"
+					xp: 36
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					1.15d
+					0.0d
+					1.6d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "0EE91D04B7660F1F"
+			x: 3.2d
+			y: -1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_fusion" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "3CCA18506C8A553A"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_fusion" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "1F7AB627DAC5E4DD"
+					type: "xp"
+					xp: 44
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					2.75d
+					0.0d
+					3.2d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "13FCE58349431516"
+			x: 3.2d
+			y: 1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:seal_orbit" }
+			dependencies: ["36804DA69367ADE3"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "0548049CD24BAC3F"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:seal_orbit" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "77542018D2623CAB"
+					type: "xp"
+					xp: 56
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				36804DA69367ADE3: [
+					2.75d
+					0.0d
+					3.2d
+					0.0d
+				]
+			}
+		}
+		{
+			id: "15425D76A725E901"
+			x: 4.8d
+			y: 0.0d
+			size: 1.24d
+			shape: "gear"
+			icon: { id: "frontier:seal_orbit" }
+			dependencies: [
+				"3BEA3E55F2ECAFF6"
+				"609521B129EB2385"
+				"6A984E57363188D6"
+				"06AD5685B3F394A9"
+				"6398154F74115B08"
+				"3DE7F6AC1BD46A73"
+				"0EE91D04B7660F1F"
+				"13FCE58349431516"
+			]
+			progression_mode: "linear"
+			tasks: [
+				{
+					id: "7FAF7146DBAA30BE"
+					disable_toast: true
+					type: "checkmark"
+				}
+			]
+			rewards: [
+				{
+					id: "4F4A44631C54AFA8"
+					type: "xp"
+					xp: 100
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+			dep_control_pts: {
+				3BEA3E55F2ECAFF6: [
+					-1.6d
+					-3.45d
+					4.8d
+					-3.45d
+				]
+				609521B129EB2385: [
+					-1.6d
+					3.45d
+					4.8d
+					3.45d
+				]
+				6A984E57363188D6: [
+					0.0d
+					-3.19d
+					4.8d
+					-3.19d
+				]
+				06AD5685B3F394A9: [
+					0.0d
+					3.19d
+					4.8d
+					3.19d
+				]
+				6398154F74115B08: [
+					1.6d
+					-2.93d
+					4.8d
+					-2.93d
+				]
+				3DE7F6AC1BD46A73: [
+					1.6d
+					2.93d
+					4.8d
+					2.93d
+				]
+				0EE91D04B7660F1F: [
+					3.2d
+					-2.67d
+					4.8d
+					-2.67d
+				]
+				13FCE58349431516: [
+					3.2d
+					2.67d
+					4.8d
+					2.67d
+				]
+			}
+		}
+	]
+}

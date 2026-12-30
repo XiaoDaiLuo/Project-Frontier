@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "frontier:block/girder",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "frontier:block/girder"
+    },
+    "axis=z": {
+      "model": "frontier:block/girder",
+      "x": 90
+    }
+  }
+}

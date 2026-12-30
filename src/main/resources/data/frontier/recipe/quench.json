@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GVG",
+    "IRI",
+    "SSS"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "V": {
+      "item": "frontier:valve"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    },
+    "R": {
+      "item": "frontier:roller"
+    },
+    "S": {
+      "item": "minecraft:stone_bricks"
+    }
+  },
+  "result": {
+    "id": "frontier:quench",
+    "count": 1
+  }
+}

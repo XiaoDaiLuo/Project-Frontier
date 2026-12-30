@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    " B ",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:sulfur"
+    },
+    "B": {
+      "item": "minecraft:bone_meal"
+    }
+  },
+  "result": {
+    "id": "frontier:fertilizer",
+    "count": 2
+  }
+}

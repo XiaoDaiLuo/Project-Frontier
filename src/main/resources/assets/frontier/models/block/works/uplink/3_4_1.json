@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"particle":"frontier:block/works/steel","safety":"frontier:block/works/safety","vent":"frontier:block/works/vent"},"elements":[{"from":[0,15,11],"to":[16,16,12],"faces":{"north":{"texture":"#vent","uv":[0,0,16,1]}}},{"from":[0,15,11],"to":[16,16,16],"faces":{"down":{"texture":"#safety","uv":[0,0,16,5]}}}]}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GGG",
+    "ICI",
+    "WSW"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "I": {
+      "item": "frontier:ceramic"
+    },
+    "C": {
+      "item": "frontier:control_board"
+    },
+    "W": {
+      "item": "frontier:copper_coil"
+    },
+    "S": {
+      "item": "frontier:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "frontier:solar_array",
+    "count": 1
+  }
+}

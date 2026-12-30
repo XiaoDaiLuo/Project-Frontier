@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "BSB",
+    " R "
+  ],
+  "key": {
+    "C": {
+      "item": "frontier:control_board"
+    },
+    "B": {
+      "item": "frontier:belt"
+    },
+    "S": {
+      "item": "frontier:splitter"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "frontier:sorter",
+    "count": 3
+  }
+}

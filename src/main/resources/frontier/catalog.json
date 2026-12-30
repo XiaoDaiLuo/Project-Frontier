@@ -1,0 +1,3356 @@
+{
+  "parts": [
+    "fluid_canister",
+    "slag",
+    "wrench",
+    "rivet",
+    "copper_coil",
+    "iron_plate",
+    "wire",
+    "frame",
+    "graphite",
+    "steel_ingot",
+    "steel_plate",
+    "rotor",
+    "ceramic",
+    "silicon",
+    "servo",
+    "control_board",
+    "logistics_core",
+    "valve",
+    "polymer",
+    "coolant",
+    "alumina",
+    "aluminum_ingot",
+    "alu_sheet",
+    "bitumen",
+    "fuel_cell",
+    "salt",
+    "fiber",
+    "laminate",
+    "composite",
+    "piston_ring",
+    "turbine",
+    "sensor",
+    "optics",
+    "chip",
+    "superconductor",
+    "heat_shield",
+    "prism_matrix",
+    "quantum_bus",
+    "field_lens",
+    "fusion_cell",
+    "life_support",
+    "avionics",
+    "habitat",
+    "drive",
+    "observatory",
+    "ark",
+    "stator",
+    "coupler",
+    "motor",
+    "scrap",
+    "fertilizer",
+    "drive_module",
+    "efficiency_module",
+    "process_card",
+    "dispatch_chip"
+  ],
+  "machines": {
+    "roller": 20,
+    "kiln": 32,
+    "loom": 80,
+    "retort": 160,
+    "refinery": 200,
+    "weaver": 400,
+    "collider": 1500,
+    "uplink": 4096,
+    "quench": 48
+  },
+  "transport": [
+    "belt",
+    "fast_belt",
+    "express_belt",
+    "splitter",
+    "merger",
+    "sorter",
+    "pipe",
+    "pump",
+    "tank",
+    "depot",
+    "meter",
+    "manifold"
+  ],
+  "liquids": [
+    "petroleum",
+    "distillate",
+    "brine"
+  ],
+  "recipes": [
+    {
+      "machine": "roller",
+      "ticks": 40,
+      "inputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:rivet",
+          "count": 8
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 40,
+      "inputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:iron_plate",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 40,
+      "inputs": [
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:wire",
+          "count": 6
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 40,
+      "inputs": [
+        {
+          "key": "frontier:wire",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:copper_coil",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "frontier:iron_plate",
+          "count": 2
+        },
+        {
+          "key": "frontier:rivet",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:frame",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:steel_ingot",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:steel_plate",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:steel_plate",
+          "count": 1
+        },
+        {
+          "key": "frontier:rivet",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:rotor",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "frontier:steel_plate",
+          "count": 1
+        },
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:valve",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:steel_ingot",
+          "count": 1
+        },
+        {
+          "key": "frontier:iron_plate",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:coupler",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:aluminum_ingot",
+          "count": 3
+        },
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:alu_sheet",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:quartz",
+          "count": 2
+        },
+        {
+          "key": "minecraft:glass",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:optics",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "frontier:polymer",
+          "count": 1
+        },
+        {
+          "key": "frontier:steel_ingot",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:piston_ring",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 20,
+      "inputs": [
+        {
+          "key": "minecraft:gravel",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:sand",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 20,
+      "inputs": [
+        {
+          "key": "minecraft:cobblestone",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:gravel",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 20,
+      "inputs": [
+        {
+          "key": "minecraft:coal_block",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:coal",
+          "count": 9
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 20,
+      "inputs": [
+        {
+          "key": "minecraft:bamboo",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:stick",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 20,
+      "inputs": [
+        {
+          "key": "minecraft:bone",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:bone_meal",
+          "count": 5
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:wheat",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:bread",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 20,
+      "inputs": [
+        {
+          "key": "minecraft:clay",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:clay_ball",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 20,
+      "inputs": [
+        {
+          "key": "minecraft:glowstone",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:glowstone_dust",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:raw_iron",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:raw_copper",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:raw_gold",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:gold_ingot",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:sand",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:glass",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:clay_ball",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:brick",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:cobblestone",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:stone",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:stone",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:smooth_stone",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:kelp",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:dried_kelp",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:netherrack",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:nether_brick",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:coal",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "key": "minecraft:coal",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:steel_ingot",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:charcoal",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "key": "minecraft:charcoal",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:steel_ingot",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:brick",
+          "count": 2
+        },
+        {
+          "key": "minecraft:quartz",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:ceramic",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:quartz",
+          "count": 2
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:silicon",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 140,
+      "inputs": [
+        {
+          "key": "frontier:alumina",
+          "count": 2
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:aluminum_ingot",
+          "count": 3
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:scrap",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:sand",
+          "count": 4
+        },
+        {
+          "key": "frontier:salt",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:glass",
+          "count": 6
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:rail",
+          "count": 12
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:scrap",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:copper_coil",
+          "count": 2
+        },
+        {
+          "key": "frontier:iron_plate",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:stator",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:stator",
+          "count": 1
+        },
+        {
+          "key": "frontier:rotor",
+          "count": 1
+        },
+        {
+          "key": "frontier:coupler",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:motor",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:motor",
+          "count": 1
+        },
+        {
+          "key": "frontier:copper_coil",
+          "count": 1
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:servo",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:silicon",
+          "count": 2
+        },
+        {
+          "key": "frontier:wire",
+          "count": 4
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 3
+        },
+        {
+          "key": "frontier:ceramic",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:control_board",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 140,
+      "inputs": [
+        {
+          "key": "frontier:servo",
+          "count": 1
+        },
+        {
+          "key": "frontier:control_board",
+          "count": 1
+        },
+        {
+          "key": "minecraft:comparator",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:logistics_core",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:iron_plate",
+          "count": 3
+        },
+        {
+          "key": "frontier:wire",
+          "count": 2
+        },
+        {
+          "key": "minecraft:glass",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:bucket",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "frontier:wire",
+          "count": 4
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 3
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:redstone_torch",
+          "count": 3
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:stone",
+          "count": 3
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 3
+        },
+        {
+          "key": "minecraft:stick",
+          "count": 3
+        },
+        {
+          "key": "minecraft:quartz",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:comparator",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:stone",
+          "count": 3
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 3
+        },
+        {
+          "key": "minecraft:stick",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:repeater",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:stone",
+          "count": 3
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 3
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:repeater",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:stone",
+          "count": 3
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 3
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        },
+        {
+          "key": "minecraft:quartz",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:comparator",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:ceramic",
+          "count": 1
+        },
+        {
+          "key": "minecraft:glass",
+          "count": 1
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:process_card",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:polymer",
+          "count": 2
+        },
+        {
+          "key": "frontier:alu_sheet",
+          "count": 1
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:control_board",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:gold_ingot",
+          "count": 1
+        },
+        {
+          "key": "frontier:wire",
+          "count": 4
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 2
+        },
+        {
+          "key": "frontier:optics",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:laminate",
+          "count": 3
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "frontier:copper_coil",
+          "count": 1
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 2
+        },
+        {
+          "key": "frontier:iron_plate",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:powered_rail",
+          "count": 8
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "frontier:steel_ingot",
+          "count": 2
+        },
+        {
+          "key": "frontier:coupler",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:rail",
+          "count": 24
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:steel_plate",
+          "count": 3
+        },
+        {
+          "key": "frontier:valve",
+          "count": 1
+        },
+        {
+          "key": "frontier:rotor",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:hopper",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:rotor",
+          "count": 2
+        },
+        {
+          "key": "frontier:copper_coil",
+          "count": 4
+        },
+        {
+          "key": "frontier:valve",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:motor",
+          "count": 3
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:crude_oil",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:sand",
+          "count": 1
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": [
+        {
+          "key": "frontier:petroleum",
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "frontier:bauxite",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:alumina",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        },
+        {
+          "key": "minecraft:sand",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:clay_ball",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:gravel",
+          "count": 1
+        }
+      ],
+      "outputs": [],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": [
+        {
+          "key": "frontier:brine",
+          "count": 500
+        }
+      ]
+    },
+    {
+      "machine": "retort",
+      "ticks": 100,
+      "inputs": [],
+      "outputs": [
+        {
+          "key": "frontier:salt",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:lapis_lazuli",
+          "count": 2
+        },
+        {
+          "key": "frontier:salt",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:coolant",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 2
+        },
+        {
+          "key": "minecraft:string",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:fiber",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 250
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 4
+        },
+        {
+          "key": "frontier:polymer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:fiber",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 250
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        },
+        {
+          "key": "minecraft:bone_meal",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:fertilizer",
+          "count": 3
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        },
+        {
+          "key": "frontier:salt",
+          "count": 1
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:gunpowder",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 60,
+      "inputs": [
+        {
+          "key": "minecraft:kelp",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:slime_ball",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:wheat_seeds",
+          "count": 8
+        }
+      ],
+      "outputs": [],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 250
+        }
+      ],
+      "produce": [
+        {
+          "key": "frontier:distillate",
+          "count": 250
+        }
+      ]
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:dried_kelp_block",
+          "count": 1
+        }
+      ],
+      "outputs": [],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 250
+        }
+      ],
+      "produce": [
+        {
+          "key": "frontier:distillate",
+          "count": 350
+        }
+      ]
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:raw_iron",
+          "count": 3
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 5
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:raw_copper",
+          "count": 3
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 5
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:raw_gold",
+          "count": 3
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:gold_ingot",
+          "count": 5
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:bitumen",
+          "count": 2
+        },
+        {
+          "key": "minecraft:coal",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 6
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:quartz",
+          "count": 2
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:glowstone_dust",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 250
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "refinery",
+      "ticks": 120,
+      "inputs": [],
+      "outputs": [
+        {
+          "key": "frontier:bitumen",
+          "count": 1
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:petroleum",
+          "count": 1000
+        }
+      ],
+      "produce": [
+        {
+          "key": "frontier:distillate",
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "machine": "refinery",
+      "ticks": 200,
+      "inputs": [
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        },
+        {
+          "key": "frontier:steel_ingot",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:fuel_cell",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:distillate",
+          "count": 2000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "refinery",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:polymer",
+          "count": 5
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:distillate",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "refinery",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:bitumen",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:polymer",
+          "count": 3
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:distillate",
+          "count": 250
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "refinery",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "minecraft:coal",
+          "count": 2
+        }
+      ],
+      "outputs": [],
+      "consume": [
+        {
+          "key": "frontier:petroleum",
+          "count": 1000
+        }
+      ],
+      "produce": [
+        {
+          "key": "frontier:distillate",
+          "count": 1400
+        }
+      ]
+    },
+    {
+      "machine": "refinery",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:polymer",
+          "count": 1
+        },
+        {
+          "key": "frontier:salt",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:coolant",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "refinery",
+      "ticks": 140,
+      "inputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 2
+        },
+        {
+          "key": "frontier:bauxite",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:alumina",
+          "count": 5
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "refinery",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:coal",
+          "count": 2
+        },
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:bitumen",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:distillate",
+          "count": 250
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "refinery",
+      "ticks": 180,
+      "inputs": [
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        },
+        {
+          "key": "minecraft:quartz",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:blaze_powder",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:distillate",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 180,
+      "inputs": [
+        {
+          "key": "frontier:fiber",
+          "count": 4
+        },
+        {
+          "key": "frontier:alu_sheet",
+          "count": 2
+        },
+        {
+          "key": "frontier:polymer",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:composite",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 200,
+      "inputs": [
+        {
+          "key": "frontier:rotor",
+          "count": 4
+        },
+        {
+          "key": "frontier:steel_plate",
+          "count": 2
+        },
+        {
+          "key": "frontier:servo",
+          "count": 2
+        },
+        {
+          "key": "frontier:piston_ring",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:turbine",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 180,
+      "inputs": [
+        {
+          "key": "frontier:control_board",
+          "count": 2
+        },
+        {
+          "key": "frontier:optics",
+          "count": 2
+        },
+        {
+          "key": "minecraft:gold_ingot",
+          "count": 1
+        },
+        {
+          "key": "frontier:ceramic",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:sensor",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 180,
+      "inputs": [
+        {
+          "key": "frontier:laminate",
+          "count": 2
+        },
+        {
+          "key": "frontier:silicon",
+          "count": 4
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 4
+        },
+        {
+          "key": "frontier:optics",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:chip",
+          "count": 3
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 220,
+      "inputs": [
+        {
+          "key": "frontier:copper_coil",
+          "count": 4
+        },
+        {
+          "key": "frontier:coolant",
+          "count": 2
+        },
+        {
+          "key": "frontier:chip",
+          "count": 1
+        },
+        {
+          "key": "minecraft:gold_ingot",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:superconductor",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 200,
+      "inputs": [
+        {
+          "key": "frontier:composite",
+          "count": 1
+        },
+        {
+          "key": "frontier:ceramic",
+          "count": 4
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:heat_shield",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 200,
+      "inputs": [
+        {
+          "key": "frontier:motor",
+          "count": 2
+        },
+        {
+          "key": "frontier:chip",
+          "count": 2
+        },
+        {
+          "key": "minecraft:redstone_block",
+          "count": 2
+        },
+        {
+          "key": "frontier:composite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:drive_module",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 200,
+      "inputs": [
+        {
+          "key": "frontier:laminate",
+          "count": 2
+        },
+        {
+          "key": "frontier:sensor",
+          "count": 1
+        },
+        {
+          "key": "frontier:coolant",
+          "count": 4
+        },
+        {
+          "key": "frontier:alu_sheet",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:efficiency_module",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 240,
+      "inputs": [
+        {
+          "key": "frontier:logistics_core",
+          "count": 1
+        },
+        {
+          "key": "frontier:chip",
+          "count": 1
+        },
+        {
+          "key": "frontier:sensor",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:dispatch_chip",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 3
+        },
+        {
+          "key": "frontier:polymer",
+          "count": 2
+        },
+        {
+          "key": "frontier:silicon",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:laminate",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 160,
+      "inputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 4
+        },
+        {
+          "key": "frontier:fiber",
+          "count": 4
+        },
+        {
+          "key": "frontier:piston_ring",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:composite",
+          "count": 3
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "weaver",
+      "ticks": 280,
+      "inputs": [
+        {
+          "key": "frontier:composite",
+          "count": 4
+        },
+        {
+          "key": "frontier:valve",
+          "count": 4
+        },
+        {
+          "key": "frontier:polymer",
+          "count": 6
+        },
+        {
+          "key": "frontier:sensor",
+          "count": 2
+        },
+        {
+          "key": "frontier:coolant",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:life_support",
+          "count": 1
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 2000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 280,
+      "inputs": [
+        {
+          "key": "frontier:prism_shard",
+          "count": 2
+        },
+        {
+          "key": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "key": "frontier:chip",
+          "count": 2
+        },
+        {
+          "key": "minecraft:gold_ingot",
+          "count": 2
+        },
+        {
+          "key": "frontier:coolant",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:prism_matrix",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 360,
+      "inputs": [
+        {
+          "key": "frontier:prism_matrix",
+          "count": 2
+        },
+        {
+          "key": "frontier:superconductor",
+          "count": 4
+        },
+        {
+          "key": "frontier:logistics_core",
+          "count": 2
+        },
+        {
+          "key": "frontier:optics",
+          "count": 6
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:quantum_bus",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "frontier:prism_matrix",
+          "count": 2
+        },
+        {
+          "key": "minecraft:glass",
+          "count": 12
+        },
+        {
+          "key": "frontier:optics",
+          "count": 8
+        },
+        {
+          "key": "frontier:coolant",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:field_lens",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "frontier:prism_shard",
+          "count": 2
+        },
+        {
+          "key": "frontier:salt",
+          "count": 8
+        },
+        {
+          "key": "frontier:fuel_cell",
+          "count": 4
+        },
+        {
+          "key": "frontier:coolant",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:fusion_cell",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 2000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 480,
+      "inputs": [
+        {
+          "key": "frontier:graphite",
+          "count": 12
+        },
+        {
+          "key": "frontier:prism_shard",
+          "count": 1
+        },
+        {
+          "key": "minecraft:glass",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:diamond",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 360,
+      "inputs": [
+        {
+          "key": "frontier:prism_shard",
+          "count": 2
+        },
+        {
+          "key": "minecraft:quartz",
+          "count": 6
+        },
+        {
+          "key": "minecraft:blaze_powder",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:ender_pearl",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "frontier:prism_shard",
+          "count": 1
+        },
+        {
+          "key": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "key": "minecraft:redstone_block",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:echo_shard",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 480,
+      "inputs": [
+        {
+          "key": "frontier:prism_shard",
+          "count": 2
+        },
+        {
+          "key": "minecraft:ancient_debris",
+          "count": 2
+        },
+        {
+          "key": "frontier:sulfur",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:netherite_scrap",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 700,
+      "inputs": [
+        {
+          "key": "frontier:prism_shard",
+          "count": 2
+        },
+        {
+          "key": "minecraft:gold_ingot",
+          "count": 8
+        },
+        {
+          "key": "minecraft:redstone_block",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:netherite_scrap",
+          "count": 1
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "collider",
+      "ticks": 440,
+      "inputs": [
+        {
+          "key": "frontier:quantum_bus",
+          "count": 2
+        },
+        {
+          "key": "frontier:sensor",
+          "count": 4
+        },
+        {
+          "key": "frontier:chip",
+          "count": 8
+        },
+        {
+          "key": "frontier:field_lens",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:avionics",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "uplink",
+      "ticks": 1000,
+      "inputs": [
+        {
+          "key": "frontier:life_support",
+          "count": 3
+        },
+        {
+          "key": "frontier:heat_shield",
+          "count": 8
+        },
+        {
+          "key": "frontier:alu_sheet",
+          "count": 32
+        },
+        {
+          "key": "frontier:composite",
+          "count": 16
+        },
+        {
+          "key": "frontier:servo",
+          "count": 8
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:habitat",
+          "count": 1
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 4000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "uplink",
+      "ticks": 1300,
+      "inputs": [
+        {
+          "key": "frontier:turbine",
+          "count": 8
+        },
+        {
+          "key": "frontier:heat_shield",
+          "count": 6
+        },
+        {
+          "key": "frontier:superconductor",
+          "count": 12
+        },
+        {
+          "key": "frontier:fusion_cell",
+          "count": 6
+        },
+        {
+          "key": "frontier:quantum_bus",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:drive",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "uplink",
+      "ticks": 1400,
+      "inputs": [
+        {
+          "key": "frontier:sensor",
+          "count": 16
+        },
+        {
+          "key": "frontier:field_lens",
+          "count": 12
+        },
+        {
+          "key": "frontier:prism_matrix",
+          "count": 6
+        },
+        {
+          "key": "frontier:avionics",
+          "count": 2
+        },
+        {
+          "key": "frontier:optics",
+          "count": 32
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:observatory",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "uplink",
+      "ticks": 3600,
+      "inputs": [
+        {
+          "key": "frontier:habitat",
+          "count": 12
+        },
+        {
+          "key": "frontier:drive",
+          "count": 8
+        },
+        {
+          "key": "frontier:observatory",
+          "count": 4
+        },
+        {
+          "key": "frontier:avionics",
+          "count": 8
+        },
+        {
+          "key": "frontier:composite",
+          "count": 64
+        },
+        {
+          "key": "frontier:quantum_bus",
+          "count": 16
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:ark",
+          "count": 1
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 8000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 200,
+      "inputs": [
+        {
+          "key": "minecraft:raw_iron",
+          "count": 4
+        },
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 7
+        },
+        {
+          "key": "frontier:slag",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 750
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 200,
+      "inputs": [
+        {
+          "key": "minecraft:raw_copper",
+          "count": 4
+        },
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        },
+        {
+          "key": "frontier:graphite",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:copper_ingot",
+          "count": 7
+        },
+        {
+          "key": "frontier:slag",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 750
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 260,
+      "inputs": [
+        {
+          "key": "frontier:bauxite",
+          "count": 6
+        },
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:alumina",
+          "count": 10
+        },
+        {
+          "key": "frontier:slag",
+          "count": 3
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 2000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:slag",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:stone",
+          "count": 4
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "roller",
+      "ticks": 40,
+      "inputs": [
+        {
+          "key": "frontier:slag",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:gravel",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:slag",
+          "count": 1
+        },
+        {
+          "key": "minecraft:basalt",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:blackstone",
+          "count": 2
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:slag",
+          "count": 1
+        },
+        {
+          "key": "minecraft:clay_ball",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:terracotta",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:slag",
+          "count": 2
+        },
+        {
+          "key": "minecraft:wheat_seeds",
+          "count": 2
+        },
+        {
+          "key": "frontier:sulfur",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "frontier:fertilizer",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "frontier:slag",
+          "count": 1
+        },
+        {
+          "key": "minecraft:kelp",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:dirt",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:sugar_cane",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:paper",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 250
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:bamboo",
+          "count": 6
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:paper",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:kelp",
+          "count": 2
+        },
+        {
+          "key": "minecraft:bamboo",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:string",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:cactus",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:slime_ball",
+          "count": 2
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 250
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "retort",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:beetroot",
+          "count": 4
+        },
+        {
+          "key": "minecraft:wheat_seeds",
+          "count": 2
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:bone_meal",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "minecraft:potato",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:baked_potato",
+          "count": 5
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "kiln",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:clay_ball",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:terracotta",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 80,
+      "inputs": [
+        {
+          "key": "frontier:wire",
+          "count": 3
+        },
+        {
+          "key": "minecraft:iron_ingot",
+          "count": 1
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:piston",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 100,
+      "inputs": [
+        {
+          "key": "minecraft:glass",
+          "count": 3
+        },
+        {
+          "key": "frontier:wire",
+          "count": 1
+        },
+        {
+          "key": "minecraft:redstone",
+          "count": 2
+        },
+        {
+          "key": "minecraft:quartz",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:observer",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "loom",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "frontier:iron_plate",
+          "count": 2
+        },
+        {
+          "key": "frontier:rotor",
+          "count": 1
+        },
+        {
+          "key": "frontier:wire",
+          "count": 3
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:minecart",
+          "count": 1
+        }
+      ],
+      "consume": [],
+      "produce": []
+    },
+    {
+      "machine": "quench",
+      "ticks": 120,
+      "inputs": [
+        {
+          "key": "minecraft:soul_sand",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:blackstone",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "quench",
+      "ticks": 120,
+      "inputs": [],
+      "outputs": [
+        {
+          "key": "minecraft:basalt",
+          "count": 4
+        }
+      ],
+      "consume": [
+        {
+          "key": "frontier:brine",
+          "count": 500
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "quench",
+      "ticks": 80,
+      "inputs": [],
+      "outputs": [
+        {
+          "key": "minecraft:cobblestone",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "values": [
+    "frontier:iron_deposit",
+    "frontier:copper_deposit",
+    "frontier:coal_deposit",
+    "frontier:redstone_deposit",
+    "frontier:gold_deposit",
+    "frontier:lapis_deposit",
+    "frontier:quartz_deposit",
+    "frontier:sulfur_deposit",
+    "frontier:bauxite_deposit",
+    "frontier:crude_oil_deposit",
+    "frontier:diamond_deposit",
+    "frontier:prism_deposit"
+  ]
+}

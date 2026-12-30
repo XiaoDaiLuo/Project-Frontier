@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR",
+    "BMB",
+    "SHS"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:rail"
+    },
+    "B": {
+      "item": "frontier:belt"
+    },
+    "M": {
+      "item": "frontier:motor"
+    },
+    "S": {
+      "item": "frontier:steel_ingot"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    }
+  },
+  "result": {
+    "id": "frontier:rail_dock",
+    "count": 2
+  }
+}

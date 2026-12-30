@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"frontier:block/sorter"},"facing=south":{"model":"frontier:block/sorter","y":180},"facing=east":{"model":"frontier:block/sorter","y":90},"facing=west":{"model":"frontier:block/sorter","y":270},"facing=up":{"model":"frontier:block/sorter","x":270},"facing=down":{"model":"frontier:block/sorter","x":90}}}

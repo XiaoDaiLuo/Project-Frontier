@@ -1,0 +1,39 @@
+{
+  "criteria": {
+    "got_stone": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:cobblestone"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "frontier:drill",
+      "frontier:turbo_drill",
+      "frontier:foundation",
+      "frontier:steel_deck",
+      "frontier:girder",
+      "frontier:safety_rail",
+      "frontier:ramp",
+      "frontier:gantry",
+      "frontier:grating",
+      "frontier:panel",
+      "frontier:panel_window",
+      "frontier:factory_lamp",
+      "frontier:stripe_tile",
+      "frontier:lift_pad",
+      "frontier:service_gate",
+      "frontier:guarded_ramp",
+      "frontier:brace",
+      "frontier:scanner",
+      "frontier:surveyor",
+      "frontier:blueprint",
+      "frontier:router"
+    ]
+  }
+}

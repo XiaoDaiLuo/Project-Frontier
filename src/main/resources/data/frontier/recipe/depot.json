@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SMS",
+    "LCL",
+    "SFS"
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:steel_plate"
+    },
+    "M": {
+      "item": "frontier:motor"
+    },
+    "L": {
+      "item": "frontier:logistics_core"
+    },
+    "C": {
+      "item": "frontier:chip"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:depot",
+    "count": 2
+  }
+}

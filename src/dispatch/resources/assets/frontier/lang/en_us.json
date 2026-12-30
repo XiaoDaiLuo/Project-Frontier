@@ -1,0 +1,20 @@
+{
+  "block.frontier.dispatch_board": "Freight Inspection Console",
+  "award.frontier.display": "Freight contract award · Place on display or break to collect",
+  "block.frontier.seal_steel": "Bridgewright Medal",
+  "award.frontier.seal_steel": "A steel arch carries the first heavy freight line.",
+  "block.frontier.seal_motor": "Rotor Medal",
+  "award.frontier.seal_motor": "Wound in copper for a smooth start.",
+  "block.frontier.seal_water": "Wellspring Medal",
+  "award.frontier.seal_water": "A clear drop at the end of the water line.",
+  "block.frontier.seal_fuel": "Everflame Medal",
+  "award.frontier.seal_fuel": "One lamp still burns at the end of the night shift.",
+  "block.frontier.seal_rail": "Wayfinder Medal",
+  "award.frontier.seal_rail": "The last wagon rolls in on time.",
+  "block.frontier.seal_optic": "Star Lens Medal",
+  "award.frontier.seal_optic": "Polished and aligned to focus a single star.",
+  "block.frontier.seal_fusion": "Sun Core Medal",
+  "award.frontier.seal_fusion": "An arc unites two factories on one grid.",
+  "block.frontier.seal_orbit": "Far Voyager Medal",
+  "award.frontier.seal_orbit": "Through the porthole, the lights of home become one star."
+}

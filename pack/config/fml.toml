@@ -1,0 +1,2 @@
+# Let Minecraft create the game window. Leave the extra early loading window off.
+earlyWindowControl = false

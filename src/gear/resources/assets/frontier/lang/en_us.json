@@ -1,0 +1,17 @@
+{
+  "item.frontier.trail_boots": "Strider Boots",
+  "item.frontier.trail_boots.hint": "Step over ledges and cushion 9 extra blocks of fall distance.",
+  "item.frontier.night_visor": "Low-Light Visor",
+  "item.frontier.night_visor.hint": "Grants night vision. Place lights to prevent mob spawning.",
+  "item.frontier.impact_driver": "Salvage Driver",
+  "item.frontier.impact_driver.hint": "Break machines, frames and drawers to collect their normal drops.",
+  "item.frontier.hover_pack": "Hover Pack",
+  "gear.frontier.level": "Flight reserve  %1$s / %2$s s",
+  "gear.frontier.controls": "Chest slot · Double-tap jump to toggle flight. Jump to rise, sneak to descend.",
+  "gear.frontier.fill": "Sneak-use in hand to load fuel. Reloads a cell when empty in flight.",
+  "gear.frontier.autoload": "Fuel cell loaded. %s seconds of flight remain.",
+  "gear.frontier.empty": "Out of fuel! Emergency descent active. Land now.",
+  "gear.frontier.reserve": "%s seconds remain. Check your inventory for fuel cells.",
+  "gear.frontier.full": "No room for another complete fuel cell.",
+  "gear.frontier.no_cell": "Place fuel cells in your inventory or hotbar."
+}

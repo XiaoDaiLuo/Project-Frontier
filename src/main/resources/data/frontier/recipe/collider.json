@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "STS",
+    "MFM"
+  ],
+  "key": {
+    "A": {
+      "item": "frontier:composite"
+    },
+    "C": {
+      "item": "frontier:chip"
+    },
+    "S": {
+      "item": "frontier:superconductor"
+    },
+    "T": {
+      "item": "frontier:turbine"
+    },
+    "M": {
+      "item": "frontier:sensor"
+    },
+    "F": {
+      "item": "frontier:weaver"
+    }
+  },
+  "result": {
+    "id": "frontier:collider",
+    "count": 1
+  }
+}

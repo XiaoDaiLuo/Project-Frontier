@@ -1,0 +1,22 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:service_gate",
+    "count": 1
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "frontier:safety_rail"
+    },
+    {
+      "item": "frontier:safety_rail"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ]
+}

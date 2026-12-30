@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"frontier:block/pump"},"facing=south":{"model":"frontier:block/pump","y":180},"facing=east":{"model":"frontier:block/pump","y":90},"facing=west":{"model":"frontier:block/pump","y":270},"facing=up":{"model":"frontier:block/pump","x":270},"facing=down":{"model":"frontier:block/pump","x":90}}}

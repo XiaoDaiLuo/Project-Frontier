@@ -1,0 +1,107 @@
+package dev.frontier.grid;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Sided capabilities for passive automation, including vanilla's NeoForge hopper hooks.
+ * Keep the returned object usable through a claim change. Never cache the permission
+ * alongside the object: external block capability caches can live much longer than
+ * a claim. An unsided query is internal access, e.g. a guarded hand-held canister.
+ */
+public final class TransferAccess {
+    private TransferAccess() {}
+
+    /** A null result means the ordinary same-chunk fast path. No position allocation
+     * for vertical faces or horizontal faces that don't cross a 16-block boundary. */
+    @Nullable private static BlockPos across(BlockEntity owner, @Nullable Direction side) {
+        if (side == null || side.getAxis().isVertical()) return null;
+        BlockPos p = owner.getBlockPos();
+        int x = (p.getX() & 15) + side.getStepX();
+        int z = (p.getZ() & 15) + side.getStepZ();
+        return ((x | z) & ~15) == 0 ? null : p.relative(side);
+    }
+
+    static boolean permitted(BlockEntity owner, BlockPos adjacent) {
+        if (owner.isRemoved() || !(owner.getLevel() instanceof ServerLevel world)
+                || !world.getServer().isSameThread()) return false;
+        BlockPos self = owner.getBlockPos();
+        // Both tests are presence checks. Neither calls getChunk or creates a ticket.
+        return world.shouldTickBlocksAt(self) && world.shouldTickBlocksAt(adjacent)
+            && world.hasChunkAt(self) && world.hasChunkAt(adjacent)
+            && ClaimAccess.sameClaim(world, self, adjacent);
+    }
+
+    @Nullable public static IItemHandler items(BlockEntity owner, @Nullable Direction side, @Nullable IItemHandler delegate) {
+        if (delegate == null) return null;
+        BlockPos other = across(owner, side);
+        return other == null ? delegate : new ItemGate(owner, other, delegate);
+    }
+
+    @Nullable public static IFluidHandler fluid(BlockEntity owner, @Nullable Direction side, @Nullable IFluidHandler delegate) {
+        if (delegate == null) return null;
+        BlockPos other = across(owner, side);
+        return other == null ? delegate : new FluidGate(owner, other, delegate);
+    }
+
+    @Nullable public static IEnergyStorage power(BlockEntity owner, @Nullable Direction side, @Nullable IEnergyStorage delegate) {
+        if (delegate == null) return null;
+        BlockPos other = across(owner, side);
+        return other == null ? delegate : new PowerGate(owner, other, delegate);
+    }
+
+    private record ItemGate(BlockEntity owner, BlockPos other, IItemHandler source) implements IItemHandler {
+        private boolean open() { return permitted(owner, other); }
+        // Keep slot topology stable for caches. Contents, filters and limits
+        // are private while closed. A refused insert returns the original stack.
+        @Override public int getSlots() { return source.getSlots(); }
+        @Override public ItemStack getStackInSlot(int slot) { return open() ? source.getStackInSlot(slot) : ItemStack.EMPTY; }
+        @Override public int getSlotLimit(int slot) { return open() ? source.getSlotLimit(slot) : 0; }
+        @Override public boolean isItemValid(int slot, ItemStack stack) { return open() && source.isItemValid(slot, stack); }
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return open() ? source.insertItem(slot, stack, simulate) : stack;
+        }
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return open() ? source.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+        }
+    }
+
+    private record FluidGate(BlockEntity owner, BlockPos other, IFluidHandler source) implements IFluidHandler {
+        private boolean open() { return permitted(owner, other); }
+        @Override public int getTanks() { return source.getTanks(); }
+        @Override public FluidStack getFluidInTank(int tank) { return open() ? source.getFluidInTank(tank) : FluidStack.EMPTY; }
+        @Override public int getTankCapacity(int tank) { return open() ? source.getTankCapacity(tank) : 0; }
+        @Override public boolean isFluidValid(int tank, FluidStack stack) { return open() && source.isFluidValid(tank, stack); }
+        @Override public int fill(FluidStack stack, FluidAction action) {
+            return open() ? source.fill(stack, action) : 0;
+        }
+        @Override public FluidStack drain(FluidStack stack, FluidAction action) {
+            return open() ? source.drain(stack, action) : FluidStack.EMPTY;
+        }
+        @Override public FluidStack drain(int amount, FluidAction action) {
+            return open() ? source.drain(amount, action) : FluidStack.EMPTY;
+        }
+    }
+
+    private record PowerGate(BlockEntity owner, BlockPos other, IEnergyStorage source) implements IEnergyStorage {
+        private boolean open() { return permitted(owner, other); }
+        @Override public int receiveEnergy(int amount, boolean simulate) {
+            return open() ? source.receiveEnergy(amount, simulate) : 0;
+        }
+        @Override public int extractEnergy(int amount, boolean simulate) {
+            return open() ? source.extractEnergy(amount, simulate) : 0;
+        }
+        @Override public boolean canExtract() { return open() && source.canExtract(); }
+        @Override public boolean canReceive() { return open() && source.canReceive(); }
+        @Override public int getEnergyStored() { return open() ? source.getEnergyStored() : 0; }
+        @Override public int getMaxEnergyStored() { return open() ? source.getMaxEnergyStored() : 0; }
+    }
+}

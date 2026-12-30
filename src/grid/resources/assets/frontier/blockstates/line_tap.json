@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "frontier:block/line_tap",
+      "x": 90
+    },
+    "facing=north,lit=true": {
+      "model": "frontier:block/line_tap",
+      "x": 90
+    },
+    "facing=east,lit=false": {
+      "model": "frontier:block/line_tap",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "frontier:block/line_tap",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "frontier:block/line_tap",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "frontier:block/line_tap",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "frontier:block/line_tap",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "frontier:block/line_tap",
+      "x": 90,
+      "y": 270
+    },
+    "facing=up,lit=false": {
+      "model": "frontier:block/line_tap"
+    },
+    "facing=up,lit=true": {
+      "model": "frontier:block/line_tap"
+    },
+    "facing=down,lit=false": {
+      "model": "frontier:block/line_tap",
+      "x": 180
+    },
+    "facing=down,lit=true": {
+      "model": "frontier:block/line_tap",
+      "x": 180
+    }
+  }
+}

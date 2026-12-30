@@ -1,0 +1,50 @@
+[
+  {"seal":"steel","name":"铸桥","direction":"北","x":0,"z":-24,"orders":[
+    {"title":"轨道承压架","items":["frontier:steel_plate","frontier:frame","frontier:rivet"],"liquid":"minecraft:water","counts":[1536,384,4096,96000,20000000]},
+    {"title":"隔热穹梁","items":["frontier:heat_shield","frontier:steel_plate","frontier:composite"],"liquid":"minecraft:water","counts":[512,1536,384,192000,48000000]},
+    {"title":"主承力壳","items":["frontier:habitat","frontier:heat_shield","frontier:composite"],"liquid":"minecraft:water","counts":[24,768,1024,256000,96000000]},
+    {"title":"联试 · 铸桥","items":["frontier:steel_plate","frontier:frame","frontier:rotor"],"liquid":"minecraft:water","counts":[32,12,4,12000,2457600]}
+  ]},
+  {"seal":"motor","name":"机芯","direction":"东北","x":17,"z":-17,"orders":[
+    {"title":"承重回转台","items":["frontier:motor","frontier:rotor","frontier:stator"],"liquid":"frontier:distillate","counts":[192,512,384,24000,24000000]},
+    {"title":"变速传动组","items":["frontier:turbine","frontier:motor","frontier:servo"],"liquid":"frontier:distillate","counts":[160,288,384,64000,56000000]},
+    {"title":"矢量推进架","items":["frontier:drive","frontier:turbine","frontier:superconductor"],"liquid":"frontier:distillate","counts":[24,128,256,128000,112000000]},
+    {"title":"联试 · 机芯","items":["frontier:motor","frontier:servo","frontier:wire"],"liquid":"frontier:distillate","counts":[4,4,48,2000,2457600]}
+  ]},
+  {"seal":"water","name":"清泉","direction":"东","x":24,"z":0,"orders":[
+    {"title":"环路净水塔","items":["frontier:valve","frontier:ceramic","frontier:salt"],"liquid":"minecraft:water","counts":[384,1024,768,512000,16000000]},
+    {"title":"维生循环舱","items":["frontier:life_support","frontier:ceramic","frontier:valve"],"liquid":"minecraft:water","counts":[64,1536,512,768000,40000000]},
+    {"title":"雾幕散热器","items":["frontier:life_support","frontier:field_lens","frontier:ceramic"],"liquid":"frontier:brine","counts":[96,64,1792,192000,80000000]},
+    {"title":"联试 · 清泉","items":["frontier:salt","frontier:ceramic","frontier:valve"],"liquid":"minecraft:water","counts":[12,16,4,24000,2457600]}
+  ]},
+  {"seal":"fuel","name":"长明","direction":"东南","x":17,"z":17,"orders":[
+    {"title":"耐压燃料塔","items":["frontier:piston_ring","frontier:polymer","frontier:bitumen"],"liquid":"frontier:petroleum","counts":[512,1024,768,192000,20000000]},
+    {"title":"点火分配环","items":["frontier:fuel_cell","frontier:coolant","frontier:polymer"],"liquid":"frontier:petroleum","counts":[768,1536,1536,384000,48000000]},
+    {"title":"恒温反应芯","items":["frontier:fusion_cell","frontier:fuel_cell","frontier:polymer"],"liquid":"frontier:petroleum","counts":[256,768,2048,512000,96000000]},
+    {"title":"联试 · 长明","items":["frontier:fuel_cell","frontier:coolant","frontier:bitumen"],"liquid":"frontier:petroleum","counts":[4,8,4,3000,2457600]}
+  ]},
+  {"seal":"rail","name":"通途","direction":"南","x":0,"z":24,"orders":[
+    {"title":"升降轨道座","items":["frontier:coupler","minecraft:rail","frontier:logistics_core"],"liquid":"frontier:distillate","counts":[512,1024,96,32000,16000000]},
+    {"title":"联运转辙环","items":["frontier:logistics_core","frontier:coupler","minecraft:rail"],"liquid":"frontier:distillate","counts":[256,1024,2048,96000,40000000]},
+    {"title":"物流调度阵列","items":["frontier:quantum_bus","frontier:logistics_core","frontier:sensor"],"liquid":"frontier:distillate","counts":[96,384,384,144000,80000000]},
+    {"title":"联试 · 通途","items":["minecraft:rail","frontier:coupler","frontier:logistics_core"],"liquid":"frontier:distillate","counts":[48,6,1,1000,2457600]}
+  ]},
+  {"seal":"optic","name":"星镜","direction":"西南","x":-17,"z":17,"orders":[
+    {"title":"光纤监测塔","items":["frontier:optics","frontier:control_board","frontier:silicon"],"liquid":"frontier:brine","counts":[1024,384,768,64000,24000000]},
+    {"title":"环形测距仪","items":["frontier:sensor","frontier:chip","frontier:optics"],"liquid":"frontier:brine","counts":[384,512,1536,128000,56000000]},
+    {"title":"深空观测台","items":["frontier:observatory","frontier:field_lens","frontier:optics"],"liquid":"frontier:brine","counts":[12,96,2048,192000,112000000]},
+    {"title":"联试 · 星镜","items":["frontier:chip","frontier:sensor","frontier:optics"],"liquid":"frontier:brine","counts":[3,2,8,4000,2457600]}
+  ]},
+  {"seal":"fusion","name":"曜心","direction":"西","x":-24,"z":0,"orders":[
+    {"title":"水冷磁轭","items":["frontier:coolant","frontier:copper_coil","frontier:graphite"],"liquid":"minecraft:water","counts":[1024,1536,1024,256000,32000000]},
+    {"title":"超导约束环","items":["frontier:superconductor","frontier:coolant","frontier:fusion_cell"],"liquid":"minecraft:water","counts":[384,1024,96,384000,64000000]},
+    {"title":"磁场聚焦冠","items":["frontier:prism_matrix","frontier:superconductor","frontier:quantum_bus"],"liquid":"minecraft:water","counts":[256,512,128,512000,128000000]},
+    {"title":"联试 · 曜心","items":["frontier:superconductor","frontier:prism_matrix","frontier:fusion_cell"],"liquid":"minecraft:water","counts":[2,1,1,4000,2457600]}
+  ]},
+  {"seal":"orbit","name":"远航","direction":"西北","x":-17,"z":-17,"orders":[
+    {"title":"复材对接塔","items":["frontier:alu_sheet","frontier:fiber","frontier:composite"],"liquid":"minecraft:water","counts":[1536,1024,512,128000,24000000]},
+    {"title":"加压廊桥","items":["frontier:habitat","frontier:heat_shield","frontier:composite"],"liquid":"minecraft:water","counts":[16,320,1024,192000,56000000]},
+    {"title":"轨道主控舱","items":["frontier:avionics","frontier:drive","frontier:habitat"],"liquid":"frontier:distillate","counts":[48,12,24,256000,112000000]},
+    {"title":"联试 · 远航","items":["frontier:composite","frontier:life_support","frontier:quantum_bus"],"liquid":"frontier:distillate","counts":[8,1,1,2000,2457600]}
+  ]}
+]

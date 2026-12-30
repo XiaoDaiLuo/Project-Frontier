@@ -1,0 +1,56 @@
+{
+  "machine.drill": {
+    "sounds": [
+      {
+        "name": "frontier:machine/drill",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.turbo_drill": {
+    "sounds": [
+      {
+        "name": "frontier:machine/turbo_drill",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.refinery": {
+    "sounds": [
+      {
+        "name": "frontier:machine/refinery",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.fuel_turbine": {
+    "sounds": [
+      {
+        "name": "frontier:machine/fuel_turbine",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.collider": {
+    "sounds": [
+      {
+        "name": "frontier:machine/collider",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  },
+  "machine.fusion_core": {
+    "sounds": [
+      {
+        "name": "frontier:machine/fusion_core",
+        "attenuation_distance": 28,
+        "stream": false
+      }
+    ]
+  }
+}

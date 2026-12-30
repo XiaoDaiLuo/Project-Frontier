@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " SS",
+    " VQ",
+    "F  "
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:steel_ingot"
+    },
+    "V": {
+      "item": "frontier:servo"
+    },
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:impact_driver",
+    "count": 1
+  }
+}

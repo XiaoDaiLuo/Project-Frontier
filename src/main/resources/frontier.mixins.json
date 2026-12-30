@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.frontier.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["EssentialsArrival", "QuestAssembly", "PacketRegistration"],
+  "client": ["LodReaderShutdown", "WindowHandoff"],
+  "injectors": { "defaultRequire": 0 }
+}

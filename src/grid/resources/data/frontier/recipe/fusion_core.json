@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "MSM",
+    "TGT",
+    "PBP"
+  ],
+  "key": {
+    "M": {
+      "item": "frontier:prism_matrix"
+    },
+    "S": {
+      "item": "frontier:sensor"
+    },
+    "T": {
+      "item": "frontier:turbine"
+    },
+    "G": {
+      "item": "frontier:fuel_turbine"
+    },
+    "P": {
+      "item": "frontier:composite"
+    },
+    "B": {
+      "item": "frontier:quantum_bus"
+    }
+  },
+  "result": {
+    "id": "frontier:fusion_core",
+    "count": 1
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:lift_pad",
+    "count": 2
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "RPR",
+    "D D"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "D": {
+      "item": "frontier:steel_deck"
+    }
+  }
+}

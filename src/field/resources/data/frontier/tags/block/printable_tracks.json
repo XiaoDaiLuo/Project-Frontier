@@ -1,0 +1,13 @@
+{
+  "values": [
+    "frontier:belt",
+    "frontier:fast_belt",
+    "frontier:express_belt",
+    "frontier:pipe",
+    "frontier:splitter",
+    "frontier:merger",
+    "frontier:sorter",
+    "frontier:meter",
+    "frontier:manifold"
+  ]
+}

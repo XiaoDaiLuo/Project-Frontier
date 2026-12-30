@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "controller": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "frontier:control_board"
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "frontier:dispatch_board"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "controller",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "frontier:dispatch_board"
+    ]
+  }
+}

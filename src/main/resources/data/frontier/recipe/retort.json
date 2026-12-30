@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CVC",
+    "GTG",
+    "SFS"
+  ],
+  "key": {
+    "C": {
+      "item": "frontier:ceramic"
+    },
+    "V": {
+      "item": "frontier:valve"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "T": {
+      "item": "minecraft:cauldron"
+    },
+    "S": {
+      "item": "frontier:steel_plate"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:retort",
+    "count": 1
+  }
+}

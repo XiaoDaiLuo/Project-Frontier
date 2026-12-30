@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STS",
+    "PBP",
+    "MFM"
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:steel_plate"
+    },
+    "T": {
+      "item": "frontier:servo"
+    },
+    "P": {
+      "item": "frontier:polymer"
+    },
+    "B": {
+      "item": "frontier:control_board"
+    },
+    "M": {
+      "item": "frontier:motor"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:weaver",
+    "count": 1
+  }
+}

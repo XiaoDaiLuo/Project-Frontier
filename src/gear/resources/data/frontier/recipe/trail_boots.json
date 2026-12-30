@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "R R",
+    "C C",
+    "IBI"
+  ],
+  "key": {
+    "R": {
+      "item": "frontier:rivet"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "B": {
+      "item": "minecraft:iron_boots"
+    }
+  },
+  "result": {
+    "id": "frontier:trail_boots",
+    "count": 1
+  }
+}

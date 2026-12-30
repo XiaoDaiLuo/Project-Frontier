@@ -1,0 +1,40 @@
+{
+	# 首次启动时复制至 config/ftbessentials.snbt。日后在该副本调节。
+	register_to_namespace: false
+	teleportation: {
+		home: {
+			enabled: true
+			max: 4
+			warmup: 3
+			cooldown: 15
+		}
+		tpa: {
+			enabled: true
+			warmup: 0
+			cooldown: 10
+		}
+		back: {
+			enabled: true
+			only_on_death: false
+			warmup: 3
+			cooldown: 30
+			max: 5
+		}
+		spawn: {
+			enabled: true
+			warmup: 3
+			cooldown: 30
+		}
+		rtp: {
+			enabled: true
+			warmup: 5
+			cooldown: 300
+			dimension_whitelist: ["minecraft:overworld"]
+			min_distance: 1000
+			max_distance: 6000
+			max_tries: 20
+			allow_custom_min_max_distance: false
+			allow_custom_max_distance: false
+		}
+	}
+}

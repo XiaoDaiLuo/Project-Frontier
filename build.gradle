@@ -1,0 +1,60 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.149'
+}
+version = "1.1.0"
+group = "dev.frontier"
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.268'
+    runs {
+        client { client(); gameDirectory = file('run/client') }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run/server') }
+        gameTestServer { type = 'gameTestServer'; gameDirectory = file('run/gametest') }
+    }
+    mods { frontier { sourceSet(sourceSets.main) } }
+}
+dependencies {
+    compileOnly fileTree('.cache/mods') {include 'jei-*.jar', 'ftb-teams-*.jar', 'ftb-library-*.jar', 'ftb-chunks-*.jar', 'jade-*.jar', 'Jade-*.jar', 'iris-neoforge-*.jar', 'DistantHorizons-*.jar'}
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+def langFiles = ['main','field','grid','gear','rail','dispatch'].collect { "src/$it/resources/assets/frontier/lang" }
+def mergedRes = layout.buildDirectory.dir('translations')
+tasks.register('mergeTranslations') {
+    inputs.files(langFiles.collect{fileTree(it)})
+    outputs.dir(mergedRes)
+    doLast {
+        ['zh_cn','en_us'].each { lang ->
+            Map strings = new TreeMap()
+            langFiles.each { loc ->
+                def f = file("$loc/${lang}.json")
+                if (f.exists()) {
+                    def data = new groovy.json.JsonSlurper().parse(f, 'UTF-8')
+                    data.each {k,v ->
+                        if(strings.containsKey(k) && strings[k]!=v) throw new GradleException("Duplicate language entry: $k")
+                        strings[k]=v
+                    }
+                }
+            }
+            def dst = mergedRes.get().file("assets/frontier/lang/${lang}.json").asFile
+            dst.parentFile.mkdirs()
+            dst.setText(groovy.json.JsonOutput.toJson(strings),'UTF-8')
+        }
+    }
+}
+sourceSets.main.resources {
+    srcDirs 'src/field/resources', 'src/grid/resources', 'src/gear/resources', 'src/rail/resources', 'src/dispatch/resources'
+    exclude('assets/frontier/lang/*.json')
+    // The 20 other generated item previews belong to structural blocks
+    // without an item form. Keep those previews in the art workbench only.
+    exclude { file ->
+        def p = file.path
+        p.startsWith('assets/frontier/models/item/sky_') &&
+            !(file.name in ['sky_chart.json','sky_console.json','sky_receiver.json',
+                            'sky_medal.json','sky_spire.json','sky_orbit.json','sky_crown.json'])
+    }
+}
+processResources {
+   dependsOn 'mergeTranslations'
+   from(mergedRes)
+}

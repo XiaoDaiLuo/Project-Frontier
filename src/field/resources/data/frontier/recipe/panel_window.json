@@ -1,0 +1,20 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:panel_window",
+    "count": 6
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PGP",
+    "PGP"
+  ],
+  "key": {
+    "P": {
+      "item": "frontier:panel"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    }
+  }
+}

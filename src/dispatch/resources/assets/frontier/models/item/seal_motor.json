@@ -1,0 +1,22 @@
+{
+  "parent": "frontier:block/seal_motor",
+  "display": {
+    "gui": {
+      "rotation": [
+        16,
+        202,
+        0
+      ],
+      "translation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        0.805,
+        0.805,
+        0.805
+      ]
+    }
+  }
+}

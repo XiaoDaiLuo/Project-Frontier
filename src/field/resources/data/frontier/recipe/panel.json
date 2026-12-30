@@ -1,0 +1,20 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:panel",
+    "count": 8
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "III"
+  ],
+  "key": {
+    "F": {
+      "item": "frontier:foundation"
+    },
+    "I": {
+      "item": "minecraft:iron_nugget"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:gantry",
+    "count": 8
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "G G",
+    " I ",
+    "G G"
+  ],
+  "key": {
+    "G": {
+      "item": "frontier:girder"
+    },
+    "I": {
+      "item": "minecraft:iron_nugget"
+    }
+  }
+}

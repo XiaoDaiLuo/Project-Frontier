@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LQL",
+    "BCB",
+    "TFT"
+  ],
+  "key": {
+    "L": {
+      "item": "frontier:field_lens"
+    },
+    "Q": {
+      "item": "frontier:quantum_bus"
+    },
+    "B": {
+      "item": "frontier:avionics"
+    },
+    "C": {
+      "item": "frontier:collider"
+    },
+    "T": {
+      "item": "frontier:turbine"
+    },
+    "F": {
+      "item": "frontier:composite"
+    }
+  },
+  "result": {
+    "id": "frontier:uplink",
+    "count": 1
+  }
+}

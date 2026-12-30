@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"frontier:block/merger"},"facing=south":{"model":"frontier:block/merger","y":180},"facing=east":{"model":"frontier:block/merger","y":90},"facing=west":{"model":"frontier:block/merger","y":270},"facing=up":{"model":"frontier:block/merger","x":270},"facing=down":{"model":"frontier:block/merger","x":90}}}

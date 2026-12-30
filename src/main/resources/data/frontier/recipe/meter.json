@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "BCB",
+    " I "
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:comparator"
+    },
+    "B": {
+      "item": "frontier:belt"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "I": {
+      "item": "frontier:iron_plate"
+    }
+  },
+  "result": {
+    "id": "frontier:meter",
+    "count": 2
+  }
+}

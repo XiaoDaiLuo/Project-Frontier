@@ -1,0 +1,19 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:steel_deck",
+    "count": 8
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "frontier:steel_ingot"
+    },
+    {
+      "item": "frontier:foundation"
+    },
+    {
+      "item": "frontier:foundation"
+    }
+  ]
+}

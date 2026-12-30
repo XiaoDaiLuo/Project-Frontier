@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"particle":"frontier:block/works/steel","iron":"frontier:block/works/iron","tread":"frontier:block/works/tread"},"elements":[{"from":[0,0,4],"to":[16,2,5],"faces":{"south":{"texture":"#iron","uv":[0,14,16,16]}}},{"from":[0,1,0],"to":[16,2,5],"faces":{"up":{"texture":"#tread","uv":[0,0,16,5]}}}]}

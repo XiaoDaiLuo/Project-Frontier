@@ -1,0 +1,2 @@
+# Server operators must individually agree to https://aka.ms/MinecraftEULA
+eula=false

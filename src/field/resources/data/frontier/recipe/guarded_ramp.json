@@ -1,0 +1,22 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:guarded_ramp",
+    "count": 2
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "frontier:ramp"
+    },
+    {
+      "item": "frontier:ramp"
+    },
+    {
+      "item": "frontier:safety_rail"
+    },
+    {
+      "item": "frontier:safety_rail"
+    }
+  ]
+}

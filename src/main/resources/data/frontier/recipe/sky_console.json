@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BAB",
+    "COC",
+    "BAB"
+  ],
+  "key": {
+    "B": {
+      "item": "frontier:composite"
+    },
+    "A": {
+      "item": "frontier:avionics"
+    },
+    "C": {
+      "item": "frontier:quantum_bus"
+    },
+    "O": {
+      "item": "frontier:observatory"
+    }
+  },
+  "result": {
+    "id": "frontier:sky_console",
+    "count": 1
+  }
+}

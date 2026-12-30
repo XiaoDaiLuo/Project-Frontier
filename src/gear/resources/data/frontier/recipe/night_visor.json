@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " R ",
+    "GCG",
+    "LSL"
+  ],
+  "key": {
+    "R": {
+      "item": "frontier:rivet"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "frontier:control_board"
+    },
+    "L": {
+      "item": "minecraft:lapis_lazuli"
+    },
+    "S": {
+      "item": "frontier:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "frontier:night_visor",
+    "count": 1
+  }
+}

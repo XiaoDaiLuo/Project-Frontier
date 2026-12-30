@@ -1,0 +1,20 @@
+{
+  "block.frontier.dispatch_board": "联运验收台",
+  "award.frontier.display": "联运合同荣誉 · 可摆放陈列，拆下可回收",
+  "block.frontier.seal_steel": "铸桥纪念章",
+  "award.frontier.seal_steel": "桥塔下的钢拱承起第一条重载线。",
+  "block.frontier.seal_motor": "机芯纪念章",
+  "award.frontier.seal_motor": "一圈铜线，一次平稳起动。",
+  "block.frontier.seal_water": "清泉纪念章",
+  "award.frontier.seal_water": "凝结于净水管末端的一滴清泉。",
+  "block.frontier.seal_fuel": "长明纪念章",
+  "award.frontier.seal_fuel": "值夜班的最后一盏灯，仍在燃烧。",
+  "block.frontier.seal_rail": "通途纪念章",
+  "award.frontier.seal_rail": "最后一节车厢准点进站。",
+  "block.frontier.seal_optic": "星镜纪念章",
+  "award.frontier.seal_optic": "经研磨校准，焦点恰好落在一束星光上。",
+  "block.frontier.seal_fusion": "曜心纪念章",
+  "award.frontier.seal_fusion": "一道电弧把两座工厂接成同一张电网。",
+  "block.frontier.seal_orbit": "远航纪念章",
+  "award.frontier.seal_orbit": "舷窗里，故乡的灯火汇成一颗星。"
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SRS",
+    "CFC",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:steel_ingot"
+    },
+    "R": {
+      "item": "frontier:rotor"
+    },
+    "C": {
+      "item": "frontier:copper_coil"
+    },
+    "F": {
+      "item": "frontier:frame"
+    }
+  },
+  "result": {
+    "id": "frontier:loom",
+    "count": 1
+  }
+}

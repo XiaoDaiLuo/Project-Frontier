@@ -1,0 +1,439 @@
+package dev.frontier.industry;
+
+import dev.frontier.sky.ClientChunks;
+import java.util.*;
+import com.mojang.blaze3d.vertex.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.*;
+import net.minecraft.core.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.*;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.*;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+
+/** A purely local construction overlay. It reads loaded blocks, never edits the world or sends placement packets. */
+@EventBusSubscriber(modid="frontier",value=Dist.CLIENT)
+public final class FieldPlan {
+    private static final int FIT=0x73d88f,FREE=0x59e6e1,TURN=0xffb754,BLOCKED=0xff6778,OTHER=0x98b2cc;
+    private static FieldPlan active;
+    private record Cell(Lesson.Part part,BlockPos pos,Direction facing,int color,String name,AABB hull,
+                        List<Mill.Port> ports,BlockPos fault,String reason){}
+    private final List<Mill.Port> references=new ArrayList<>();
+    // Immutable per lesson. No region tickets and no additional server connection.
+    private final Map<Lesson.Part,Map<BlockPos,BlockState>> ghosts=new IdentityHashMap<>();
+    private Mill.Port focusPort;
+    private final List<Cell> visible=new ArrayList<>();
+    private final ResourceKey<Level> dimension;
+    private final int page;
+    private final Lesson diagram;
+    private final BlockPos root;
+    private final Rotation rotation;
+    private final Direction ahead;
+    private int step,correct,total,conflicts,turn,pending;
+    private Cell focus;
+    private long sampled=-1;
+    private FieldPlan(Level level,Lesson d,int page,int step,BlockPos target,Direction look){
+        dimension=level.dimension();diagram=d;this.page=page;this.step=step;ahead=look;
+        rotation=switch(look){
+            case SOUTH->Rotation.CLOCKWISE_90;case WEST->Rotation.CLOCKWISE_180;
+            case NORTH->Rotation.COUNTERCLOCKWISE_90;default->Rotation.NONE;
+        };
+        var first=d.blocks.getFirst();
+        root=target.subtract(new BlockPos(first.x(),first.y(),first.z()).rotate(rotation));
+    }
+    static boolean on(int n){return active!=null&&active.page==n;}
+    static void step(int n,int s){
+        if(on(n)&&s!=active.step){active.step=s;active.sampled=-1;}
+    }
+    static String toggle(Lesson d,int n,int s){
+        var mc=Minecraft.getInstance();
+        if(mc.level==null||mc.player==null)return "进入世界后，对准地面按 H 打开图解。";
+        if(on(n)){active=null;return "";}
+        var first=d.blocks.getFirst();
+        boolean liquid=first.key().equals("water")||first.key().equals("lava");
+        var hit=mc.player.pick(6.0,1f,liquid);
+        if(!(hit instanceof BlockHitResult ray)||hit.getType()!=HitResult.Type.BLOCK)
+            return "靠近起点，对准第一格的地面或已有方块，再按 H。";
+        BlockPos target=ray.getBlockPos();
+        var state=mc.level.getBlockState(target);
+        Direction heading=mc.player.getDirection();
+        if(first.large()&&first.key().equals(Mill.key(state))){
+            target=Mill.anchor(target,state);
+            heading=Mill.facing(state).getClockWise();
+        }else if(first.key().endsWith("_deposit")){
+            if(Mill.key(state).endsWith("drill")){
+                target=Mill.anchor(target,state).below();
+                state=mc.level.getBlockState(target);
+            }
+            if(!state.is(first.state().getBlock()))return "本节从"+first.label()+"开始。请对准矿点再按 H。";
+        }else if(liquid){
+            var f=state.getFluidState();
+            if(!f.isSource()||!f.is(first.key().equals("lava")?Fluids.LAVA:Fluids.WATER))
+                return "本节要先挖井。请瞄准"+first.label()+"再按 H。";
+        }else if(first.key().equals("matrix_bank")&&state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(Industry.id("launch_pad")))){
+            target=target.below();
+        }else if(!(input(first)&&depot(state))&&!state.is(first.state().getBlock())&&!state.canBeReplaced()){
+            target=target.relative(ray.getDirection());
+        }
+        active=new FieldPlan(mc.level,d,n,s,target,heading);
+        active.sample(mc);return "";
+    }
+    @SubscribeEvent public static void quit(ClientPlayerNetworkEvent.LoggingOut event){active=null;}
+    @SubscribeEvent public static void wheel(InputEvent.MouseScrollingEvent e){
+        var mc=Minecraft.getInstance();
+        if(active==null||mc.screen!=null||mc.player==null||!Screen.hasAltDown()||e.getScrollDeltaY()==0)return;
+        e.setCanceled(true);
+        active.step=Mth.clamp(active.step-(int)Math.signum(e.getScrollDeltaY()),0,active.diagram.steps.size()-1);
+        active.sampled=-1;
+        WorkshopScreen.selected(active.page,active.step);
+    }
+    @SubscribeEvent public static void tick(ClientTickEvent.Post e){
+        var mc=Minecraft.getInstance();
+        if(active==null)return;
+        if(mc.player==null||mc.level==null||mc.level.dimension()!=active.dimension){active=null;return;}
+        if(!active.near(mc)||mc.screen!=null)return;
+        if(active.sampled<0||mc.level.getGameTime()-active.sampled>=4)active.sample(mc);
+        active.pick(mc);
+    }
+    private boolean near(Minecraft m){return m.player!=null&&m.level!=null&&m.level.dimension()==dimension&&m.player.blockPosition().distSqr(root)<=64*64;}
+    private boolean display(Minecraft m){return near(m)&&m.screen==null&&!m.options.hideGui&&sampled>=0;}
+    private Direction expected(Lesson.Part p){
+        if(p.large())return rotation.rotate(Direction.NORTH);
+        var state=p.state();
+        if(state.getBlock() instanceof LineBlock||p.key().equals("resonant_tap")||p.key().equals("line_tap"))
+            return rotation.rotate(state.getValue(BlockStateProperties.FACING));
+        if(p.key().startsWith("rail_dock"))return rotation.rotate(state.getValue(BlockStateProperties.HORIZONTAL_FACING));
+        return null;
+    }
+    static boolean visible(){return active!=null&&active.display(Minecraft.getInstance());}
+    static String alignment(Minecraft m,MillPlan plan,String rotate){
+        if(active==null||!active.display(m))return "";
+        Cell closest=null;
+        int distance=11;
+        for(Cell c:active.visible){
+            if(!c.part.key().equals(plan.design.key)||c.color==FIT||c.color==OTHER)continue;
+            int d=plan.origin.distManhattan(c.pos);
+            if(d<distance){distance=d;closest=c;}
+        }
+        if(closest==null)return "";
+        var v=closest.pos.subtract(plan.origin);
+        var terms=new StringBuilder("图解  ");
+        if(distance==0)terms.append("白点吻合");
+        else {
+            if(v.getX()!=0)terms.append(v.getX()>0?"东":"西").append(Math.abs(v.getX())).append(" ");
+            if(v.getZ()!=0)terms.append(v.getZ()>0?"南":"北").append(Math.abs(v.getZ())).append(" ");
+            if(v.getY()!=0)terms.append(v.getY()>0?"上":"下").append(Math.abs(v.getY())).append(" ");
+        }
+        int turns=Math.floorMod(Mill.rotation(closest.facing)-Mill.rotation(plan.face),4);
+        if(turns>0)terms.append("  ·  ").append(rotate).append(" ×").append(turns).append(" 朝").append(Lesson.compass(closest.facing));
+        else if(distance==0&&plan.clear())terms.append("  ·  右击安装");
+        else if(distance!=0)terms.append("  ·  潜行精调");
+        return terms.toString();
+    }
+    private Map<BlockPos,BlockState> blocks(Cell c){
+        if(c.part.large())return Mill.states(c.part.key(),c.pos,c.facing,false);
+        BlockState state=c.part.state();
+        if(c.facing!=null&&state.hasProperty(BlockStateProperties.FACING))state=state.setValue(BlockStateProperties.FACING,c.facing);
+        else if(c.facing!=null&&state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))state=state.setValue(BlockStateProperties.HORIZONTAL_FACING,c.facing);
+        else state=state.rotate(rotation);
+        return Map.of(c.pos,state);
+    }
+    static void materialize(Minecraft mc,RenderLevelStageEvent event){
+        if(active==null||!active.display(mc))return;
+        var source=mc.renderBuffers().bufferSource();
+        var pose=event.getPoseStack();
+        var eye=event.getCamera().getPosition();
+        var type=RenderType.entityTranslucentCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+        VertexConsumer translucent=null;
+        pose.pushPose();
+        pose.translate(-eye.x,-eye.y,-eye.z);
+        // Show only free positions of the selected step. Skip previews inside the
+        // camera and pass the foreground back to the real held-item preview.
+        for(Cell c:active.visible){
+            if(c.color!=FREE||c.hull.contains(eye)||c.hull.distanceToSqr(eye)>28*28||!event.getFrustum().isVisible(c.hull))continue;
+            if(!c.part.large()&&c.part.state().getRenderShape()!=RenderShape.MODEL)continue;
+            if(translucent==null)translucent=source.getBuffer(type);
+            var blocks=active.ghosts.computeIfAbsent(c.part,k->active.blocks(c));
+            MillPreview.ghost(mc,pose,translucent,c.part.large()?Mill.DESIGNS.get(c.part.key()):null,
+                c.pos,c.facing,blocks,Set.of(),true,0x6dfef2,c==active.focus?.40f:.26f);
+        }
+        pose.popPose();
+        if(translucent!=null)source.endBatch(type);
+    }
+    private static boolean foundation(BlockState s){return s.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(Industry.id("foundation")));}
+    private Direction feedSide(Lesson.Part p){
+        for(var part:diagram.blocks){
+            if(!(part.state().getBlock() instanceof LineBlock))continue;
+            var direction=Direction.fromDelta(part.x()-p.x(),part.y()-p.y(),part.z()-p.z());
+            if(direction!=null&&direction==part.state().getValue(LineBlock.FACE))return rotation.rotate(direction);
+        }
+        return null;
+    }
+    private static boolean depot(BlockState s){return s.is(Industry.LINES.get("depot").get());}
+    private static boolean input(Lesson.Part p){return p.key().equals("barrel")&&!p.stock().isEmpty();}
+    private static boolean outside(Level level,BlockPos pos){
+        return level.isOutsideBuildHeight(pos)||!level.getWorldBorder().isWithinBounds(pos);
+    }
+    private record Check(int color,BlockPos fault,String reason){}
+    private static Check judged(int color){return new Check(color,null,"");}
+
+    // Never build a second world copy of the model. Compare the exact shell index
+    // and rotated orientation while ignoring animation, fill and lighting changes.
+    private Check large(Minecraft mc,BlockPos at,Lesson.Part part,Direction face){
+        Level level=mc.level;
+        if(outside(level,at))return new Check(BLOCKED,at,"越界");
+        if(!ClientChunks.loaded(level,at))return judged(OTHER);
+        var state=level.getBlockState(at);
+        var design=Mill.design(part.state());
+        boolean placed=state.is(part.state().getBlock());
+        if(placed&&!Mill.formed(state))return new Check(TURN,at,"旧机需重放");
+        if(placed&&Mill.facing(state)!=face)return new Check(TURN,at,"转向后重放");
+        boolean drill=part.key().endsWith("drill");
+        BlockPos under=at.below();
+        if(!ClientChunks.loaded(level,under))return judged(OTHER);
+        BlockState base=level.getBlockState(under);
+        if(drill){
+            for(var source:diagram.blocks)if(source.anchor().equals(part.anchor().below())&&source.key().endsWith("_deposit")
+                    &&!base.is(source.state().getBlock()))return new Check(BLOCKED,under,"需要"+source.label());
+        }else if(part.key().equals("quench")){
+            if(!base.getFluidState().is(Fluids.LAVA)||!base.getFluidState().isSource())
+                return new Check(BLOCKED,under,"下方要熔岩源");
+        }else if(!placed&&!base.isFaceSturdy(level,under,Direction.UP)&&!(base.getBlock() instanceof dev.frontier.field.DepositBlock))
+            return new Check(BLOCKED,under,"锚点下需垫实");
+        if(!placed&&MillPlan.printable(mc.player,part.key(),at,face))return judged(FREE);
+        boolean unloaded=false;
+        for(var c:design.cells){
+            var cell=design.at(at,face,c);
+            if(outside(level,cell))return new Check(BLOCKED,cell,"超出建筑范围");
+            if(!ClientChunks.loaded(level,cell)){unloaded=true;continue;}
+            var actual=level.getBlockState(cell);
+            if(placed){
+                if(!design.matches(actual,c,face))return new Check(BLOCKED,cell,"机身不完整");
+            }else if(actual.hasBlockEntity()||!actual.canBeReplaced()||!actual.getFluidState().isEmpty()
+                &&!(drill&&actual.getFluidState().is(Fluids.WATER)&&actual.getFluidState().isSource())){
+                return new Check(BLOCKED,cell,"占用");
+            }
+        }
+        if(unloaded)return judged(OTHER);
+        return placed?judged(FIT):new Check(BLOCKED,at,"检查人员或领地");
+    }
+    private int single(Level level,BlockPos pos,Lesson.Part p,Direction face){
+        if(outside(level,pos))return BLOCKED;
+        if(!ClientChunks.loaded(level,pos))return OTHER;
+        var s=level.getBlockState(pos);
+        var key=p.key();
+        if(key.equals("water")||key.equals("lava")){
+            var f=s.getFluidState();
+            if(f.isSource()&&f.is(key.equals("water")?Fluids.WATER:Fluids.LAVA))return FIT;
+            return s.isAir()?FREE:BLOCKED;
+        }
+        if(key.endsWith("_deposit"))return s.is(p.state().getBlock())?FIT:BLOCKED;
+        if(key.equals("steel_deck")&&diagram.name.equals("点火与首航")&&foundation(s))return FIT;
+        if(input(p)&&depot(s))return face!=null&&s.getValue(LineBlock.FACE)==face?FIT:TURN;
+        if(!s.is(p.state().getBlock()))return s.canBeReplaced()?FREE:BLOCKED;
+        if(face!=null){
+            var facing=key.startsWith("rail_dock")?BlockStateProperties.HORIZONTAL_FACING:BlockStateProperties.FACING;
+            if(s.getValue(facing)!=face)return TURN;
+        }
+        if(key.startsWith("rail_dock")&&s.getBlock().getStateDefinition().getProperty("unloading") instanceof BooleanProperty load
+            &&s.getValue(load)!=p.state().getValue(load))return TURN;
+        if(key.equals("rail")||key.equals("powered_rail")){
+            var axis=ahead.getAxis()==Direction.Axis.X?RailShape.EAST_WEST:RailShape.NORTH_SOUTH;
+            if(key.equals("rail")?s.getValue(RailBlock.SHAPE)!=axis:s.getValue(PoweredRailBlock.SHAPE)!=axis||!s.getValue(PoweredRailBlock.POWERED))return TURN;
+        }
+        if(key.equals("girder")&&s.hasProperty(BlockStateProperties.AXIS)&&s.getValue(BlockStateProperties.AXIS)!=Direction.Axis.Y)return TURN;
+        return FIT;
+    }
+    private Check structure(Minecraft mc,BlockPos pos,Lesson.Part p,Direction face){
+        if(p.large())return large(mc,pos,p,face);
+        Level level=mc.level;
+        int c=single(level,pos,p,face);
+        if(p.key().equals("pylon")&&(c==FREE||c==FIT)){
+            for(int n=1;n<=3;n++){
+                var here=pos.above(n);
+                if(outside(level,here))return new Check(BLOCKED,here,"塔身越界");
+                var state=level.getBlockState(here);
+                if(c==FIT){
+                    if(!state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(Industry.id("pylon_column"))))
+                        return new Check(BLOCKED,here,"塔身不完整");
+                }else if(!state.canBeReplaced())return new Check(BLOCKED,here,"塔身占用");
+            }
+        }
+        return judged(c);
+    }
+    private static AABB socket(Mill.Port port){
+        var d=port.face();
+        var mid=port.pos().getCenter().relative(d,.52);
+        return AABB.ofSize(mid,d.getStepX()==0?.55:.09,.55,d.getStepZ()==0?.55:.09);
+    }
+    private void sample(Minecraft mc){
+        sampled=mc.level.getGameTime();correct=total=conflicts=turn=pending=0;
+        visible.clear();references.clear();focus=null;focusPort=null;
+        var taking=new HashSet<BlockPos>();
+        for(var p:diagram.blocks){
+            if(p.step()!=step||p.key().equals("pylon_column"))continue;
+            BlockPos pos=root.offset(p.anchor().rotate(rotation));
+            var facing=expected(p);
+            String name=p.label();
+            if(!p.stock().isEmpty()){
+                if(ClientChunks.loaded(mc.level,pos)&&depot(mc.level.getBlockState(pos))){facing=feedSide(p);name="收货站";}
+                name+=" · "+p.cargo();
+            }
+            var check=structure(mc,pos,p,facing);
+            if(facing!=null)name+=" · 朝"+Lesson.compass(facing);
+            AABB hull=p.at(root,rotation);
+            if(p.key().equals("pylon"))hull=hull.expandTowards(0,3,0);
+            var ports=p.large()?Mill.ports(p.key(),pos,facing):List.<Mill.Port>of();
+            visible.add(new Cell(p,pos,facing,check.color(),name,hull,ports,check.fault(),check.reason()));
+            taking.add(pos);
+            total++;
+            if(check.color()==FIT)correct++;else if(check.color()==TURN)turn++;else if(check.color()==BLOCKED)conflicts++;
+            else if(check.color()==OTHER)pending++;
+        }
+        // Preserve the relevant socket of any previously placed machine while the
+        // current step adds a line, a power source, or a cable terminal against it.
+        for(var part:diagram.blocks)if(part.step()<step&&part.large()){
+            var anchor=root.offset(part.anchor().rotate(rotation));
+            for(var port:Mill.ports(part.key(),anchor,expected(part)))
+                if(taking.contains(port.pos().relative(port.face())))references.add(port);
+        }
+    }
+    private void pick(Minecraft mc){
+        focus=null;focusPort=null;
+        var eye=mc.player.getEyePosition();var end=eye.add(mc.player.getLookAngle().scale(8));
+        double min=64;
+        for(var c:visible){
+            if(c.hull.distanceToSqr(eye)>64)continue;
+            var ray=c.hull.clip(eye,end);
+            if(ray.isEmpty()&&!c.hull.contains(eye))continue;
+            double dist=ray.map(v->v.distanceToSqr(eye)).orElse(0d);
+            if(dist<min){min=dist;focus=c;}
+        }
+        if(focus!=null)for(var port:focus.ports)if(socket(port).clip(eye,end).isPresent()){focusPort=port;break;}
+    }
+    @SubscribeEvent public static void render(RenderLevelStageEvent e){
+        if(active==null||e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)return;
+        var mc=Minecraft.getInstance();if(!active.display(mc))return;
+        var buffer=mc.renderBuffers().bufferSource();var type=RenderType.lines();
+        active.outline(e,buffer.getBuffer(type));buffer.endBatch(type);
+    }
+    private static void outlineBox(PoseStack pose,VertexConsumer out,AABB b,int tint,float a){
+        LevelRenderer.renderLineBox(pose,out,b,(tint>>16&255)/255f,(tint>>8&255)/255f,(tint&255)/255f,a);
+    }
+    private Vec3 world(double x,double y,double z){
+        var right=ahead.getClockWise();
+        return root.getCenter().add(ahead.getStepX()*(x-.5)+right.getStepX()*(z-.5),y-.5,
+            ahead.getStepZ()*(x-.5)+right.getStepZ()*(z-.5));
+    }
+    private static void base(PoseStack pose,VertexConsumer out,Cell cell,boolean picked){
+        var box=cell.hull;
+        int c=cell.color;
+        // Base edges show the occupied rectangle even when most of a model is hollow.
+        outlineBox(pose,out,box.setMaxY(box.minY+.075).inflate(.014),c,picked?1f:.8f);
+        for(double x=box.minX+1;x<box.maxX;x++)
+            outlineBox(pose,out,new AABB(x-.009,box.minY+.045,box.minZ,x+.009,box.minY+.05,box.maxZ),c,.34f);
+        for(double z=box.minZ+1;z<box.maxZ;z++)
+            outlineBox(pose,out,new AABB(box.minX,box.minY+.045,z-.009,box.maxX,box.minY+.05,z+.009),c,.34f);
+        var pad=new AABB(cell.pos).deflate(.05);
+        outlineBox(pose,out,pad,0xf0fffd,.98f);
+        outlineBox(pose,out,pad.deflate(.07),0xf0fffd,.87f);
+        if(cell.facing!=null){
+            var d=cell.facing;
+            var marker=cell.pos.getCenter().relative(d,.55);
+            outlineBox(pose,out,AABB.ofSize(marker,d.getStepX()==0?.26:.05,.26,d.getStepZ()==0?.26:.05),0xffffff,.98f);
+        }
+    }
+    private void outline(RenderLevelStageEvent e,VertexConsumer out){
+        var pose=e.getPoseStack();var eye=e.getCamera().getPosition();
+        pose.pushPose();pose.translate(-eye.x,-eye.y,-eye.z);
+        for(var cell:visible){
+            var p=cell.pos;
+            if(!e.getFrustum().isVisible(cell.hull.inflate(.1)))continue;
+            boolean picked=cell==focus;
+            var box=cell.hull.inflate(cell.color==FREE?-.028:.012);
+            if(cell.part.state().getBlock() instanceof LineBlock b&&(b.basic||b.key.equals("pipe"))&&cell.facing.getAxis().isHorizontal())
+                box=box.setMaxY(p.getY()+.46);
+            outlineBox(pose,out,box,cell.color,picked?1f:cell.color==FIT?.35f:.83f);
+            if(picked)outlineBox(pose,out,box.inflate(.02),0xffffff,.85f);
+            if(cell.part.large()){
+                if(cell.color!=FIT)base(pose,out,cell,picked);
+                for(var port:cell.ports){
+                    var mark=socket(port);
+                    outlineBox(pose,out,mark,Lesson.portColor(port),1f);
+                    if(port==focusPort)outlineBox(pose,out,mark.inflate(.04),0xffffff,.96f);
+                }
+            }else if(cell.facing!=null&&cell.color!=FIT){
+                var d=cell.facing;Vec3 tip=box.getCenter().relative(d,.43);
+                outlineBox(pose,out,AABB.ofSize(tip,d.getStepX()==0?.26:.05,d.getStepY()==0?.26:.05,
+                    d.getStepZ()==0?.26:.05),0xffc569,.99f);
+            }
+            if(cell.fault!=null)outlineBox(pose,out,new AABB(cell.fault).inflate(.025),cell.color,1);
+        }
+        for(var port:references)outlineBox(pose,out,socket(port),Lesson.portColor(port),.98f);
+        for(var cable:diagram.cables)if(cable.action(step)){
+            int tint=cable.removal()==step?0xff7959:0xffc569;
+            var a=world(cable.x(),cable.y(),cable.z());
+            var b=world(cable.x2(),cable.y2(),cable.z2());
+            outlineBox(pose,out,AABB.ofSize(a,.23,.23,.23),tint,1);
+            outlineBox(pose,out,AABB.ofSize(b,.23,.23,.23),tint,1);
+            for(int j=0;j<20;j+=2)for(int k=0;k<2;k++){
+                double t=(j+k)/20d;
+                Vec3 v=a.lerp(b,t).add(0,-.9*t*(1-t),0);
+                out.addVertex(pose.last(),(float)v.x,(float)v.y,(float)v.z).setColor(0xff000000|tint)
+                    .setNormal(pose.last(),(float)(b.x-a.x),(float)(b.y-a.y),(float)(b.z-a.z));
+            }
+        }
+        pose.popPose();
+    }
+    @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
+        var mc=Minecraft.getInstance();
+        if(active==null||!active.display(mc)||mc.getDebugOverlay().showDebugScreen())return;
+        active.status(mc,event.getGuiGraphics());
+    }
+    private void status(Minecraft mc,net.minecraft.client.gui.GuiGraphics g){
+        String label="图解 "+(page+1)+"  ·  "+(step+1)+"/"+diagram.steps.size()+"  "+diagram.steps.get(step).name();
+        String detail;
+        int color=FREE;
+        String help="H 图解  ·  Alt + 滚轮换步  ·  料流向"+Lesson.compass(ahead);
+        if(focus!=null){
+            color=focus.color;
+            detail=switch(color){case FIT->"吻合";case BLOCKED->"占用";case TURN->"检查朝向或模式";case OTHER->"待加载";default->"待放";};
+            if(!focus.reason.isEmpty())detail=focus.reason;
+            detail+="  "+focus.name;
+            if(focus.fault!=null)help="检查 "+focus.fault.toShortString()+"  ·  Alt + 滚轮换步";
+            else if(focusPort!=null){
+                color=Lesson.portColor(focusPort);
+                help=Lesson.connection(focusPort)+"  ·  接在 "+
+                    focusPort.pos().relative(focusPort.face()).toShortString();
+            }else if(focus.part.large()){
+                help="锚点 "+focus.pos.toShortString()+"  ·  "+focus.part.dimensions()+"  ·  R 转向";
+            }
+         }else if(total==0){
+            boolean cut=diagram.cables.stream().anyMatch(c->c.removal()==step);
+            detail=cut?"拆红线 · 右击一端，再潜行右击另一端":"虚线标出接线位置 · 手持架线钳操作";
+            color=cut?0xff7959:TURN;
+        }
+        else if(pending>0){
+            color=OTHER;
+            detail="待加载 "+pending+"  ·  吻合 "+correct+"/"+total+"  ·  冲突 "+conflicts;
+            help="靠近蓝灰色轮廓，或调高渲染距离";
+        }
+        else detail="吻合 "+correct+"/"+total+"  ·  冲突 "+conflicts+"  ·  待调整 "+turn;
+        int left=7,top=g.guiHeight()-95;
+        int width=Math.min(g.guiWidth()-14,Math.max(mc.font.width(label),Math.max(mc.font.width(detail),mc.font.width(help)))+14);
+        g.fill(left,top,left+width,top+41,0xd0081d26);g.fill(left,top,left+2,top+41,0xff000000|color);
+        g.drawString(mc.font,mc.font.plainSubstrByWidth(label,width-10),left+7,top+5,0xfff1f6ef,false);
+        g.drawString(mc.font,mc.font.plainSubstrByWidth(detail,width-10),left+7,top+17,0xff000000|color,false);
+        g.drawString(mc.font,mc.font.plainSubstrByWidth(help,width-10),left+7,top+29,0xffacc5d0,false);
+    }
+}

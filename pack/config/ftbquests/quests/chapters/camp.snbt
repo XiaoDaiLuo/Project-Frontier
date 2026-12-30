@@ -1,0 +1,470 @@
+{
+	id: "7BBFB834F9C27CA7"
+	group: ""
+	filename: "camp"
+	order_index: 0
+	default_quest_shape: "circle"
+	default_hide_dependency_lines: false
+	icon: { id: "frontier:scanner" }
+	images: [
+		{
+			id: "2E12E82C9B0C2ED9"
+			x: -4.43d
+			y: -2.88d
+			width: 2.15d
+			height: 0.68d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:766AD3D77782B0D4"
+		}
+		{
+			id: "117E66A7815163DE"
+			x: 0.0d
+			y: -2.88d
+			width: 6.4d
+			height: 0.68d
+			position_locked: true
+			image: "#185362"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:73F3B451321DB832"
+		}
+		{
+			id: "7A49162F269FB404"
+			x: 4.43d
+			y: -2.88d
+			width: 2.15d
+			height: 0.68d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:75AB0C44B9497F7A"
+		}
+		{
+			id: "651D59620DC5B28B"
+			x: -4.43d
+			y: 2.72d
+			width: 2.15d
+			height: 0.56d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:7BBFB834F9C27CA7"
+		}
+		{
+			id: "11C7328B1586B8CE"
+			x: 0.0d
+			y: 2.72d
+			width: 6.4d
+			height: 0.56d
+			position_locked: true
+			image: "#294452"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 5
+			click_action: "open_quest:5663A43879991D30"
+		}
+		{
+			id: "05088F692FD93548"
+			x: 4.43d
+			y: 2.72d
+			width: 2.15d
+			height: 0.56d
+			position_locked: true
+			image: "#185362"
+			text_on_image: true
+			text_shadow: false
+			text_inset: 18
+			click_action: "open_quest:5663A43879991D30"
+		}
+	]
+	quests: [
+		{
+			id: "73F3B451321DB832"
+			x: -4.8d
+			y: 0.0d
+			size: 1.24d
+			shape: "gear"
+			icon: { id: "ftbquests:book" }
+			dependencies: []
+			progression_mode: "linear"
+			tasks: [
+				{
+					id: "69D4F691A4BEC78D"
+					disable_toast: true
+					type: "checkmark"
+				}
+			]
+			rewards: [
+				{
+					id: "19936F2CF7BAEF07"
+					type: "item"
+					item: { id: "minecraft:bread" }
+					count: 5
+					team_reward: false
+				}
+				{
+					id: "12D7E8CA5F9FF0F2"
+					type: "item"
+					item: { id: "minecraft:torch" }
+					count: 8
+					team_reward: false
+				}
+				{
+					id: "0A0BA9CDB37B399F"
+					type: "item"
+					item: { id: "minecraft:oak_sapling" }
+					count: 4
+					team_reward: false
+				}
+				{
+					id: "757693583F6B144A"
+					type: "item"
+					item: { id: "minecraft:dirt" }
+					count: 4
+					team_reward: false
+				}
+				{
+					id: "0F8BDC67086E5CDD"
+					type: "item"
+					item: { id: "minecraft:bone_meal" }
+					count: 12
+					team_reward: false
+				}
+			]
+		}
+		{
+			id: "777F87DCE6335387"
+			x: -3.2d
+			y: -1.52d
+			size: 0.91d
+			shape: "rsquare"
+			icon: { id: "minecraft:spyglass" }
+			dependencies: ["73F3B451321DB832"]
+			progression_mode: "linear"
+			tasks: [
+				{
+					id: "3C5CF54A9081578F"
+					disable_toast: true
+					type: "checkmark"
+				}
+			]
+			rewards: []
+			optional: true
+		}
+		{
+			id: "2BCF7675EFCC4149"
+			x: -3.2d
+			y: 0.0d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "minecraft:crafting_table" }
+			dependencies: ["73F3B451321DB832"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "3D2E90BA811A93EF"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:crafting_table" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "33F62B2E0F252451"
+					type: "item"
+					item: { id: "minecraft:stick" }
+					count: 4
+					team_reward: false
+				}
+			]
+		}
+		{
+			id: "0E60913B639170B4"
+			x: -3.2d
+			y: 1.52d
+			size: 0.91d
+			shape: "rsquare"
+			icon: { id: "minecraft:map" }
+			dependencies: ["73F3B451321DB832"]
+			progression_mode: "linear"
+			tasks: [
+				{
+					id: "6011A2616DFFBD2D"
+					disable_toast: true
+					type: "checkmark"
+				}
+			]
+			rewards: []
+			optional: true
+		}
+		{
+			id: "5599DCAE97B0524A"
+			x: -1.6d
+			y: 0.0d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "minecraft:stone_pickaxe" }
+			dependencies: ["2BCF7675EFCC4149"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "22062DC434D3ADDC"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:stone_pickaxe" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "16CDD37A2814B437"
+					type: "item"
+					item: { id: "minecraft:cobblestone" }
+					count: 8
+					team_reward: true
+				}
+			]
+		}
+		{
+			id: "12B4B2D2A10739C8"
+			x: 0.0d
+			y: 0.0d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "minecraft:furnace" }
+			dependencies: ["5599DCAE97B0524A"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "177AEE4BFD05C1E4"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:furnace" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "2AA9A8D3563F020C"
+					type: "item"
+					item: { id: "minecraft:torch" }
+					count: 8
+					team_reward: false
+				}
+			]
+		}
+		{
+			id: "79E4BA7BFB0F33B5"
+			x: 0.0d
+			y: 1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "minecraft:chest" }
+			dependencies: ["2BCF7675EFCC4149"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "5686859C9128C2DF"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:chest" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "6E3EC332BCC3D84F"
+					type: "item"
+					item: { id: "minecraft:white_wool" }
+					count: 3
+					team_reward: false
+				}
+			]
+			optional: true
+		}
+		{
+			id: "3F6159B094993ECE"
+			x: 1.6d
+			y: 0.0d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:scanner" }
+			dependencies: ["12B4B2D2A10739C8"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "079021C545A34BCD"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:scanner" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "2088348B7E87D75B"
+					type: "item"
+					item: { id: "minecraft:cooked_cod" }
+					count: 4
+					team_reward: false
+				}
+			]
+		}
+		{
+			id: "49B0135DF22A753B"
+			x: 3.2d
+			y: 0.0d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "minecraft:raw_copper" }
+			dependencies: ["3F6159B094993ECE"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "1CBCDD1D676C942B"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:raw_iron" }
+					count: 1
+					consume_items: false
+				}
+				{
+					id: "5B6E008BA9DB6A5A"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:raw_copper" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "211F02580658A0D6"
+					type: "item"
+					item: { id: "minecraft:coal" }
+					count: 5
+					team_reward: true
+				}
+			]
+		}
+		{
+			id: "400A6AF31CEBBAEF"
+			x: 3.2d
+			y: -1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "minecraft:clay_ball" }
+			dependencies: ["3F6159B094993ECE"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "57F671F953E503B7"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:clay_ball" }
+					count: 4
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "77F021B5B96B501A"
+					type: "item"
+					item: { id: "minecraft:glass" }
+					count: 6
+					team_reward: true
+				}
+			]
+			optional: true
+		}
+		{
+			id: "0174BA5A6C043EE5"
+			x: 3.2d
+			y: 1.52d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "minecraft:iron_pickaxe" }
+			dependencies: ["3F6159B094993ECE"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "7FE5F5BCC0904C47"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:iron_pickaxe" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "112B3B5411EA4433"
+					type: "item"
+					item: { id: "minecraft:torch" }
+					count: 12
+					team_reward: true
+				}
+			]
+			optional: true
+		}
+		{
+			id: "5663A43879991D30"
+			x: 4.8d
+			y: 0.0d
+			size: 1.24d
+			shape: "gear"
+			icon: { id: "minecraft:iron_ingot" }
+			dependencies: ["49B0135DF22A753B"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "0CE5261FA3174698"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:iron_ingot" }
+					count: 6
+					consume_items: false
+				}
+				{
+					id: "2769883ED5D670BC"
+					disable_toast: true
+					type: "item"
+					item: { id: "minecraft:copper_ingot" }
+					count: 4
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "29E6597FAB232391"
+					type: "item"
+					item: { id: "minecraft:redstone" }
+					count: 8
+					team_reward: true
+				}
+				{
+					id: "521B6D900BFACCD8"
+					type: "item"
+					item: { id: "minecraft:iron_ingot" }
+					count: 3
+					team_reward: true
+				}
+			]
+		}
+	]
+}

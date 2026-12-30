@@ -1,0 +1,19 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:brace",
+    "count": 4
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "frontier:girder"
+    },
+    {
+      "item": "frontier:girder"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    }
+  ]
+}

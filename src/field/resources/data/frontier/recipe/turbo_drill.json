@@ -1,0 +1,27 @@
+{
+  "category": "misc",
+  "result": {
+    "id": "frontier:turbo_drill",
+    "count": 1
+  },
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "CDC",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "frontier:steel_ingot"
+    },
+    "P": {
+      "item": "minecraft:diamond_pickaxe"
+    },
+    "C": {
+      "item": "frontier:control_board"
+    },
+    "D": {
+      "item": "frontier:drill"
+    }
+  }
+}
