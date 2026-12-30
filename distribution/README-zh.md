@@ -12,6 +12,8 @@
 
 ## 第一次开服
 
+新服默认使用**生存模式、和平难度**。想更改难度，可在开服前编辑 `server.properties` 中的 `difficulty=peaceful`，将值改成 `easy`、`normal` 或 `hard`。升级已有服务器时保留自己的配置。
+
 1. 将整个 ZIP 解压到**独立的空目录**，保留其中的 `mods`、`config`、`defaultconfigs` 及启动器文件。建议路径简短。请勿与已有整合包共用目录。
 2. 准备 **64 位 Java 21** 和稳定的互联网连接。已有 Java 21 可直接用，启动器不修改系统环境、路由或防火墙。机器装有多个 Java 时，可在当前终端指定 `FRONTIER_JAVA` 为 Java 21 可执行文件的完整路径。
 3. 请服主本人阅读 [Minecraft EULA](https://www.minecraft.net/en-us/eula)。@EULA@ 若不同意，请勿开服。

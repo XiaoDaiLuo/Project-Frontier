@@ -3,6 +3,7 @@ import argparse
 import io
 import json
 from pathlib import Path
+import re
 import sys
 import zipfile
 
@@ -45,7 +46,11 @@ def check_pair(folder, version, mods, pinned, common, extra, personal):
         for name, src in extra.items():
             assert c.read('overrides/' + name) == src.read_bytes(), name
         assert f'eula={str(personal).lower()}' in s.read('eula.txt').decode().splitlines()
-        assert version.encode() in s.read('server.properties')
+        properties = s.read('server.properties').decode('utf8')
+        assert version in properties
+        for key, value in (('difficulty', 'peaceful'), ('gamemode', 'survival')):
+            entries = [line for line in properties.splitlines() if re.match(rf'\s*{key}(?:[=:\s]|$)', line)]
+            assert entries == [f'{key}={value}'], (key, entries)
         assert s.getinfo('start.sh').external_attr >> 16 & 0o111
         assert b'\r' not in s.read('start.sh') and b'\r\n' in s.read('start.bat')
         lines = s.read('DEPENDENCIES.tsv').decode().splitlines()[1:]

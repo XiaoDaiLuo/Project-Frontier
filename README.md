@@ -1,14 +1,14 @@
 # 拓境工业 · Project Frontier
 
-**1.2.1** · Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
+**1.2.2** · Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 
-手持整机时按 M 镜像放置，按 R 转向。镜像会交换两侧接口，保留进出料用途。
+新建单人世界和专用服务器默认使用和平生存。已有世界保留原来的难度。
 
-[玩家指南](docs/1.2首测说明.md) · [版本说明](https://github.com/XiaoDaiLuo/Project-Frontier/releases/tag/v1.2.1) · [所有版本](https://github.com/XiaoDaiLuo/Project-Frontier/releases)
+[玩家指南](docs/1.2首测说明.md) · [版本说明](https://github.com/XiaoDaiLuo/Project-Frontier/releases/tag/v1.2.2) · [所有版本](https://github.com/XiaoDaiLuo/Project-Frontier/releases)
 
-- [客户端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.1/ProjectFrontier-Client-CurseForge.zip) 用 CurseForge 或 Prism Launcher 导入完整 ZIP。
-- [服务端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.1/ProjectFrontier-Server.zip) 解压到空目录，按包内 README-zh.md 确认 EULA、配置白名单和启动。
-- [校验表](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.1/SHA256SUMS.txt) 供核对同版客户端和服务端。
+- [客户端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.2/ProjectFrontier-Client-CurseForge.zip) 用 CurseForge 或 Prism Launcher 导入完整 ZIP。
+- [服务端](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.2/ProjectFrontier-Server.zip) 解压到空目录，按包内 README-zh.md 确认 EULA、配置白名单和启动。
+- [校验表](https://github.com/XiaoDaiLuo/Project-Frontier/releases/download/v1.2.2/SHA256SUMS.txt) 供核对同版客户端和服务端。
 
 ## 构建
 
