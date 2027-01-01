@@ -38,7 +38,14 @@ final class OldOrders {
     enum Status { UNAVAILABLE, CHANGED, LOCKED, OPEN, COMPLETE }
     record Row(Status status, int received, int personal, int shared, int inBag) {
         int fetch(Line line) {
-            return status == Status.OPEN ? Math.max(0,line.amount-received-inBag) : 0;
+            if(status!=Status.OPEN||received<0||received>line.amount||inBag<0)return 0;
+            // Only request the outstanding task amount. A stock figure from
+            // either warehouse can itself be Integer.MAX_VALUE.
+            return Math.max(0,line.amount-received-inBag);
+        }
+        boolean preferShared(Line line) {
+            int missing=fetch(line);
+            return missing>0&&shared>0&&personal<missing&&(personal==0||shared>=missing);
         }
     }
     private static final Row CHANGED = new Row(Status.CHANGED, 0, 0, 0, 0);
@@ -96,7 +103,8 @@ final class OldOrders {
         int inBag = 0;
         var matches = type.getMethod("test",ItemStack.class);
         for (var stack : player.getInventory().items)
-            if (!stack.isEmpty() && (boolean) matches.invoke(task,stack)) inBag += stack.getCount();
+            if (!stack.isEmpty() && (boolean) matches.invoke(task,stack))
+                inBag = Math.clamp((long)inBag+stack.getCount(),0,Integer.MAX_VALUE);
         return new Row(Status.OPEN,(int)received,Vault.available(player,1,sample.getItem(),"quest"),
                 Vault.available(player,2,sample.getItem(),"quest"),inBag);
     }

@@ -1,5 +1,6 @@
 package dev.frontier.field;
 
+import dev.frontier.core.IndustryLedger;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
@@ -33,7 +34,9 @@ final class SiteBook extends SavedData {
     static SiteBook get(ServerLevel overworld) {
         return overworld.getDataStorage().computeIfAbsent(new Factory<>(() -> {
             BlockPos spawn = overworld.getSharedSpawnPos();
-            return new SiteBook(spawn.getX(), spawn.getZ());
+            // New plots share a centre with their starter supply. The load path
+            // below deliberately retains the old grid and every issued plot.
+            return new SiteBook(SiteGrid.district(spawn.getX()), SiteGrid.district(spawn.getZ()));
         }, SiteBook::load), "frontier_sites");
     }
 
@@ -54,7 +57,7 @@ final class SiteBook extends SavedData {
         static boolean loaded() { return FTBTeamsAPI.api().isManagerLoaded(); }
         static UUID owner(ServerPlayer player) {
             var team = FTBTeamsAPI.api().getManager().getTeamForPlayer(player);
-            return team.filter(t -> !t.isPlayerTeam()).map(t -> t.getId()).orElse(player.getUUID());
+            return IndustryLedger.holder(team.map(t -> t.getId()).orElse(player.getUUID()));
         }
     }
 
@@ -63,7 +66,7 @@ final class SiteBook extends SavedData {
         static boolean permits(ServerPlayer player, BlockPos pos) {
             if (!loaded()) return false;
             var claim = FTBChunksAPI.api().getManager().getChunk(new ChunkDimPos(player.level(), pos));
-            return claim == null || claim.getTeamData().getTeam().getId().equals(owner(player, false));
+            return claim == null || IndustryLedger.same(claim.getTeamData().getTeam().getId(), owner(player, false));
         }
         static void mark(SiteBook data, Set<SiteGrid.Plot> occupied) {
             for (var claim : FTBChunksAPI.api().getManager().getAllClaimedChunks()) {
@@ -78,6 +81,8 @@ final class SiteBook extends SavedData {
     SiteGrid.Plot assign(ServerLevel world, UUID owner) {
         SiteGrid.Plot existing = sites.get(owner);
         if (existing != null) return existing;
+        // A plot found under an earlier team is still this team's plot.
+        for (var entry : sites.entrySet()) if (IndustryLedger.same(entry.getKey(), owner)) return entry.getValue();
         Set<SiteGrid.Plot> occupied = new HashSet<>(sites.values());
         if (CLAIMS) Claims.mark(this, occupied);
         // Query only the generator's climate sampler. Do not request a single chunk here.
@@ -91,9 +96,13 @@ final class SiteBook extends SavedData {
             if (budget[0] <= 0 || !border.isWithinBounds(x - SiteGrid.HALF, z - SiteGrid.HALF)
                 || !border.isWithinBounds(x + SiteGrid.HALF - 1, z + SiteGrid.HALF - 1)) return false;
             --budget[0];
-            var biome = biomes.getNoiseBiome(QuartPos.fromBlock(x + 8), QuartPos.fromBlock(world.getSeaLevel() + 4),
-                QuartPos.fromBlock(z + 8), climate);
-            return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER);
+            // Check all four starter pads, not just the arrival corner of a coast.
+            for (int dx = -8; dx <= 8; dx += 16) for (int dz = -8; dz <= 8; dz += 16) {
+                var biome = biomes.getNoiseBiome(QuartPos.fromBlock(x + dx), QuartPos.fromBlock(world.getSeaLevel() + 4),
+                    QuartPos.fromBlock(z + dz), climate);
+                if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER)) return false;
+            }
+            return true;
         });
         if (site != null) {
             sites.put(owner, site);

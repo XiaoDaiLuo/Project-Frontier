@@ -62,28 +62,28 @@ class SkyPart extends Block {
         if(p instanceof ServerPlayer player){
             BlockPos base=anchor(pos);
             if(!w.hasChunkAt(base)||!(w.getBlockEntity(base) instanceof SkyDock d)||d.center()==null){
-                notice(player,"§e港口未连接");return ItemInteractionResult.CONSUME;
+                notice(player,"§e这个港还没接好");return ItemInteractionResult.CONSUME;
             }
             var core=SkyCore.live(player.serverLevel(),d.center(),d.projectId());
             if(core==null||!core.allowed(player)||!ClaimAccess.canEdit(player,pos)||!d.accessible(player.serverLevel())){
-                notice(player,"§e机组暂停、领地受限或中控未加载。");return ItemInteractionResult.CONSUME;
+                notice(player,"§e没法运行：已暂停、领地权限不够，或中控台区块没加载。");return ItemInteractionResult.CONSUME;
             }
             if(bucket){
                 var fluid=new FluidStack(Fluids.WATER,1000);
                 if(d.acceptFluid(fluid,true)==1000&&d.acceptFluid(fluid,false)==1000){
                     if(!p.isCreative())p.setItemInHand(hand,new ItemStack(Items.BUCKET));
                     notice(player,"§b已交付 1 桶水");
-                }else notice(player,"§e本站无需一整桶水");
+                }else notice(player,"§e这个港现在用不上一整桶水");
             }else if(seal&&panel){
                 if(d.seal(p.isCreative()?held.copy():held)){
                     core.chime(d.sector());
-                    notice(player,"§a"+SkyOrders.name(d.sector())+"港已签约 · 三路固体从西侧接入");
-                }else notice(player,"§e已签约或凭证不符。需要「"+SkyOrders.name(d.sector())+"」联运凭证。");
+                    notice(player,"§a"+SkyOrders.name(d.sector())+"港签约成功 · 三路物品从西侧接入");
+                }else notice(player,"§e这个港已签过约，或纪念章不对。这里需要「"+SkyOrders.name(d.sector())+"」。");
             }else if(!d.sealed()){
-                notice(player,"§e先在正面操作港交付「"+SkyOrders.name(d.sector())+"」凭证");
+                notice(player,"§e请先在正面的操作港交「"+SkyOrders.name(d.sector())+"」。");
             }else{
                 int n=input<0||d.accepts(input,held)?d.deposit(p.isCreative()?held.copy():held):0;
-                notice(player,n>0?"§a已投入 "+n+" 件 · 空手点港查看进度":"§e种类、接口不符或本期已满。空手查看清单。");
+                notice(player,n>0?"§a已投入 "+n+" 件，空手点这个港可看进度":"§e放不进去：种类或接口不对，或这一期已经够了。空手点港看清单。");
             }
         }
         return ItemInteractionResult.CONSUME;
@@ -102,7 +102,7 @@ class SkyPart extends Block {
             }
             if(core!=null&&core.allowed(actor))core.open(actor,index);
             else if(core!=null&&index<0)core.explainOwner(actor);
-            else notice(p,"§e中控未加载，或你未加入项目队伍。");
+            else notice(p,"§e中控台区块没加载，或你不在工程队伍里。");
         }
         return InteractionResult.sidedSuccess(w.isClientSide);
     }

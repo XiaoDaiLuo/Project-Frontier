@@ -1,5 +1,6 @@
 package dev.frontier.industry;
 
+import dev.frontier.core.IndustryLedger;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
 import dev.frontier.tech.Technology;
@@ -56,8 +57,8 @@ public final class PlantBlock extends Block implements EntityBlock {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos p,Player player,BlockHitResult hit){
-        if(player instanceof ServerPlayer sp && w.getBlockEntity(p) instanceof PlantEntity be&&Mill.permits(sp,p,s)){
-            if(!be.binding().contact(sp)){
+        if(player instanceof ServerPlayer sp && w.getBlockEntity(p) instanceof PlantEntity be&&Mill.canInspect(sp,p,s)){
+            if(!be.binding().contact(sp)&&!IndustryLedger.maintenance(sp,p)){
                 sp.displayClientMessage(Technology.reason("binding"),true);
                 return InteractionResult.FAIL;
             }

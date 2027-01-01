@@ -17,7 +17,8 @@ import org.jetbrains.annotations.Nullable;
 final class GridMenu extends AbstractContainerMenu {
     static final int ENERGY = 0, PRODUCED = 1, SENT = 2, RECEIVED = 3, BURN = 4, TOTAL = 5,
         STATUS = 6, FLOW = 7, DEMAND = 8, LIMIT = 9, OFFER = 10, LINKS = 11,
-        SIZE = 12, MODE = 13, FUNCTION = 14, ACTIVE_LINKS = 15, CHANNELS = 16;
+        SIZE = 12, MODE = 13, FUNCTION = 14, ACTIVE_LINKS = 15,
+        ISSUE = 16, ISSUE_X = 17, ISSUE_Y = 18, ISSUE_Z = 19, CHANNELS = 20;
     static final int WIDTH = 224, HEIGHT = 212, FUEL_X = 18, FUEL_Y = 43, INV_X = 32, INV_Y = 129;
     final Grid.Kind kind;
     @Nullable private final GridEntity unit;
@@ -77,12 +78,16 @@ final class GridMenu extends AbstractContainerMenu {
     @Override public boolean stillValid(Player player) {
         return unit == null || !unit.isRemoved() && unit.getLevel() == player.level()
             && dev.frontier.industry.Mill.near(player,unit.getBlockPos(),unit.getBlockState(),kind.relay() ? kind.height() + 1 : 2)
-            && (!kind.fueled() || dev.frontier.industry.Mill.permits(player,unit.getBlockPos(),unit.getBlockState()));
+            && unit.canInspect(player);
     }
 
     @Override public boolean clickMenuButton(Player player, int button) {
         if (button != 0 || !kind.terminal() || !(unit instanceof WireNode tap)
-                || !stillValid(player) || !tap.canModify(player)) return false;
+                || !stillValid(player)) return false;
+        if (!tap.canModify(player)) {
+            player.displayClientMessage(Wiring.text("issue.3"), true);
+            return false;
+        }
         tap.cycle(player);
         snapshot();
         broadcastChanges();

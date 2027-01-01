@@ -35,7 +35,7 @@ public final class MillAudio {
         Map.entry("fuel_turbine",.28f), Map.entry("collider",.25f), Map.entry("fusion_core",.30f),
         Map.entry("roller",.26f), Map.entry("kiln",.25f), Map.entry("quench",.23f),
         Map.entry("retort",.22f), Map.entry("loom",.20f), Map.entry("weaver",.22f),
-        Map.entry("uplink",.27f));
+        Map.entry("uplink",.27f), Map.entry("greenhouse",.15f));
     private static final Map<BlockPos,Motor> playing=new HashMap<>();
     private static ClientLevel world;
     private static int scanIn;

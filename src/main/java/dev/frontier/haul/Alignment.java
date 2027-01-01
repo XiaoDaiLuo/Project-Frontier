@@ -1,5 +1,6 @@
 package dev.frontier.haul;
 
+import dev.frontier.core.IndustryLedger;
 import dev.frontier.haul.engine.Track;
 import java.util.*;
 import net.minecraft.core.*;
@@ -16,7 +17,7 @@ record Alignment(Track track, List<Boolean> sides) {
         for (Direction side : List.of(face.getClockWise(),face.getCounterClockWise())) {
             var candidate = home.pos.relative(side,2);
             Mark mark = yard.marks.get(candidate);
-            if (mark!=null && mark.team().equals(home.team) && mark.facing()==face && mark.shape()==Shape.STRAIGHT) {
+            if (mark!=null && IndustryLedger.same(mark.team(),home.team) && mark.facing()==face && mark.shape()==Shape.STRAIGHT) {
                 require(origin==null,"ambiguous");
                 origin = candidate;
             }
@@ -38,7 +39,7 @@ record Alignment(Track track, List<Boolean> sides) {
             int found = 0;
             for (boolean right : new boolean[]{false,true}) {
                 var site = yard.sites.get(block(current.along(direction.right(),right?2:-2)));
-                if (site==null || !site.head || !site.team.equals(home.team)) continue;
+                if (site==null || !site.head || !IndustryLedger.same(site.team,home.team)) continue;
                 require(++found==1 && direction==heading(site.face) && (miles!=0 || site==home),"ambiguous");
                 require(site==home || site.motor==null,"occupied",site.pos.toShortString());
                 require(stops.size()<4 && (stops.isEmpty() || miles-stops.getLast()>=48),"spacing");
@@ -49,12 +50,12 @@ record Alignment(Track track, List<Boolean> sides) {
             if (stops.size()==4) break;
             var next = block(current.along(direction,1));
             Mark start = yard.marks.get(next);
-            if (start==null || !home.team.equals(start.team()) || start.facing()!=face(direction) || start.part()!=0) break;
+            if (start==null || !IndustryLedger.same(home.team,start.team()) || start.facing()!=face(direction) || start.part()!=0) break;
             var part = start.shape().segment(1);
             int idx = 0;
             for (var pos : part.cells(current,direction)) {
                 Mark paid = yard.marks.get(block(pos));
-                require(paid!=null && home.team.equals(paid.team()) && paid.shape()==start.shape()
+                require(paid!=null && IndustryLedger.same(home.team,paid.team()) && paid.shape()==start.shape()
                         && paid.facing()==start.facing() && paid.part()==idx++,"broken",block(pos).toShortString());
             }
             parts.add(part);

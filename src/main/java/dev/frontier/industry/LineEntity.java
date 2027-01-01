@@ -235,7 +235,10 @@ public final class LineEntity extends BlockEntity {
             checkChest=boundary();
             LineEntity.this.changedNeighbours();
         }
-        boolean valid(){return !crossing||(BeltSlope.loaded(level,pos)&&((ServerLevel)level).shouldTickBlocksAt(pos)&&ClaimAccess.sameClaim((ServerLevel)level,worldPosition,pos));}
+        boolean valid(){
+            return (!crossing||BeltSlope.loaded(level,pos)&&((ServerLevel)level).shouldTickBlocksAt(pos))
+                    &&ClaimAccess.sameClaim((ServerLevel)level,worldPosition,pos);
+        }
         IItemHandler inventory(){
             deferred=0;
             if(!valid())return null;
@@ -419,7 +422,8 @@ public final class LineEntity extends BlockEntity {
     }
     private boolean advance(LineEntity next){
         Direction input=face().getOpposite();
-        if(next.powered||!next.packet.isEmpty()||!next.canReceive(input))return false;
+        if(next.powered||!next.packet.isEmpty()||!next.canReceive(input)
+                ||!ClaimAccess.sameClaim((ServerLevel)level,worldPosition,next.worldPosition))return false;
         int moved=Math.min(packet.getCount(),next.kind.batch);
         ItemStack load;
         if(moved==packet.getCount()){
@@ -614,29 +618,29 @@ public final class LineEntity extends BlockEntity {
         else text.append(packet.getHoverName()).append(" ×"+packet.getCount());
         if(kind.meter){
             text.append("  §6");
-            if(filter==Items.AIR)text.append("手持样品右击设每批量");
-            else text.append(filter.getDescription()).append(" ×"+quota+(dispensing?" 正在放行":" 待集齐"));
+            if(filter==Items.AIR)text.append("拿着物品右击，设定每批数量");
+            else text.append(filter.getDescription()).append(" ×"+quota+(dispensing?" 正在送出":" 等待凑齐"));
         }
-        if(kind.key.equals("sorter"))text.append("  §6右分 ").append(filter==Items.AIR?Component.literal("未设"):filter.getDescription());
-        String detail=kind.manifold?"  §6前 / 左 / 右均分":"";
-        if(kind.depot)detail+=destination!=null?"  §b→ "+destination.toShortString():"  §b接收端";
+        if(kind.key.equals("sorter"))text.append("  §6右侧分出 ").append(filter==Items.AIR?Component.literal("未设定"):filter.getDescription());
+        String detail=kind.manifold?"  §6前、左、右平均分":"";
+        if(kind.depot)detail+=destination!=null?"  §b→ "+destination.toShortString():"  §b收货站";
         if(kind.depot&&destination!=null&&level instanceof ServerLevel world){
-            if(!ClaimAccess.sameClaim(world,worldPosition,destination))detail+=" §c领地不同";
-            else if(!BeltSlope.loaded(world,destination)||!world.shouldTickBlocksAt(destination))detail+=" §6等待装卸区加载";
-            else if(!(world.getBlockEntity(destination) instanceof LineEntity sink)||!sink.kind.depot||sink.token!=targetToken||sink.destination!=null)detail+=" §c重新绑定收货站";
-            else if(!sink.packet.isEmpty())detail+=" §6等待卸货";
+            if(!BeltSlope.loaded(world,destination)||!world.shouldTickBlocksAt(destination))detail+=" §6收货站区块未加载";
+            else if(!ClaimAccess.sameClaim(world,worldPosition,destination))detail+=" §c收货站不属于本队或被其他队伍圈地";
+            else if(!(world.getBlockEntity(destination) instanceof LineEntity sink)||!sink.kind.depot||sink.token!=targetToken||sink.destination!=null)detail+=" §c收货站失效，请重新绑定";
+            else if(!sink.packet.isEmpty())detail+=" §6等待收货站腾空";
         }
         if(kind.pump&&level!=null){
             var below=level.getFluidState(worldPosition.below());
-            if(!below.is(Fluids.WATER)||!below.isSource())detail+=" §c正下方需要静止水源";
+            if(!below.is(Fluids.WATER)||!below.isSource())detail+=" §c抽不到水：正下方要有静止水源";
         }
         if(power!=null)detail+="  §e"+power.getEnergyStored()+" FE";
-        if(powered)detail+="  §c红石锁定";
+        if(powered)detail+="  §c红石停机";
         return text.append(detail);
     }
     void configure(ItemStack held,Player player,InteractionHand hand){
         if(kind.meter){
-            if(!packet.isEmpty()){player.displayClientMessage(Component.literal("§e请先潜行空手取回余料，再设置定量供料。"),true);return;}
+            if(!packet.isEmpty()){player.displayClientMessage(Component.literal("§e供料器里还有货。请先潜行空手右击取回，再改设定。"),true);return;}
             quota=Math.max(1,Math.min(held.getCount(),held.getMaxStackSize()));
             dispensing=false;filter=held.getItem();changed();
         }else if(kind.key.equals("sorter")){filter=held.getItem();changed();}
@@ -648,14 +652,15 @@ public final class LineEntity extends BlockEntity {
                 tag.putLong("receiver",worldPosition.asLong());tag.putLong("targetToken",token);
                 held.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));
                 held.set(DataComponents.CUSTOM_NAME,Component.literal("§b卸货点 · "+worldPosition.toShortString()));
-                player.displayClientMessage(Component.literal("§b已记录收货站，再到发货站右击。潜行右击芯片可重写。"),true);dirty();return;
+                player.displayClientMessage(Component.literal("§b已记下收货站。拿这张芯片去右击发货站。想换收货站，就潜行右击那一个。"),true);dirty();return;
             }
             BlockPos target=BlockPos.of(tag.getLong("receiver"));
             if(!level.dimension().location().toString().equals(tag.getString("dimension"))||target.equals(worldPosition)){
-                player.displayClientMessage(Component.literal("§c请选择同维度的其他中继站"),true);return;
+                player.displayClientMessage(Component.literal("§c请选同一维度的另一个中继站"),true);return;
             }
-            if(!(level instanceof ServerLevel w)||!ClaimAccess.sameClaim(w,worldPosition,target)){
-                player.displayClientMessage(Component.literal("§e两站需由同一队伍认领，或都在野外。"),true);return;
+            // A remote chip records a destination only. Recheck both live owners before sending any cargo.
+            if(!(level instanceof ServerLevel w)||BeltSlope.loaded(w,target)&&!ClaimAccess.sameClaim(w,worldPosition,target)){
+                player.displayClientMessage(Component.literal("§e请连接本队的收货站，允许跨越本队领地边界。"),true);return;
             }
             destination=target;targetToken=tag.getLong("targetToken");changed();
         }else if(kind.tank){
@@ -685,8 +690,8 @@ public final class LineEntity extends BlockEntity {
         if(powered)return 55;
         if(kind.depot&&destination!=null){
             var w=(ServerLevel)level;
-            if(!ClaimAccess.sameClaim(w,worldPosition,destination))return 59;
             if(!BeltSlope.loaded(w,destination)||!w.shouldTickBlocksAt(destination))return 58;
+            if(!ClaimAccess.sameClaim(w,worldPosition,destination))return 59;
             if(!(w.getBlockEntity(destination) instanceof LineEntity other)||!other.kind.depot||other.token!=targetToken||other.destination!=null)return 57;
             if(!packet.isEmpty()&&power.getEnergyStored()<800+packet.getCount()*40)return 50;
         }

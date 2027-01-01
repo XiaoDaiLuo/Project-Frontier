@@ -85,7 +85,7 @@ public final class PlanArchive {
                 var node=ResearchRules.ALL.get(index);
                 require(v==0||v==1&&node.scale()&&!node.code().endsWith("3"));
                 plan=new Study(node,v==1,Map.of()).plan(q.wet,Map.of());
-                icon="frontier:trial_bench";title=node.code()+" "+node.name()+(v==1?" 至满档":"")+" · 含已交";
+                icon="frontier:trial_bench";title=node.code()+" "+node.name()+(v==1?" 算到满级":"")+" · 含已交";
             }
             case CONTRACT->{
                 require(index>=0&&index<Charter.ALL.size()&&v==0);
@@ -100,7 +100,7 @@ public final class PlanArchive {
                 // SkyBill reads only the existing menu's synchronized quota fields.
                 var bill=SkyBill.of(index,v,q.kind==LOCAL_SKY?menu:null);
                 if(q.kind==LOCAL_SKY&&!bill.net())return new Preview(OFFLINE,null);
-                icon=SkyBill.KEY;title=bill.title()+(bill.net()?" · 现场净额":" · 总额");
+                icon=SkyBill.KEY;title=bill.title()+(bill.net()?" · 现场还差":" · 总量");
                 plan=new ProductionPlan(bill.targets(),bill.fee(),q.wet,Map.of());
             }
             default->throw new IllegalArgumentException();

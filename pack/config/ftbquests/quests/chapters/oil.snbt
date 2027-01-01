@@ -49,7 +49,7 @@
 		{
 			id: "33033F7835913A85"
 			x: -4.43d
-			y: 2.72d
+			y: 3.1d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -62,7 +62,7 @@
 		{
 			id: "7C7A0AB090399150"
 			x: 0.0d
-			y: 2.72d
+			y: 3.1d
 			width: 6.4d
 			height: 0.56d
 			position_locked: true
@@ -75,7 +75,7 @@
 		{
 			id: "6CEC06BE8029B772"
 			x: 4.43d
-			y: 2.72d
+			y: 3.1d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -90,7 +90,7 @@
 		{
 			id: "50C39D382DA7C7AB"
 			x: -4.8d
-			y: 0.0d
+			y: 0.38d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:crude_oil" }
@@ -118,8 +118,8 @@
 		}
 		{
 			id: "4DA8E9BCDB55FF4E"
-			x: -3.2d
-			y: 0.0d
+			x: -3.6d
+			y: 0.38d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:crude_oil" }
@@ -182,13 +182,41 @@
 			optional: true
 		}
 		{
+			id: "0B1B559A7A38FD12"
+			x: -4.4d
+			y: -0.76d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["08DC3BC170DB0B6B", "7B3A49303C8788EC"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "4C1BE05EC8471F8C"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d06"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "72277A36DA5A9F97"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
 			id: "5C2398C50131E45C"
 			x: -1.6d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:refinery" }
-			dependencies: ["4DA8E9BCDB55FF4E"]
+			dependencies: ["4DA8E9BCDB55FF4E", "0B1B559A7A38FD12"]
 			progression_mode: "flexible"
 			tasks: [
 				{
@@ -213,7 +241,7 @@
 		{
 			id: "2846E4C5B869E360"
 			x: -3.2d
-			y: 1.52d
+			y: 1.9d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:sulfur" }
@@ -316,7 +344,7 @@
 		}
 		{
 			id: "3CB957565C0E510D"
-			x: 1.6d
+			x: 2.0d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -340,6 +368,34 @@
 					item: { id: "minecraft:iron_ingot" }
 					count: 4
 					team_reward: true
+				}
+			]
+		}
+		{
+			id: "5D2C174BDF152881"
+			x: 3.2d
+			y: 0.0d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["3CB957565C0E510D"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "2B2EF80A8C9323D9"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d07"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "540D51C15E187B08"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
 				}
 			]
 		}
@@ -391,7 +447,7 @@
 		{
 			id: "2E65782184F74CF1"
 			x: 1.6d
-			y: 1.52d
+			y: 1.14d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:fuel_cell" }
@@ -455,8 +511,8 @@
 		}
 		{
 			id: "3D812D33CEB1E114"
-			x: 3.2d
-			y: 1.52d
+			x: 3.6d
+			y: 1.9d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:piston_ring" }
@@ -483,13 +539,41 @@
 			]
 		}
 		{
+			id: "5462BDAD4B1EEFB8"
+			x: 4.4d
+			y: -0.38d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["5D2C174BDF152881", "26A5E9F92F70E5B7", "3D812D33CEB1E114"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "6ECA7517552B6381"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d08"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "0EA1C20CB3FE59D9"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
 			id: "4B062628625D28C7"
 			x: 4.8d
-			y: 0.0d
+			y: 0.76d
 			size: 1.24d
 			shape: "gear"
 			icon: { id: "frontier:weaver" }
-			dependencies: ["26A5E9F92F70E5B7", "3D812D33CEB1E114", "2E65782184F74CF1"]
+			dependencies: ["2E65782184F74CF1", "5462BDAD4B1EEFB8"]
 			progression_mode: "flexible"
 			tasks: [
 				{

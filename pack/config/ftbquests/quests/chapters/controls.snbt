@@ -49,7 +49,7 @@
 		{
 			id: "57091844A938ABFC"
 			x: -4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -62,7 +62,7 @@
 		{
 			id: "1809CAACD930A351"
 			x: 0.0d
-			y: 2.72d
+			y: 3.48d
 			width: 6.4d
 			height: 0.56d
 			position_locked: true
@@ -75,7 +75,7 @@
 		{
 			id: "242B5E4452A43B2C"
 			x: 4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -89,7 +89,7 @@
 	quests: [
 		{
 			id: "688F9053BC8B61E2"
-			x: -4.8d
+			x: -4.0d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -126,7 +126,7 @@
 		}
 		{
 			id: "7B57CE0DEEE6C88B"
-			x: -3.2d
+			x: -2.8d
 			y: -1.52d
 			size: 1.0d
 			shape: "circle"
@@ -214,7 +214,7 @@
 		{
 			id: "417DF15497FAFFB7"
 			x: -3.2d
-			y: 1.52d
+			y: 1.9d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:silicon" }
@@ -251,7 +251,7 @@
 		{
 			id: "1F185966FDF070BD"
 			x: -1.6d
-			y: 1.52d
+			y: 1.14d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:control_board" }
@@ -278,9 +278,37 @@
 			]
 		}
 		{
+			id: "6590915D55B6933D"
+			x: 2.8d
+			y: -1.14d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["1F185966FDF070BD", "7671E25F2022980D"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "720AE6959F37AF94"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d04"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "71261AC5512BF73A"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
 			id: "37A2C67D54B0FFCF"
 			x: 0.0d
-			y: 1.52d
+			y: 1.14d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "minecraft:comparator" }
@@ -309,7 +337,7 @@
 		{
 			id: "135933E33A0814FB"
 			x: 1.6d
-			y: 0.0d
+			y: 0.76d
 			size: 1.24d
 			shape: "gear"
 			icon: { id: "frontier:logistics_core" }
@@ -409,7 +437,7 @@
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:turbo_drill" }
-			dependencies: ["135933E33A0814FB"]
+			dependencies: ["135933E33A0814FB", "6590915D55B6933D"]
 			progression_mode: "flexible"
 			tasks: [
 				{
@@ -433,8 +461,8 @@
 		}
 		{
 			id: "0D590A0DA06DDD60"
-			x: 3.2d
-			y: 1.52d
+			x: 2.8d
+			y: 1.9d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:solar_array" }
@@ -493,7 +521,7 @@
 		}
 		{
 			id: "237C6C70F7CFE9C0"
-			x: 4.8d
+			x: 4.0d
 			y: 1.52d
 			size: 0.9d
 			shape: "hexagon"
@@ -523,8 +551,8 @@
 		}
 		{
 			id: "2D15733A763552F9"
-			x: -1.6d
-			y: 0.0d
+			x: 0.8d
+			y: 2.28d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:meter" }
@@ -542,6 +570,13 @@
 			]
 			rewards: [
 				{
+					id: "1BAFEEB36ECD99D1"
+					type: "item"
+					item: { id: "frontier:wire" }
+					count: 8
+					team_reward: true
+				}
+				{
 					id: "1490DBA489849E91"
 					type: "item"
 					item: { id: "minecraft:redstone" }
@@ -550,42 +585,6 @@
 				}
 				{
 					id: "56B8BDCBBE80B4C1"
-					type: "xp"
-					xp: 14
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "47EA949CFCDC20F2"
-			x: -3.2d
-			y: 0.0d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "frontier:wire" }
-			dependencies: ["2D15733A763552F9"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "541F66473CDC526D"
-					disable_toast: true
-					type: "interaction"
-					interaction_type: "block"
-					to_interact: "frontier:meter"
-				}
-			]
-			rewards: [
-				{
-					id: "16BFF459F15F5D63"
-					type: "item"
-					item: { id: "frontier:wire" }
-					count: 8
-					team_reward: true
-				}
-				{
-					id: "7F6E62D9B2DF695E"
 					type: "xp"
 					xp: 14
 					team_reward: false

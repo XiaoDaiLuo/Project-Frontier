@@ -3,7 +3,6 @@ package dev.frontier.integration;
 import dev.frontier.vault.VaultCraftMenu;
 import dev.frontier.vault.VaultCraftScreen;
 import dev.frontier.vault.VaultLayout;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import mezz.jei.api.constants.RecipeTypes;
@@ -19,12 +18,9 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.runtime.IClickableIngredient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
@@ -93,20 +89,19 @@ record VaultCraftJei(IRecipeTransferHandlerHelper helper)
         }
         private List<Component> estimate(boolean many){
             var action=Component.literal(many?"尽量填满合成格":"填一份  ·  按住 Shift 尽量多填");
-            var stock=new LinkedHashMap<Item,Integer>();
-            for(String id:menu.availableIds().stream().sorted().toList())
-                stock.put(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)),menu.available(id));
             var items=menu.getItems();
-            var layout=new VaultLayout(items.subList(1,10),items.subList(10,46),stock,menu.credit(),holder.value());
-            var plan=layout.fill(menu.recipeMatches(holder),many);
+            var grid=items.subList(1,10);
+            var stock=VaultLayout.candidates(holder.value(),grid,menu.availableIds(),menu::available);
+            var plan=VaultLayout.prepare(grid,items.subList(10,46),stock,menu.credit(),holder.value(),
+                menu.recipeMatches(holder),many,menu.source()==1&&menu.canStore());
             String source=menu.source()==2?"团队公仓":"我的储备";
             if(plan==null)return List.of(action,
                 Component.literal("暂时无法补料，请检查原料、堆叠和背包空间").withStyle(ChatFormatting.GOLD),
-                Component.literal("改名、受损或附魔的材料请手动摆放").withStyle(ChatFormatting.GRAY),
-                Component.literal(source+"  ·  剩余周转 "+menu.credit()).withStyle(ChatFormatting.GRAY));
-            int taken=plan.taken().values().stream().mapToInt(Integer::intValue).sum();
-            return List.of(action,Component.literal("预计填至 "+plan.sets()+" 份  ·  从"+source+"取 "+taken+" 件")
-                .withStyle(ChatFormatting.GREEN));
+                Component.literal("改名、受损或附魔的材料请手动摆放").withStyle(ChatFormatting.GRAY));
+            var amount=Component.literal("预计填至 "+plan.sets()+" 份  ·  从"+source+"取 "+plan.withdrawn()+" 件");
+            if(plan.returned()>0)return List.of(action,amount,
+                Component.literal("另有 "+plan.returned()+" 件退回个人仓，请留意自设限额").withStyle(ChatFormatting.GOLD));
+            return List.of(action,amount.withStyle(ChatFormatting.GREEN));
         }
     }
 }

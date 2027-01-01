@@ -211,66 +211,6 @@
 			]
 		}
 		{
-			id: "5C86EBB11F76478E"
-			x: -4.8d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "frontier:guarded_ramp" }
-			dependencies: ["120A38AB4D166EB0"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "293AEF4F4702E5D2"
-					disable_toast: true
-					type: "item"
-					item: { id: "frontier:guarded_ramp" }
-					count: 2
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "58D0A0C01248997E"
-					type: "xp"
-					xp: 12
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "008F27C378AD72D6"
-			x: -4.8d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "frontier:brace" }
-			dependencies: ["01834EDEDDC739A1", "1F8DEF559F7EAB44"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "62CF3027DAAD77A6"
-					disable_toast: true
-					type: "item"
-					item: { id: "frontier:brace" }
-					count: 4
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "627FF5F980681291"
-					type: "xp"
-					xp: 12
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
 			id: "30C722BE1B494356"
 			x: -1.6d
 			y: -1.52d
@@ -685,86 +625,18 @@
 			]
 			rewards: [
 				{
-					id: "640AFF86136C1013"
-					type: "item"
-					item: { id: "minecraft:oak_planks" }
-					count: 16
-					team_reward: true
-				}
-			]
-			optional: true
-		}
-		{
-			id: "6EA4C7E73AB888BE"
-			x: 3.2d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "framedblocks:framed_stairs" }
-			dependencies: ["0855714E6AAE6839"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "0368FCA0584D46D3"
-					disable_toast: true
-					type: "item"
-					item: { id: "framedblocks:framed_stairs" }
-					count: 1
-					consume_items: false
-				}
-				{
-					id: "051AAA0CE4D7C224"
-					disable_toast: true
-					type: "item"
-					item: { id: "framedblocks:framed_slope" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "15208960C4A31ED9"
-					type: "xp"
-					xp: 14
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "732C9B95DFA83B08"
-			x: 4.8d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "framedblocks:framed_hammer" }
-			dependencies: ["6EA4C7E73AB888BE"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "1B988442AAEC15F0"
-					disable_toast: true
-					type: "item"
-					item: { id: "framedblocks:framed_hammer" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "652060F507E23162"
+					id: "10FC153221E72050"
 					type: "item"
 					item: { id: "minecraft:quartz_block" }
 					count: 4
 					team_reward: true
 				}
 				{
-					id: "75563513534E2970"
-					type: "xp"
-					xp: 16
-					team_reward: false
-					auto: "no_toast"
+					id: "640AFF86136C1013"
+					type: "item"
+					item: { id: "minecraft:oak_planks" }
+					count: 16
+					team_reward: true
 				}
 			]
 			optional: true

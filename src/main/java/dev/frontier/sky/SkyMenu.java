@@ -88,7 +88,7 @@ public final class SkyMenu extends AbstractContainerMenu {
                 if (action<24 && (pendingTicket==null || !pendingTicket.equals(SkyReceiver.portableId(sp.serverLevel(),project,action-16)))) {
                     requested=-1;
                     pendingTicket=null;
-                    sp.displayClientMessage(net.minecraft.network.chat.Component.literal("§e这台受电器已被补领或安装，本次未发放。"),false);
+                    sp.displayClientMessage(net.minecraft.network.chat.Component.literal("§e这台受电器已经补领过或装好了，这次没有发。"),false);
                     snapshot();
                     super.broadcastChanges();
                     return true;

@@ -49,6 +49,7 @@ public final class Research {
         NeoForge.EVENT_BUS.addListener(Research::beforeBreak);
         NeoForge.EVENT_BUS.addListener(Research::observeMachine);
         BenchScheduler.init();
+        StudyAwards.init();
     }
     private static void capabilities(RegisterCapabilitiesEvent e){
         e.registerBlockEntity(Capabilities.ItemHandler.BLOCK,TYPE.get(),(b,side)->TransferAccess.items(b,side,b.items(side)));
@@ -57,14 +58,14 @@ public final class Research {
     private static void beforeBreak(BlockEvent.BreakEvent e){
         if(e.getLevel() instanceof ServerLevel level && e.getState().is(BLOCK.get()) &&
            level.getBlockEntity(e.getPos()) instanceof TrialBench b && e.getPlayer() instanceof ServerPlayer p && !b.removable(p)){
-            p.displayClientMessage(Component.literal("请由原队先停机、清空材料和夹具，再解除试验台绑定。"),true);
+            p.displayClientMessage(Component.literal("请让原队管理员等本批完成，停止托管并卸下夹座和光读头，再到设置点「解除绑定」。"),true);
             e.setCanceled(true);
         }
     }
     public static void open(ServerPlayer p,String code){ ResearchMenu.show(p,null,ResearchRules.find(code)); }
     private static void observeMachine(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event){
         if(event.getEntity() instanceof ServerPlayer p && p.isShiftKeyDown() && event.getItemStack().isEmpty()
-                && witness(p,event.getPos()))p.displayClientMessage(Component.literal("已登记现场设备见证"),true);
+                && witness(p,event.getPos()))p.displayClientMessage(Component.literal("已出示这台机器"),true);
     }
     public static boolean witness(ServerPlayer p,BlockPos pos){
         ServerLevel l=p.serverLevel();
@@ -113,6 +114,26 @@ public final class Research {
         log.putUUID(key,seal);
         book.observe("frontier:flight_record");
         return true;
+    }
+    /** M4 has certified the original site's handoff. The station can move,
+     * but a paid order can travel only within the same research account. */
+    public static void follow(ServerLevel level,BlockPos pos,UUID team,UUID seal){
+        String key=Long.toString(pos.asLong());
+        var sites=BenchScheduler.index(level);
+        if(!sites.hasUUID(key)||!dev.frontier.remote.RemoteWorks.ownsExternal(level,team,pos,seal))return;
+        var book=new ResearchBook(level.getServer(),team);
+        var stations=book.benches();
+        if(!stations.contains(key)&&!IndustryLedger.fetch(book.server,book.team,"research","benches",key,"seal",seal,
+                (previous,row)->{
+                    if(!row.getBoolean("remote"))return false;
+                    if(!IndustryLedger.same(previous,book.team))
+                        new BenchWork(new ResearchBook(book.server,previous),pos,row).detach();
+                    return true;
+                }))return;
+        var row=stations.getCompound(key);
+        if(!row.getBoolean("remote")||!row.hasUUID("seal")||!seal.equals(row.getUUID("seal")))return;
+        sites.putUUID(key,team);
+        book.dirty();
     }
     static Item item(String id){return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));}
     static String key(ItemStack s){return BuiltInRegistries.ITEM.getKey(s.getItem()).toString();}

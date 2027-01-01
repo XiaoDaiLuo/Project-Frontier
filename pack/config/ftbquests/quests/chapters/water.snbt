@@ -10,7 +10,7 @@
 		{
 			id: "097CE299826958DC"
 			x: -4.43d
-			y: -2.88d
+			y: -3.64d
 			width: 2.15d
 			height: 0.68d
 			position_locked: true
@@ -23,7 +23,7 @@
 		{
 			id: "72893B8622D47B35"
 			x: 0.0d
-			y: -2.88d
+			y: -3.64d
 			width: 6.4d
 			height: 0.68d
 			position_locked: true
@@ -36,7 +36,7 @@
 		{
 			id: "6A4027D667826E5C"
 			x: 4.43d
-			y: -2.88d
+			y: -3.64d
 			width: 2.15d
 			height: 0.68d
 			position_locked: true
@@ -49,7 +49,7 @@
 		{
 			id: "074D15AAE1509AB5"
 			x: -4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -62,7 +62,7 @@
 		{
 			id: "16AD03F39709BFFB"
 			x: 0.0d
-			y: 2.72d
+			y: 3.48d
 			width: 6.4d
 			height: 0.56d
 			position_locked: true
@@ -75,7 +75,7 @@
 		{
 			id: "2F1054E94EADC823"
 			x: 4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -211,9 +211,37 @@
 			]
 		}
 		{
+			id: "7B3A49303C8788EC"
+			x: 2.0d
+			y: 2.28d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["40B26306F7852D7E", "7671E25F2022980D"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "1F6E82A3F7594F9C"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d05"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "07746900A6862151"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
 			id: "1EC0A5A0105F0669"
 			x: -1.6d
-			y: 1.52d
+			y: 1.9d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:bauxite" }
@@ -242,7 +270,7 @@
 		{
 			id: "6B05ACBD8828D4C3"
 			x: 0.0d
-			y: -1.52d
+			y: -2.28d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:salt" }
@@ -271,7 +299,7 @@
 		{
 			id: "4948C95C1E5E2B56"
 			x: 0.0d
-			y: 1.52d
+			y: 1.9d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:alumina" }
@@ -300,7 +328,7 @@
 		{
 			id: "5E0837C83E3C0953"
 			x: 1.6d
-			y: 1.52d
+			y: 1.14d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:aluminum_ingot" }
@@ -387,7 +415,7 @@
 		{
 			id: "08DC3BC170DB0B6B"
 			x: 4.8d
-			y: 0.0d
+			y: -0.38d
 			size: 1.24d
 			shape: "gear"
 			icon: { id: "frontier:coolant" }
@@ -423,7 +451,7 @@
 		{
 			id: "212455209BE3B47B"
 			x: 3.2d
-			y: -1.52d
+			y: -1.9d
 			size: 1.16d
 			shape: "diamond"
 			icon: { id: "minecraft:gold_ingot" }
@@ -467,8 +495,8 @@
 		}
 		{
 			id: "3E29250B8D06AB02"
-			x: 0.0d
-			y: 0.0d
+			x: -0.4d
+			y: -0.38d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "minecraft:sand" }
@@ -505,7 +533,7 @@
 		}
 		{
 			id: "7E2300B704FB6BC8"
-			x: -3.2d
+			x: -2.8d
 			y: -1.52d
 			size: 0.9d
 			shape: "hexagon"
@@ -523,6 +551,13 @@
 				}
 			]
 			rewards: [
+				{
+					id: "0AFD14542D31A543"
+					type: "item"
+					item: { id: "frontier:pipe" }
+					count: 8
+					team_reward: true
+				}
 				{
 					id: "33B3E15FF8B5F71E"
 					type: "item"
@@ -542,8 +577,8 @@
 		}
 		{
 			id: "77E8F00121786197"
-			x: -3.2d
-			y: 1.52d
+			x: -2.8d
+			y: 1.9d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:quench" }
@@ -578,44 +613,8 @@
 			optional: true
 		}
 		{
-			id: "789B2919CE6D7FFB"
-			x: -4.8d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "frontier:tank" }
-			dependencies: ["7E2300B704FB6BC8"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "64B7031315512FC6"
-					disable_toast: true
-					type: "interaction"
-					interaction_type: "block"
-					to_interact: "frontier:manifold"
-				}
-			]
-			rewards: [
-				{
-					id: "76FD4E307E44F5AE"
-					type: "item"
-					item: { id: "frontier:pipe" }
-					count: 8
-					team_reward: true
-				}
-				{
-					id: "449242A2889F0633"
-					type: "xp"
-					xp: 10
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
 			id: "7AAFBB0FD4946947"
-			x: -4.8d
+			x: -4.4d
 			y: 1.52d
 			size: 0.9d
 			shape: "hexagon"
@@ -652,8 +651,8 @@
 		}
 		{
 			id: "416A6AC998058022"
-			x: 1.6d
-			y: 0.0d
+			x: 1.2d
+			y: -0.38d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:slag" }
@@ -734,8 +733,8 @@
 		}
 		{
 			id: "5237DC1211886D0E"
-			x: 4.8d
-			y: -1.52d
+			x: 4.4d
+			y: -1.9d
 			size: 1.16d
 			shape: "diamond"
 			icon: { id: "minecraft:terracotta" }
@@ -787,7 +786,7 @@
 		{
 			id: "72938437967B0844"
 			x: 4.8d
-			y: 1.52d
+			y: 1.14d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "minecraft:string" }

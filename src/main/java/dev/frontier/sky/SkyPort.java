@@ -1,6 +1,7 @@
 package dev.frontier.sky;
 
 import dev.frontier.grid.ClaimAccess;
+import dev.frontier.grid.Wiring;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -89,7 +90,13 @@ final class SkyPort {
 
     private record Contact(ServerLevel level, BlockPos pos, BlockPos peer, Block type, SkyDock dock) {
         boolean open() {
-            return dock.accessible(level) && connected(level, dock.getBlockPos(), pos, peer, type);
+            if (!dock.accessible(level)) return false;
+            // A routed power tap has already passed the project/team check.
+            // Item, fluid and direct-output paths still require a live peer.
+            if (type == Sky.block(GRID.key) && Wiring.liveTap(level, pos, peer))
+                return awake(level, pos) && level.getBlockState(pos).is(type)
+                    && ClaimAccess.sameClaim(level, dock.getBlockPos(), pos);
+            return connected(level, dock.getBlockPos(), pos, peer, type);
         }
     }
 

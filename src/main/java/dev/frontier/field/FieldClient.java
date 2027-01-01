@@ -131,7 +131,7 @@ final class FieldClient {
             if(p.isSecondaryUseActive() || !(hit instanceof BlockHitResult ray)
                     || ray.getType()!=HitResult.Type.BLOCK)return false;
             return switch(clickedKey(p.level().getBlockState(ray.getBlockPos()))) {
-                case "tank","roller","kiln","loom","retort","refinery","weaver","collider","uplink","quench" -> true;
+                case "tank","roller","kiln","loom","retort","refinery","weaver","collider","uplink","quench","greenhouse" -> true;
                 default -> false;
             };
         }
@@ -369,8 +369,7 @@ final class FieldClient {
                     title=RouterItem.withSource(RouterItem.label("length",p.path().axis(),p.path().length(),p.blocked()),r.source());
                 }
                 if (p.error()==null && !p.path().steps().isEmpty()) {
-                    info=RouterItem.label("bill",p.needed(),
-                        p.available()==Integer.MAX_VALUE ? "∞" : p.available(),p.matched());
+                    info=RouterItem.bill(p,player.hasInfiniteMaterials());
                     detail=p.canBuild() ? RouterItem.label("controls") : RouterItem.reason(p);
                 } else info=RouterItem.reason(p);
                 if (!p.canBuild()) tone=p.error()==null ? ORANGE : RED;

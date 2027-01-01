@@ -2,6 +2,7 @@ package dev.frontier.vault;
 
 import dev.frontier.grid.MatrixInput;
 import java.util.*;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -12,29 +13,70 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 
 /** Read-only planning shared with the JEI preview. All indices are in menu order. */
 public final class VaultLayout {
-    public record Placement(List<ItemStack> grid,List<ItemStack> bag,Map<Item,Integer> taken,int sets) {}
+    public record Placement(List<ItemStack> grid,List<ItemStack> bag,Map<Item,Integer> taken,int sets) {
+        public int withdrawn(){return taken.values().stream().mapToInt(n->Math.max(0,n)).sum();}
+        public int returned(){return taken.values().stream().mapToInt(n->Math.max(0,-n)).sum();}
+    }
+    // No transaction can draw more than one legal stack per crafting cell.
+    private static final int GRID_LIMIT=9*99;
     private final List<ItemStack> grid,bag;
     private final List<Kind> kinds=new ArrayList<>();
+    private final Map<Item,List<Kind>> variants=new IdentityHashMap<>();
     private final CraftingRecipe recipe;
     private final int credit,slotsNeeded;
+    private final boolean returnOverflow;
 
     // Each occupied grid cell can hold exactly one component variant, including for tag ingredients.
     private static final class Kind {
         final ItemStack sample;
+        final boolean returnable;
         final List<Integer> slots=new ArrayList<>();
         int grid,bag,stock,returnSpace;
-        Kind(ItemStack stack){sample=stack.copyWithCount(1);}
+        Kind(ItemStack stack,boolean spill){sample=stack.copyWithCount(1);returnable=spill&&Vault.accepts(sample);}
         int cap(){return Math.min(99,sample.getMaxStackSize());}
         int returnSlots(int used){
+            if(returnable)return 0;
             int rest=grid-used-returnSpace;
             return rest<=0?0:Math.ceilDiv(rest,cap());
         }
     }
     private Kind kind(ItemStack stack){
-        for(Kind k:kinds)if(ItemStack.isSameItemSameComponents(k.sample,stack))return k;
-        var k=new Kind(stack);
+        var options=variants.computeIfAbsent(stack.getItem(),item->new ArrayList<>(1));
+        for(Kind k:options)if(ItemStack.isSameItemSameComponents(k.sample,stack))return k;
+        var k=new Kind(stack,returnOverflow);
+        options.add(k);
         kinds.add(k);
         return k;
+    }
+    /** Match the server and JEI in the same stable order. Simple ingredients
+     * name their items directly, so a common recipe never scans the vault.
+     * A refill only needs the current grid and passes null for recipe. */
+    public static Map<Item,Integer> candidates(CraftingRecipe recipe,List<ItemStack> grid,
+                                                Set<String> listed,ToIntFunction<String> available){
+        var names=new TreeSet<String>();
+        for(var stack:grid)if(!stack.isEmpty())names.add(Vault.key(stack.getItem()));
+        if(recipe!=null)for(var ingredient:recipe.getIngredients()){
+            if(ingredient.isEmpty())continue;
+            if(ingredient.isCustom()||!ingredient.isSimple()){
+                for(String id:listed)if(ingredient.test(Vault.item(id).getDefaultInstance()))names.add(id);
+            }else for(var stack:ingredient.getItems())names.add(Vault.key(stack.getItem()));
+        }
+        var result=new LinkedHashMap<Item,Integer>();
+        for(String id:names)if(!id.isEmpty()&&listed.contains(id)){
+            int count=available.applyAsInt(id);
+            var item=Vault.item(id);
+            if(count>0&&Vault.accepts(item.getDefaultInstance()))result.put(item,Math.min(count,GRID_LIMIT));
+        }
+        return result;
+    }
+    /** Preserve normal bag returns when possible. Only the personal source
+     * can retry with a signed return for displaced ordinary ingredients. */
+    public static Placement prepare(List<ItemStack> grid,List<ItemStack> bag,Map<Item,Integer> stock,int credit,
+                                    CraftingRecipe recipe,boolean same,boolean max,boolean personal){
+        var layout=new VaultLayout(grid,bag,stock,credit,recipe);
+        var plan=layout.fill(same,max);
+        if(plan!=null||!personal||layout.slotsNeeded==0||grid.stream().noneMatch(Vault::accepts))return plan;
+        return new VaultLayout(grid,bag,stock,credit,recipe,true).fill(same,max);
     }
     private static boolean automatic(CraftingRecipe recipe,ItemStack s){
         if(s.isDamaged()||s.isEnchanted()||s.has(DataComponents.CUSTOM_NAME))return false;
@@ -42,11 +84,15 @@ public final class VaultLayout {
         return ItemStack.isSameItemSameComponents(s,s.getItem().getDefaultInstance());
     }
     public VaultLayout(List<ItemStack> grid,List<ItemStack> bag,Map<Item,Integer> stock,int credit,CraftingRecipe recipe){
+        this(grid,bag,stock,credit,recipe,false);
+    }
+    private VaultLayout(List<ItemStack> grid,List<ItemStack> bag,Map<Item,Integer> stock,int credit,CraftingRecipe recipe,boolean returnOverflow){
         if(grid.size()!=9||bag.size()!=36)throw new IllegalArgumentException("Expected a 3x3 grid and 36 inventory slots");
         this.recipe=recipe;
+        this.returnOverflow=returnOverflow;
         this.grid=List.copyOf(grid);
         this.bag=List.copyOf(bag);
-        this.credit=Math.max(0,credit);
+        this.credit=Math.clamp(credit,0,GRID_LIMIT);
         for(var stack:grid)if(!stack.isEmpty())kind(stack).grid+=stack.getCount();
         stock.forEach((item,n)->{
             if(n>0&&this.credit>0)kind(item.getDefaultInstance()).stock=Math.min(n,this.credit);
@@ -121,13 +167,17 @@ public final class VaultLayout {
             required.add(inputs.get(i));
         }
         int[] matches=new int[kinds.size()];
-        int local=0,stock=0;
+        int local=0,stock=0,maxStack=0;
         for(int i=0;i<kinds.size();i++){
             Kind k=kinds.get(i);
             for(int j=0;j<required.size();j++)if(required.get(j).test(k.sample))matches[i]|=1<<j;
-            if(matches[i]!=0){local+=k.grid+k.bag;stock+=k.stock;}
+            if(matches[i]!=0){
+                local+=k.grid+k.bag;
+                stock=Math.min(credit,stock+k.stock);
+                maxStack=Math.max(maxStack,k.cap());
+            }
         }
-        int limit=Math.min(99,(local+Math.min(credit,stock))/required.size());
+        int limit=Math.min(maxStack,(local+stock)/required.size());
         if(limit<minimum)return null;
         int full=(1<<required.size())-1;
         var redundant=redundantMasks(matches,full);
@@ -263,8 +313,15 @@ public final class VaultLayout {
             }
             if(left!=0)return null;
         }
-        for(var entry:amounts.entrySet())if(entry.getValue()<0){
-            if(put(result,entry.getKey().sample,-entry.getValue())!=0)return null;
+        // Save scarce free bag slots for variants that cannot enter storage.
+        for(int pass=0;pass<2;pass++)for(var entry:amounts.entrySet())if(entry.getValue()<0){
+            var k=entry.getKey();
+            if(k.returnable!=(pass==1))continue;
+            int extraItems=put(result,k.sample,-entry.getValue());
+            if(extraItems>0){
+                if(!k.returnable)return null;
+                taken.merge(k.sample.getItem(),-extraItems,Integer::sum);
+            }
         }
         return new Placement(target,result,taken,sets);
     }

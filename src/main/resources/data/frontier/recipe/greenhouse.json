@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["GVG","CMC","SFS"],"key":{"G":{"item":"minecraft:glass"},"V":{"item":"frontier:valve"},"C":{"item":"frontier:copper_coil"},"M":{"item":"frontier:motor"},"S":{"item":"frontier:steel_plate"},"F":{"item":"frontier:frame"}},"result":{"id":"frontier:greenhouse","count":1}}

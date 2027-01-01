@@ -20,6 +20,12 @@ final class LineDispatcher {
     final int limit;
     final Port[] ports;
     int flow, demand, supply;
+    // UI packets are sampled every five ticks. Keep a full second of *actual*
+    // dispatches here so a cyclic machine can't disappear between two samples.
+    private static final int WINDOW = 20;
+    private final int[] rates = new int[WINDOW * 4];
+    private long flows, demands, supplies;
+    private int cursor, count, blockage, saturated, shortfall;
     // Separate rotation for the four eligible groups. Advancing one raw index
     // would bias the tap preceding a long run of producers or idle nodes.
     private int producer, consumer, charge, discharge;
@@ -30,6 +36,34 @@ final class LineDispatcher {
     }
 
     void step() {
+        blockage = 0;
+        dispatch();
+        flows += (long)flow - rates[cursor];
+        demands += (long)demand - rates[cursor + 1];
+        supplies += (long)supply - rates[cursor + 2];
+        int expired = rates[cursor + 3];
+        if (expired == 7) saturated--;
+        if (expired == 6) shortfall--;
+        if (blockage == 7) saturated++;
+        if (blockage == 6) shortfall++;
+        rates[cursor] = flow;
+        rates[cursor + 1] = demand;
+        rates[cursor + 2] = supply;
+        rates[cursor + 3] = blockage;
+        if ((cursor += 4) == rates.length) cursor = 0;
+        if (count < WINDOW) count++;
+    }
+
+    private int mean(long sum) { return count == 0 ? 0 : (int)((sum + count / 2) / count); }
+    int meanFlow() { return mean(flows); }
+    int meanDemand() { return mean(demands); }
+    int meanSupply() { return mean(supplies); }
+
+    int issue() {
+        return saturated > 0 ? 7 : shortfall > 0 ? 6 : 0;
+    }
+
+    private void dispatch() {
         long offers = 0, needs = 0, reserves = 0, capacity = 0;
         for (Port port : ports) {
             port.offer = port.need = port.drawn = port.sent = 0;
@@ -45,6 +79,7 @@ final class LineDispatcher {
         }
         supply = (int)Math.min(Integer.MAX_VALUE, offers);
         demand = (int)Math.min(Integer.MAX_VALUE, needs);
+        if (offers + reserves < needs) blockage = 6;
         flow = 0;
         if ((offers == 0 && reserves == 0) || (needs == 0 && capacity == 0)) return;
         int free = take(false, offers, (int)Math.min(limit, needs + capacity));
@@ -53,8 +88,11 @@ final class LineDispatcher {
             draw = take(true, reserves, Math.min(limit, demand) - free);
             free += draw;
         }
+        if (free < Math.min(limit, demand)) blockage = 6;
         if (free == 0) return;
         flow = send(false, needs, free);
+        if (flow == limit && needs > limit) blockage = 7;
+        else if (flow == needs) blockage = 0;
         if (free > flow && draw == 0 && capacity > 0) flow += send(true, capacity, free - flow);
         int overflow = free - flow;
         if (overflow > 0) {

@@ -68,7 +68,8 @@
     "weaver": 400,
     "collider": 1500,
     "uplink": 4096,
-    "quench": 48
+    "quench": 48,
+    "greenhouse": 80
   },
   "transport": [
     "belt",
@@ -3447,6 +3448,492 @@
       "consume": [],
       "produce": [],
       "id": "frontier:industry/power_bay"
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:oak_sapling",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:oak_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:spruce_sapling",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:spruce_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:birch_sapling",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:birch_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:jungle_sapling",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:jungle_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:acacia_sapling",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:acacia_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:dark_oak_sapling",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:dark_oak_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:cherry_sapling",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:cherry_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 400,
+      "inputs": [
+        {
+          "key": "minecraft:mangrove_propagule",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:mangrove_log",
+          "count": 6
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:wheat_seeds",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:wheat",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:beetroot_seeds",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:beetroot",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:carrot",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:carrot",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:potato",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:potato",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:sugar_cane",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:sugar_cane",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:bamboo",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:bamboo",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:kelp",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:kelp",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:cactus",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:cactus",
+          "count": 8
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:pumpkin_seeds",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:pumpkin",
+          "count": 3
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
+    },
+    {
+      "machine": "greenhouse",
+      "ticks": 320,
+      "inputs": [
+        {
+          "key": "minecraft:melon_seeds",
+          "count": 1
+        },
+        {
+          "key": "frontier:fertilizer",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "key": "minecraft:melon",
+          "count": 3
+        }
+      ],
+      "consume": [
+        {
+          "key": "minecraft:water",
+          "count": 1000
+        }
+      ],
+      "produce": []
     }
   ]
 }

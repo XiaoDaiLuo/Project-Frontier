@@ -1,6 +1,5 @@
 package dev.frontier.field;
 
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -93,13 +92,7 @@ public final class ScannerItem extends Item {
         if (filter == null) filter = mode(tag);
         int filterIndex = filter == null ? 0 : filter.ordinal() + 1;
         BlockPos origin = player.blockPosition();
-        List<SeamFeature.Reading> nearest = new ArrayList<>(5);
-        for (SeamLayout.Site site : SeamLayout.near(level.getSeed(), origin.getX(), origin.getZ(), filter)) {
-            if (!level.getWorldBorder().isWithinBounds(new BlockPos(site.x(), origin.getY(), site.z()))) continue;
-            SeamFeature.Reading reading = SeamFeature.read(level, site);
-            if (reading != null) nearest.add(reading);
-            if (nearest.size() == 5) break;
-        }
+        List<SeamFeature.Reading> nearest = SeamFeature.survey(level, origin.getX(), origin.getZ(), filter, 5);
         if (nearest.isEmpty()) {
             CustomData.update(DataComponents.CUSTOM_DATA, stack, d -> d.remove(TARGET));
             player.displayClientMessage(Field.text("scan.empty"), true);

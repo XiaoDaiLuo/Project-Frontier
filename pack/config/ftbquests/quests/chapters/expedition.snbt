@@ -117,36 +117,6 @@
 			]
 		}
 		{
-			id: "65E7B0EE9045D0E9"
-			x: -3.2d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:spyglass" }
-			dependencies: ["4DF3FAA1AF0B5D64"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "57282EBFACDB5E93"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:spyglass" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "7B0B0B7B44D4CF6A"
-					type: "item"
-					item: { id: "minecraft:torch" }
-					count: 12
-					team_reward: false
-				}
-			]
-			optional: true
-		}
-		{
 			id: "6323BA3544B45BF6"
 			x: -3.2d
 			y: 0.0d
@@ -203,43 +173,6 @@
 					team_reward: false
 				}
 			]
-		}
-		{
-			id: "1D2A99C5B263870A"
-			x: -1.6d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:anvil" }
-			dependencies: ["6323BA3544B45BF6"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "124EEF264FB20D95"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:anvil" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "521C16C9E62AE6A0"
-					type: "item"
-					item: { id: "minecraft:iron_ingot" }
-					count: 6
-					team_reward: true
-				}
-				{
-					id: "239E01E1BB572C27"
-					type: "xp"
-					xp: 14
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
 		}
 		{
 			id: "3995DF5640BADDB3"
@@ -340,43 +273,6 @@
 			]
 		}
 		{
-			id: "359E0876BB9B904E"
-			x: 3.2d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:recovery_compass" }
-			dependencies: ["186E19C7CCC0222D", "21AAE7CFAC9D91C9"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "329CC2872C950FEE"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:recovery_compass" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "040F3E2B04A6AEBE"
-					type: "item"
-					item: { id: "minecraft:golden_apple" }
-					count: 2
-					team_reward: false
-				}
-				{
-					id: "624D766E1992EAB9"
-					type: "xp"
-					xp: 16
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
 			id: "094AFF1919EF923E"
 			x: 3.2d
 			y: 0.0d
@@ -407,43 +303,6 @@
 					id: "3E580C35EF81666C"
 					type: "xp"
 					xp: 24
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "3CC991A9F833C767"
-			x: 4.8d
-			y: 0.0d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:netherite_ingot" }
-			dependencies: ["094AFF1919EF923E"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "79EFD01AD5AB433B"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:netherite_ingot" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "6BA2D544FBBA64B8"
-					type: "item"
-					item: { id: "minecraft:diamond" }
-					count: 2
-					team_reward: true
-				}
-				{
-					id: "453094DE03ABE2C6"
-					type: "xp"
-					xp: 26
 					team_reward: false
 					auto: "no_toast"
 				}

@@ -33,27 +33,33 @@ final class BenchScheduler {
     }
     static boolean toggle(net.minecraft.server.level.ServerPlayer p,BenchWork work,boolean on){
         ServerLevel level=p.serverLevel();var book=work.book;
-        if(!IndustryLedger.manager(p,book.team)||on&&(!book.has("M4")||!book.team.equals(IndustryLedger.claim(level,work.pos))))return false;
+        if(!IndustryLedger.manager(p,book.team)||on&&(!book.has("M4")||!IndustryLedger.owns(level,work.pos,book.team)))return false;
         if(on==work.t.getBoolean("remote"))return true;
         if(!RemoteWorks.setManaged(p,work.pos,on))return false;
         String k=Long.toString(work.pos.asLong());
-        if(on)index(level).putUUID(k,book.team);else index(level).remove(k);
+        if(on){
+            index(level).putUUID(k,book.team);
+            work.t.remove("fieldBuilt");
+            if(level.getBlockEntity(work.pos) instanceof TrialBench bench)bench.managedBy(book.team);
+        }else index(level).remove(k);
         work.t.putBoolean("remote",on);work.stopVault();book.dirty();
         return true;
     }
     static BenchWork remote(ServerLevel l,UUID team,BlockPos p){
-        if(team==null||!protectedAt(l,p)||!team.equals(index(l).getUUID(Long.toString(p.asLong())))||
+        if(team==null||!protectedAt(l,p)||!IndustryLedger.same(team,index(l).getUUID(Long.toString(p.asLong())))||
                 !RemoteWorks.active(l.getServer(),team)||!RemoteWorks.active(l,team,p)||
-                !team.equals(IndustryLedger.claim(l,p))||!IndustryLedger.online(l.getServer(),team))return null;
+                !IndustryLedger.owns(l,p,team)||!IndustryLedger.online(l.getServer(),team))return null;
         var book=new ResearchBook(l.getServer(),team);
         var state=book.benches().getCompound(Long.toString(p.asLong()));
-        if(!state.getBoolean("remote")||!TrialBench.valid(l,p,book,state))return null;
+        if(!state.getBoolean("remote")||!state.hasUUID("seal")||!RemoteWorks.ownsExternal(l,team,p,state.getUUID("seal"))
+                ||!TrialBench.valid(l,p,book,state))return null;
         return new BenchWork(book,p,state);
     }
     private static void end(ServerTickEvent.Post e){
         MinecraftServer server=e.getServer();
         ServerLevel l=server.overworld();if(l==null)return;
         var scheduler=get(server);
+        Set<UUID> inspect=server.getTickCount()%200==0?new HashSet<>():null;
         try{
             var sites=index(l);
             List<String> registered=List.copyOf(sites.getAllKeys());
@@ -70,7 +76,10 @@ final class BenchScheduler {
                     if(!sites.hasUUID(k))continue;
                     w=remote(l,sites.getUUID(k),BlockPos.of(Long.parseLong(k)));
                 }
-                if(w==null||w.paused()||w.target()==null&&w.t.getList("next",net.minecraft.nbt.Tag.TAG_STRING).isEmpty()){
+                if(w!=null&&(w.book.root.getBoolean("reconcile")
+                        ||server.getTickCount()%200==0&&w.book.root.contains("pending")))defer(w.book);
+                if(w!=null&&inspect!=null&&inspect.add(w.book.team))w.book.releaseDeparted();
+                if(w==null||w.target()==null&&w.t.getList("next",net.minecraft.nbt.Tag.TAG_STRING).isEmpty()){
                     if(be!=null)be.light(false);
                     continue;
                 }

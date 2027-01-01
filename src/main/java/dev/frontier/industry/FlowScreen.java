@@ -42,10 +42,10 @@ final class FlowScreen extends AbstractContainerScreen<FlowMenu> {
     }
     private String state(){
         return switch(menu.status()){
-            case 48->"出口积压";case 49->"检查水源";case 50->"缺电";case 51->"未设样品";
-            case 52->"集料中";case 53->"满罐";case 55->"红石锁定";case 57->"航线失效";
-            case 58->"出口离线";case 59->"领地阻断";
-            default->menu.size()==0?"开始取样":menu.total(5)>0?"输送中":"暂无出货";
+            case 48->"出口堵住";case 49->"检查水源";case 50->"缺电";case 51->"未设定物品";
+            case 52->"正在凑数";case 53->"满罐";case 55->"红石停机";case 57->"收货站失效";
+            case 58->"出口未加载";case 59->"连接权限不足";
+            default->menu.size()==0?"刚开始记录":menu.total(5)>0?"输送中":"暂无出货";
         };
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int x,int y){
@@ -58,9 +58,9 @@ final class FlowScreen extends AbstractContainerScreen<FlowMenu> {
         text(g,icon.getHoverName().getString(),83,11,LIGHT);
         right(g,menu.pos.toShortString(),w-10,11,FAINT);
         int tile=(w-22)/3,seconds=Math.min(5,count);
-        metric(g,8,tile,seconds==0?"短时折算":"近 "+seconds+" 秒折算",count==0?"—":compact(menu.rate(5))+"/分",color);
+        metric(g,8,tile,seconds==0?"按短时估算":"近 "+seconds+" 秒估算",count==0?"—":compact(menu.rate(5))+"/分",color);
         metric(g,11+tile,tile,count==0?"平均速率":"近 "+count+" 秒平均",count==0?"—":compact(menu.rate(60))+"/分",LIGHT);
-        metric(g,14+tile*2,w-22-tile*2,"窗口总量",compact(menu.total(60)),GOLD);
+        metric(g,14+tile*2,w-22-tile*2,count==0?"累计输送":"近 "+count+" 秒总量",count==0?"—":compact(menu.total(60)),GOLD);
 
         int top=86,bottom=h-54,span=w-20,max=0;
         for(int i=0;i<count;i++)max=Math.max(max,menu.amount(i));
@@ -78,13 +78,23 @@ final class FlowScreen extends AbstractContainerScreen<FlowMenu> {
             int bars=n==0?1:(int)Math.max(2,(long)(bottom-top)*n/Math.max(1,max));
             box(g,start,bottom-bars+1,wide,bars,age==hover?GOLD:n==0?RIM:color);
         }
-        if(count==0)g.drawCenteredString(font,"等待首个完整游戏秒",w/2,(top+bottom)/2-4,FAINT);
+        if(count==0)g.drawCenteredString(font,"等待第一秒数据",w/2,(top+bottom)/2-4,FAINT);
         text(g,"60 秒前",10,bottom+5,FAINT);
         right(g,"现在",w-10,bottom+5,FAINT);
         String status=state();
         text(g,status,10,h-31,switch(menu.status()){case 48,49,50,51,55,57,58,59->ALERT;default->color;});
-        right(g,"当前缓冲  "+menu.stock()+unit,w-10,h-31,LIGHT);
-        String help=w>=354?"每秒更新，关窗后继续记录。区块卸载或拆除后清零。":"关窗继续记录，区块卸载或拆除清零。";
+        right(g,"现在存量  "+menu.stock()+unit,w-10,h-31,LIGHT);
+        String help=switch(menu.status()){
+            case 48->"检查后段传送方向和接收容器的剩余空间";
+            case 49->"取水泵正下方需要静止水源";
+            case 50->"检查供电端子和可用电量";
+            case 51->"手持物品右击，设置种类和每批数量";
+            case 55->"移除附近的红石信号即可恢复";
+            case 57->"用航线芯片依次点收货站、发货站";
+            case 58->"请检查出口所在区块是否加载";
+            case 59->"请检查两端设备所属队伍和领地权限";
+            default->"每秒更新，区块卸载或拆除后清零";
+        };
         text(g,help,10,h-16,FAINT);
         g.pose().popPose();
     }

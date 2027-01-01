@@ -67,8 +67,7 @@ public final class Commissioning {
             var value=RemoteWorks.reading(p,pos,group);
             return value==null?Observation.UNKNOWN:new Observation(false,true,value);
         }
-        if(!level.shouldTickBlocksAt(pos) || !team.equals(IndustryLedger.claim(level,pos))
-                || IndustryLedger.claimEpoch(level,pos)<=0)return Observation.UNKNOWN;
+        if(!level.shouldTickBlocksAt(pos) || !IndustryLedger.owns(level,pos,team))return Observation.UNKNOWN;
         var chunk=level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
         if(chunk==null)return Observation.UNKNOWN;
         var state=chunk.getBlockState(pos);
@@ -76,7 +75,7 @@ public final class Commissioning {
         var be=chunk.getBlockEntities().get(pos);
         if(be instanceof Shell)return Observation.UNKNOWN;
         if(!(state.getBlock() instanceof PlantBlock block))return Observation.REPLACED;
-        if(be instanceof PlantEntity other && other.binding().team()!=null && !team.equals(other.binding().team()))
+        if(be instanceof PlantEntity other && other.binding().team()!=null && !IndustryLedger.same(team,other.binding().team()))
             return Observation.UNKNOWN;
         if(!group.equals(Technology.scale(block.key)))return Observation.REPLACED;
         if(!(be instanceof PlantEntity plant) || !plant.binding().canManageInventory(p)
@@ -96,7 +95,7 @@ public final class Commissioning {
         int slots=0;
         for(int i=3;i>0;i--)if(IndustryLedger.unlocked(server,binding.team(),group+i)){slots=2<<i;break;}
         if(slots==0)return false;
-        var team=binding.team();
+        var team=IndustryLedger.holder(binding.team());
         boolean manager=IndustryLedger.manager(player,team);
         var index=IndustryLedger.global(server,"commissioning");
         String rosterKey=team+"/"+binding.epoch()+"/"+group;
@@ -107,17 +106,17 @@ public final class Commissioning {
         boolean success=true;
         if(token!=null){
             success=manager && snapshot!=null && snapshot.remove(entries,token,row);
-            message=success?"已移出机位 · 设备未变动":"无权限或记录已更新，请重新核对";
+            message=success?"已移出统计表，机器没有改动":"没有权限，或记录刚更新过，请刷新后重试";
         }
         // Reconcile before checking capacity, including when called directly from the add button.
         long now=level.getGameTime();
         snapshot=new Roster(entries,slots,now,e->inspect(player,team,group,dimension,e));
         if(toggle){
-            if(!manager){success=false;message="请队管理员登记或移出机位";}
-            else if(entries.contains(key)){snapshot.detach(key);message="已移出本机 · 设备未变动";}
-            else if(unit.copyProcessKey().isEmpty()){success=false;message="请先固定本机工艺";}
-            else if(snapshot.add(dimension,unit.getBlockPos().asLong(),now,unit.reading()))message="已列入本机";
-            else{success=false;message="联调表已满 · 可逐条移出旧机位";}
+            if(!manager){success=false;message="要队伍管理员才能列入或移出";}
+            else if(entries.contains(key)){snapshot.detach(key);message="本机已移出统计表，照常工作";}
+            else if(unit.copyProcessKey().isEmpty()){success=false;message="请先在这台机器上固定工艺";}
+            else if(snapshot.add(dimension,unit.getBlockPos().asLong(),now,unit.reading()))message="本机已列入统计";
+            else{success=false;message="统计表满了，可以先移出旧机器";}
         }
         if(entries.isEmpty())index.remove(rosterKey);else index.put(rosterKey,entries);
         IndustryLedger.dirty(server);

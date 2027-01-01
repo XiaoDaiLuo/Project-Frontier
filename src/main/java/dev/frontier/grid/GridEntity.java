@@ -1,5 +1,7 @@
 package dev.frontier.grid;
 
+import dev.frontier.core.IndustryLedger;
+import dev.frontier.industry.Mill;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -30,7 +32,16 @@ public abstract class GridEntity extends BlockEntity implements MenuProvider {
     abstract int reading(int channel);
 
     /** Read-only telemetry. Uses the circuit's last accounting without loading any neighbours. */
-    public int meterCode() { return (kind.node() ? 32 : 40) + reading(GridMenu.STATUS); }
+    public int meterCode() {
+        int state = reading(GridMenu.STATUS), issue = reading(GridMenu.ISSUE);
+        // Preserve the different meter units for power units and wire nodes.
+        if (!kind.node()) return issue == 8 ? 60 : 40 + state;
+        if (state == 4) return 36;
+        if ((issue == 6 || issue == 7) && reading(GridMenu.DEMAND) == 0) {
+            return reading(GridMenu.FLOW) > 0 ? 35 : 34;
+        }
+        return issue >= 1 && issue <= 11 ? 64 + issue : 32 + state;
+    }
     public int meterValue() { return reading(kind.node() ? GridMenu.FLOW : kind.storage() ? GridMenu.SENT : GridMenu.PRODUCED); }
     public int meterExtra() { return reading(kind.node() ? GridMenu.LIMIT : GridMenu.ENERGY); }
 
@@ -38,6 +49,8 @@ public abstract class GridEntity extends BlockEntity implements MenuProvider {
     public Component status() {
         int state = reading(GridMenu.STATUS);
         if (kind.node()) {
+            int issue = reading(GridMenu.ISSUE);
+            if (issue != 0) return Wiring.text("issue." + issue).withStyle(ChatFormatting.GOLD);
             if (state == 6) return Component.translatable("grid.frontier.wire.claim").withStyle(ChatFormatting.GOLD);
             var title = Component.translatable("grid.frontier.line_status." + state);
             if (kind.terminal()) return title.append(" · ").append(Component.translatable(
@@ -61,12 +74,20 @@ public abstract class GridEntity extends BlockEntity implements MenuProvider {
         }
     }
 
+    boolean canInspect(Player player) {
+        if (!(player instanceof ServerPlayer actor) || actor.serverLevel() != level || isRemoved()) return false;
+        if (kind.fueled() && !Wiring.allowed(Wiring.owner(actor.serverLevel(), worldPosition), Wiring.team(actor)))
+            return IndustryLedger.maintenance(actor, worldPosition);
+        return Mill.canInspect(actor, worldPosition, getBlockState());
+    }
+
     static InteractionResult interact(Level world, BlockPos pos, Player player) {
         if (!world.isClientSide && player instanceof ServerPlayer serverPlayer
             && world.getBlockEntity(pos) instanceof GridEntity unit) {
             if (player.isShiftKeyDown() && unit instanceof WireNode tap && unit.kind.terminal()) {
                 if (tap.canModify(player)) tap.cycle(player);
-            } else if (!unit.kind.fueled() || ClaimAccess.canEdit(player, pos)) {
+                else player.displayClientMessage(Wiring.text("issue.3"), true);
+            } else if (unit.canInspect(player)) {
                 serverPlayer.openMenu(unit, buf -> buf.writeEnum(unit.kind));
             }
         }

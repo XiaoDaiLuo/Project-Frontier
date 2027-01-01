@@ -1,5 +1,6 @@
 package dev.frontier.grid;
 
+import dev.frontier.core.IndustryLedger;
 import dev.frontier.tech.Binding;
 import dev.frontier.tech.Technology;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
@@ -54,7 +56,9 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
     }
     @Override public GridMenu createMenu(int id, Inventory inventory, Player player) {
         if (binding == null) return super.createMenu(id, inventory, player);
-        if (!(player instanceof ServerPlayer p) || !binding.contact(p)) {
+        if (!(player instanceof ServerPlayer p)) return null;
+        boolean service = !binding.canManageInventory(p) && IndustryLedger.maintenance(p, worldPosition);
+        if (!service && !binding.contact(p)) {
             player.displayClientMessage(Technology.reason("binding"), true);
             return null;
         }
@@ -67,8 +71,9 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
         long epoch = binding.epoch();
         menu.slots.set(0, new SlotItemHandler(fuel, 0, FUEL_X, FUEL_Y) {
             private boolean access() {
-                return team != null && team.equals(binding.team()) && epoch == binding.epoch()
-                        && binding.canManageInventory(p) && binding.territory();
+                return java.util.Objects.equals(team, binding.team()) && epoch == binding.epoch()
+                        && (service ? IndustryLedger.maintenance(p, worldPosition)
+                            : team != null && binding.canManageInventory(p) && binding.territory());
             }
             @Override public ItemStack getItem() { return access() ? super.getItem() : ItemStack.EMPTY; }
             @Override public boolean mayPlace(ItemStack stack) { return access() && denied().isEmpty() && super.mayPlace(stack); }
@@ -357,6 +362,10 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
             deliver(server, cache.pos(), target, available);
         }
         if (!reserve || energy <= 0 || spentOut >= kind.rate) return;
+        // A tap across the chunk border may be sleeping while this generator
+        // runs on an endpoint ticket. Keep the usual grid-before-storage order.
+        if (!linked && server.dimension() == Level.OVERWORLD)
+            linked = Wiring.get(server).network.hasSource(worldPosition);
         if (!linked) {
             chargeNeighbours(server, time, 0);
         } else {
@@ -407,6 +416,7 @@ public final class PowerUnit extends GridEntity implements dev.frontier.industry
     }
 
     @Override int reading(int channel) {
+        if (channel == ISSUE) return denied().isEmpty() ? 0 : 8;
         return switch (channel) {
             case ENERGY -> energy;
             case PRODUCED -> lastGen;

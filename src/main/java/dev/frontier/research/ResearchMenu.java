@@ -1,7 +1,6 @@
 package dev.frontier.research;
 
 import dev.frontier.core.IndustryLedger;
-import dev.frontier.vault.Vault;
 import dev.frontier.research.BenchActions.Command;
 import dev.frontier.research.ResearchRules.*;
 import java.util.*;
@@ -20,13 +19,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import static dev.frontier.research.ResearchRules.*;
 
-/** No client-writable slots. A click names a row, source and ceiling, never an item, team or address. */
+/** No client-writable slots. A submission refers only to a server quote for this menu and project. */
 final class ResearchMenu extends AbstractContainerMenu {
-    record Input(int window,long token,int sequence,int command,int index,int row,int limit,int aux,long ceilings) implements CustomPacketPayload {
+    record Input(int window,long token,int sequence,int command,int index,int row,int limit,int aux,long quote) implements CustomPacketPayload {
         static final Type<Input> ID=new Type<>(ResourceLocation.fromNamespaceAndPath("frontier","trial_click"));
         static final StreamCodec<RegistryFriendlyByteBuf,Input> CODEC=StreamCodec.of((b,m)->{
             b.writeInt(m.window);b.writeLong(m.token);b.writeInt(m.sequence);b.writeByte(m.command);
-            b.writeByte(m.index);b.writeByte(m.row);b.writeInt(m.limit);b.writeInt(m.aux);b.writeLong(m.ceilings);
+            b.writeByte(m.index);b.writeByte(m.row);b.writeInt(m.limit);b.writeInt(m.aux);b.writeLong(m.quote);
         },b->new Input(b.readInt(),b.readLong(),b.readInt(),b.readUnsignedByte(),b.readByte(),b.readByte(),b.readInt(),b.readInt(),b.readLong()));
         public Type<Input> type(){return ID;}
     }
@@ -56,7 +55,7 @@ final class ResearchMenu extends AbstractContainerMenu {
     }
     static void show(ServerPlayer p,TrialBench bench,Node focus){
         UUID team=IndustryLedger.team(p);
-        if(team==null){p.displayClientMessage(Component.literal("科研需要有效的 FTB 队伍身份"),true);return;}
+        if(team==null){p.displayClientMessage(Component.literal("要先有 FTB 队伍才能做科研"),true);return;}
         var book=new ResearchBook(p.serverLevel().getServer(),team);
         book.settle();
         book.checkFirst(p);
@@ -66,7 +65,7 @@ final class ResearchMenu extends AbstractContainerMenu {
         if(chosen==null||focus==null&&book.has(chosen.code()))chosen=suggest(book);
         Node selected=chosen;
         p.openMenu(new SimpleMenuProvider((id,inv,player)->new ResearchMenu(id,p,book,bench,selected),
-                Component.literal("科研工场")),buf->{});
+                Component.literal("试验台")),buf->{});
     }
     private static Node suggest(ResearchBook b){
         if(!b.has("M0"))return NODES.get("M0");
@@ -78,7 +77,10 @@ final class ResearchMenu extends AbstractContainerMenu {
     private TrialBench bench;
     private UUID team;
     private Node selected;
-    private long token,epoch,revision,step;
+    private long token,epoch,revision,step,noticeUntil,quoteId,consumed;
+    // Keep a few recent previews so materials arriving by belt do not invalidate
+    // a click already in transit. A successful click cannot be replayed.
+    private final LinkedHashMap<Long,CompoundTag> quotes=new LinkedHashMap<>();
     private int sequence,sendIn,clicks;
     private String message="";
     private CompoundTag sent;
@@ -92,7 +94,7 @@ final class ResearchMenu extends AbstractContainerMenu {
     @Override public boolean stillValid(Player p){
         if(player==null)return p.level().isClientSide;
         var server=player.serverLevel().getServer();
-        return p==player&&p.isAlive()&&IndustryLedger.member(player,team)&&epoch==IndustryLedger.epoch(server,team)
+        return p==player&&p.isAlive()&&team.equals(IndustryLedger.team(player))&&epoch==IndustryLedger.epoch(server,team)
                 &&revision==IndustryLedger.revision(server,team)&&(bench==null||bench.access(player)!=null);
     }
     @Override public ItemStack quickMoveStack(Player p,int i){return ItemStack.EMPTY;}
@@ -106,25 +108,31 @@ final class ResearchMenu extends AbstractContainerMenu {
         Node node=at(m.index);
         if(node==null)return;
         Command op=Command.values()[m.command];
-        if(op==Command.PICK){selected=node;message="";}
+        if(op==Command.PICK){selected=node;message="";quotes.clear();}
         else{
             if(bench==null||node!=selected)return;
             BenchWork w=bench.access(p);
             if(w==null)return;
             w.book.checkFirst(p);
             var actions=new BenchActions(p,bench,w,node);
-            if(op==Command.PAY&&m.row==-1){
-                int paid=0;
-                for(int i=0;i<node.goods().size();i++){
-                    String key=node.item(i);int before=w.book.paid(node,key);
-                    // A resupply while the confirmation is visible must not increase any quoted line.
-                    int max=(int)((m.ceilings>>>(12*i))&4095);
-                    if(max==0)continue;
-                    actions.execute(Command.PAY,i,Math.min(max,m.limit),(m.aux>>>(2*i))&3);
-                    paid+=w.book.paid(node,key)-before;
+            if(op==Command.SUBMIT){
+                if(m.quote<=consumed)return;
+                CompoundTag preview=quotes.get(m.quote);
+                if(preview==null)message="清单已更新，请按新数量提交";
+                else{
+                    consumed=quoteId;
+                    quotes.clear();
+                    message=actions.submit(preview);
                 }
-                message=paid>0?"本次共交 "+paid+" 件，未收部分已保留":"没有可用余量";
-            }else message=actions.execute(op,m.row,m.limit,m.aux);
+            }else switch(op){
+                case MARK,CHUCK,HEAD,MODE,QUEUE,CLEAR_QUEUE,OFFSITE,RELEASE->{
+                    quotes.clear();
+                    message=actions.execute(op,m.row,0,m.aux);
+                    if(BenchActions.DONE.equals(message))message="";
+                }
+                default->{return;}
+            }
+            noticeUntil=now+80;
             if(op==Command.RELEASE&&bench.access(p)==null){p.closeContainer();return;}
         }
         send(true);
@@ -139,9 +147,11 @@ final class ResearchMenu extends AbstractContainerMenu {
         var b=new ResearchBook(player.serverLevel().getServer(),team);
         if(!b.root.getBoolean("lot"))b.checkFirst(player);
         var w=bench==null?null:bench.access(player);
+        if(w!=null)w.migrateBatch();
+        if(player.serverLevel().getGameTime()>=noticeUntil)message="";
         CompoundTag t=new CompoundTag();
         t.putLong("token",token);t.putString("focus",selected.code());t.putString("notice",message);
-        if(b.root.contains("pending"))t.putString("notice","交付已收，等待保存确认。若未生效请重新打开试验台。");
+        if(b.root.contains("pending"))t.putString("notice","已收下材料，正在保存团队进度");
         t.putBoolean("local",w!=null);t.putBoolean("manager",IndustryLedger.manager(player,team));
         byte[] flags=new byte[ALL.size()];
         for(int i=0;i<flags.length;i++){
@@ -151,28 +161,27 @@ final class ResearchMenu extends AbstractContainerMenu {
         t.putByteArray("flags",flags);
         t.putBoolean("witness",b.witnessed(selected));t.putString("missing",b.missing(selected));
         t.putBoolean("lot",b.root.getBoolean("lot"));
-        int i=0;
-        for(String key:selected.goods().keySet()){
-            var item=Research.item(key);
-            t.putInt("paid"+i,b.paid(selected,key));
-            if(w!=null){
-                t.putInt("bag"+i,BenchActions.count(player,item));
-                t.putInt("mine"+i,Vault.available(player,1,item,"research"));
-                t.putInt("public"+i,Vault.available(player,2,item,"research"));
-                t.putInt("auto"+i,Vault.remaining(b.server,team,w.pos,selected.code(),item));
-            }
-            i++;
-        }
         for(String k:selected.samples().keySet()){
             t.putInt("left"+k,b.need(selected,k));t.putInt("busy"+k,b.busy(selected.owner(k),k));
-            t.putInt("stock"+k,b.stock(k));
         }
         if(w!=null){
-            var details=w.t.copy();
-            details.remove("seal");details.remove("epoch");details.remove("claim");
+            var preview=new BenchActions(player,bench,w,selected).preview();
+            if(!preview.equals(quotes.get(quoteId))){
+                quotes.put(++quoteId,preview);
+                while(quotes.size()>4)quotes.pollFirstEntry();
+            }
+            t.putLong("quoteId",quoteId);
+            t.put("quote",preview);
+            var details=new CompoundTag();
+            for(String field:List.of("target","kind","batch","fe","elapsed","duration","read","intake","next",
+                    "chuck","head","mode","remote")){
+                Tag value=w.t.get(field);
+                if(value!=null)details.put(field,value.copy());
+            }
             details.putInt("inputW",w.watts());
+            details.putString("status",w.status());
             t.put("bench",details);
-        }
+        }else t.put("quote",BenchActions.preview(b,selected));
         if(force||!t.equals(sent)){
             sent=t;PacketDistributor.sendToPlayer(player,new View(containerId,t));
         }

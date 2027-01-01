@@ -5,10 +5,10 @@ import java.util.function.Predicate;
 
 /** Fixed material IDs and stage values. No dynamic tags or data-pack initiated permissions. */
 final class VaultRules {
-    static final int BUILD=0, RAW=1, PART=2, BURST=192;
+    static final int BUILD=0, RAW=1, PART=2;
     static final String[] GROUPS={"施工","原料","零件"};
     static final int VIEW=1, STORE=2, TAKE=4, CONSTRUCT=8, STUDY=16, QUEST=32, AUTO=64, ALL=127;
-    static final String[] RIGHTS={"查看","存入","取包","施工","交科研","查旧单","自动化"};
+    static final String[] RIGHTS={"查看","存入","取出","施工","交科研","查旧任务","自动化"};
     // A purpose-limited grant must not disclose the rest of the public shelf.
     static final Set<String> OLD_ITEMS=Set.of("frontier:foundation","frontier:girder","frontier:safety_rail",
         "frontier:express_belt","frontier:sorter","frontier:merger");
@@ -17,31 +17,30 @@ final class VaultRules {
         "frontier:graphite","frontier:iron_plate","frontier:load_frame","frontier:piston_ring","frontier:power_bay",
         "frontier:steel_plate","frontier:sulfur","frontier:superconductor","frontier:wire","frontier:wound_bus",
         "minecraft:coal","minecraft:quartz","minecraft:raw_copper","minecraft:raw_gold","minecraft:raw_iron","minecraft:redstone");
+    static final Set<String> SAMPLE_EXTRAS=Set.of("minecraft:cobblestone","frontier:servo","frontier:polymer",
+        "frontier:prism_shard","frontier:optics");
     static boolean applicable(int mask,String id){
         if(!IDS.containsKey(id))return false;
         return (mask&(VIEW|TAKE))!=0
             ||(mask&CONSTRUCT)!=0&&(IDS.get(id)==BUILD||id.equals("frontier:wire"))
-            ||(mask&STUDY)!=0&&DELIVERY_ITEMS.contains(id)
+            ||(mask&STUDY)!=0&&(DELIVERY_ITEMS.contains(id)||SAMPLE_EXTRAS.contains(id))
             ||(mask&QUEST)!=0&&OLD_ITEMS.contains(id);
     }
-    record Size(int types,int total,int each) {
-        int space(int used,int kinds,int count,int group,int groupLimit,int cap){
-            if(used<0||kinds<0||count<0||group<0||kinds>types||count==0&&kinds>=types)return 0;
-            return Math.max(0,Math.min(Math.min(total-used,Math.min(cap,each)-count),Math.min(total,groupLimit)-group));
-        }
-    }
+    // Availability flags for the existing screen and request protocol. Aggregate stock is a long.
+    record Size(int types,int total,int each) {}
     record Stage(String name,Size mine,Size team,int ports,int batch,int pay) {
         Size size(int source){return source==1?mine:team;}
     }
     private static final Size NONE=new Size(0,0,0);
+    private static final Size OPEN=new Size(Integer.MAX_VALUE,Integer.MAX_VALUE,Integer.MAX_VALUE);
     static final Stage[] TIERS={
         new Stage("V0",NONE,NONE,0,0,0),
-        new Stage("V1",new Size(8,512,256),NONE,0,0,0),
-        new Stage("V2",new Size(8,512,256),new Size(12,1024,256),0,0,0),
-        new Stage("V3",new Size(12,1024,512),new Size(16,2048,512),2,1,0),
-        new Stage("V3A",new Size(12,1024,512),new Size(16,2048,512),2,1,4),
-        new Stage("V4",new Size(12,1024,512),new Size(24,4096,1024),4,2,8),
-        new Stage("V5",new Size(16,2048,1024),new Size(32,8192,2048),4,4,16)
+        new Stage("V1",OPEN,NONE,0,0,0),
+        new Stage("V2",OPEN,OPEN,0,0,0),
+        new Stage("V3",OPEN,OPEN,2,1,0),
+        new Stage("V3A",OPEN,OPEN,2,1,4),
+        new Stage("V4",OPEN,OPEN,4,2,8),
+        new Stage("V5",OPEN,OPEN,4,4,16)
     };
     static Stage stage(Predicate<String> has){
         if(!has.test("D01"))return TIERS[0];
@@ -62,7 +61,7 @@ final class VaultRules {
     static {
         Map<String,Integer> m=new LinkedHashMap<>();
         group(m,BUILD,"frontier","foundation steel_deck girder safety_rail ramp gantry grating panel panel_window factory_lamp stripe_tile lift_pad service_gate guarded_ramp brace "+
-            "belt fast_belt express_belt pipe splitter merger sorter meter manifold drill turbo_drill roller kiln loom retort refinery weaver collider uplink quench fuel_turbine fusion_core pump tank depot "+
+            "belt fast_belt express_belt pipe splitter merger sorter meter manifold drill turbo_drill roller kiln loom retort refinery weaver collider uplink quench greenhouse fuel_turbine fusion_core pump tank depot "+
             "line_tap utility_pole pylon haul_beam");
         group(m,BUILD,"minecraft","cobblestone stone smooth_stone stone_bricks glass andesite polished_andesite bricks deepslate_bricks polished_deepslate iron_block copper_block "+
             "white_concrete gray_concrete light_gray_concrete black_concrete orange_concrete red_concrete yellow_concrete cyan_concrete blue_concrete green_concrete "+

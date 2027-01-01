@@ -256,6 +256,10 @@ public final class Mill {
         if(d!=null)for(Cell c:d.cells)if(p.canInteractWithBlock(d.at(pos,facing(s),c,mirrored(s)),1.5))return true;
         return false;
     }
+    /** For the operator-facing panel only. Placement, special tools and dismantling still require permits(). */
+    public static boolean canInspect(Player p,BlockPos pos,BlockState s) {
+        return permits(p,pos,s) || p instanceof ServerPlayer sp && dev.frontier.core.IndustryLedger.maintenance(sp,pos);
+    }
     public static boolean permits(Player p,BlockPos pos,BlockState s) {
         if(!ClaimAccess.canEdit(p,pos))return false;
         if(!formed(s))return true;
@@ -273,7 +277,7 @@ public final class Mill {
         BlockState s=e.getState();
         if(!permits(player,e.getPos(),s)) {
             e.setCanceled(true);
-            player.displayClientMessage(Component.literal("§c整机需要全部加载，并有权拆除每一部分。"),true);
+            player.displayClientMessage(Component.literal("§c拆不了：整台机器都要在已加载区块，且每一格你都有权拆。"),true);
             return;
         }
         // Older remote registrations may lock just a roof cell as another
@@ -284,14 +288,14 @@ public final class Mill {
             var pos=d.at(origin,facing(s),c,mirrored(s));
             if(dev.frontier.remote.RemoteWorks.managed(player.serverLevel(),pos)) {
                 e.setCanceled(true);
-                player.displayClientMessage(Component.literal("§e机身被分厂占用，请先停机交还。"),true);
+                player.displayClientMessage(Component.literal("§e这台机器正在托管工厂里运行，请先停止托管再拆。"),true);
                 return;
             }
         }
         if(!player.isCreative()&&!player.isShiftKeyDown() &&
                 player.level().getBlockEntity(origin) instanceof PlantEntity plant && plant.storedLiquid()>0) {
             e.setCanceled(true);
-            player.displayClientMessage(Component.literal("§e还有 "+plant.storedLiquid()+" mB 液体。请先回收，或潜行拆除并丢弃余液。"),true);
+            player.displayClientMessage(plant.liquidWarning(),true);
         }
     }
     private static final ThreadLocal<BlockPos> REMOVING=new ThreadLocal<>();

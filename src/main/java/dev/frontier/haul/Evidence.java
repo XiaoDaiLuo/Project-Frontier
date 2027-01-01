@@ -77,8 +77,7 @@ final class Evidence {
             var state = chunk.getBlockState(p);
             if (state.is(Haul.BEAM.get()) && state.getValue(Beam.END) && state.getValue(Beam.SHAPE)==m.shape()
                     && state.getValue(Beam.PART)==m.part() && state.getValue(Beam.FACE).getAxis()==m.facing().getAxis()
-                    && m.team().equals(IndustryLedger.claim(yard.level,p))
-                    && m.epoch()==IndustryLedger.claimEpoch(yard.level,p))
+                    && IndustryLedger.owns(yard.level,p,m.team()))
                 yard.level.setBlock(p,state.setValue(Beam.END,false).setValue(Beam.FACE,m.facing()),
                         net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }

@@ -7,8 +7,16 @@ import net.minecraft.nbt.CompoundTag;
 /** Deterministic work for one admitted tick. All fields are references into a
  * single team's saved page. There is deliberately no Level or wall clock here. */
 final class Work {
-    record Part(String key, int amount, int capacity) {}
-    record Recipe(String key, List<Part> inputs, List<Part> outputs, Part consume, Part produce) {}
+    record Part(String key, int amount, int capacity, boolean retained) {
+        Part(String key, int amount, int capacity) { this(key,amount,capacity,false); }
+    }
+    record Recipe(String key, List<Part> inputs, List<Part> outputs, Part consume, Part produce) {
+        int inputLimit(String id) {
+            for (Part part : inputs) if (part.key.equals(id))
+                return part.retained ? part.amount : part.capacity;
+            return 0;
+        }
+    }
     record Rate(int ticks, int watts, int step, int module, boolean improve, int tier) {}
 
     final CompoundTag page, data;
@@ -69,7 +77,7 @@ final class Work {
     }
 
     private void pay(int cost) {
-        if (cost <= 0 || cost > energy()) throw new IllegalStateException("工作电不足");
+        if (cost <= 0 || cost > energy()) throw new IllegalStateException("电量不够开工");
         page.putInt("FE", energy() - cost);
     }
 
@@ -91,7 +99,7 @@ final class Work {
         int delay = page.getInt("Water") - 1;
         if (delay > 0) { page.putInt("Water",delay); return; }
         page.putInt("Water",0);
-        if (fill("Tank","minecraft:water",1000,4000,true) != 1000) { status = "出液阻塞"; return; }
+        if (fill("Tank","minecraft:water",1000,4000,true) != 1000) { status = "出液口堵了"; return; }
         page.putInt("Water",20);
         if (energy() < 240) { status = "缺电"; return; }
         pay(240);
@@ -157,25 +165,42 @@ final class Work {
         data.putInt("TechBatchTier",rate.tier);
     }
 
-    void process(Recipe recipe, Rate next) {
-        running = false;
-        missing = null;
-        demand = duration = 0;
-        if (data.getBoolean("paused")) { status = "已达限批或暂停"; return; }
-        boolean quoted = progress() > 0;
-        demand = quoted ? data.getInt("TechWatts") : next.watts;
-        duration = quoted ? Math.ceilDiv(data.getInt("TechTicks"),data.getInt("TechStep"))
-                : Math.ceilDiv(next.ticks,next.step);
+    boolean supplied(Recipe recipe) {
         for (Part item : recipe.inputs)
             if (!stock.inputs(item.key, item.amount, false)) {
                 missing = item.key;
                 status = "等待原料";
-                return;
+                return false;
             }
-        Part take = recipe.consume, give = recipe.produce;
+        Part take = recipe.consume;
         if (take != null && (!take.key.equals(liquid("In")) || volume("In") < take.amount)) {
-            status = "缺少流体"; return;
+            status = "缺液体"; return false;
         }
+        return true;
+    }
+
+    void charge(Recipe recipe) {
+        for (Part item : recipe.inputs)
+            if (!item.retained) stock.inputs(item.key, item.amount, true);
+        if (recipe.consume != null) drain("In", recipe.consume.amount);
+        data.putBoolean("TechConsumed",true);
+        data.putBoolean("TechBatchFixed",true);
+    }
+
+    void process(Recipe recipe, Rate next) {
+        running = false;
+        missing = null;
+        demand = duration = 0;
+        if (data.getBoolean("paused")) { status = "批数做满或已暂停"; return; }
+        boolean quoted = progress() > 0;
+        demand = quoted ? data.getInt("TechWatts") : next.watts;
+        duration = quoted ? Math.ceilDiv(data.getInt("TechTicks"),data.getInt("TechStep"))
+                : Math.ceilDiv(next.ticks,next.step);
+        Part give = recipe.produce;
+        // Prior versions charged on completion. Such a batch must still pay once,
+        // at its first powered step, even when its progress is already nonzero.
+        boolean charge = !quoted || !data.getBoolean("TechConsumed");
+        if (charge && !supplied(recipe)) return;
         for (int i = 0; i < recipe.outputs.size(); i++) {
             Part part = recipe.outputs.get(i);
             if (stock.room(6+i,part.key,part.capacity) < part.amount) { status = "输出已满"; return; }
@@ -188,6 +213,7 @@ final class Work {
             lock(recipe.key, next);
             data.putInt("current", data.getInt("locked"));
         }
+        if (charge) charge(recipe);
         pay(demand);
         running = true;
         status = "生产中";
@@ -196,8 +222,6 @@ final class Work {
             data.putInt("progress", done);
             return;
         }
-        for (Part item : recipe.inputs) stock.inputs(item.key, item.amount, true);
-        if (take != null) drain("In", take.amount);
         for (int i = 0; i < recipe.outputs.size(); i++) {
             Part part = recipe.outputs.get(i);
             stock.add(6+i, part.key, part.amount, part.capacity);
@@ -211,6 +235,7 @@ final class Work {
             if (limit == 1) data.putBoolean("paused", true);
         }
         for (String field : List.of("TechJob","TechTicks","TechWatts","TechStep","TechModule",
-                                    "TechBatchImprove","TechBatchTier")) data.remove(field);
+                                    "TechBatchImprove","TechBatchTier","TechConsumed","TechBatchFixed","TechHeld"))
+            data.remove(field);
     }
 }

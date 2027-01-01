@@ -58,8 +58,9 @@ public final class FieldPlan {
     static String researchCode(){
         if(active==null)return "";
         return switch(active.diagram.icon){
-            case "trial_bench"->active.step<2?"M0":active.step==4?"M1":"D01";
-            case "haul_head"->switch(active.step){case 3->"M4";case 4->"M2";default->"M5";};
+            case "trial_bench"->active.step<2?"M0":active.step==4?"D02":"D01";
+            case "haul_head"->active.step==3||active.step==4?"M4":"M5";
+            case "greenhouse"->"D03";
             default->"";
         };
     }
@@ -90,10 +91,10 @@ public final class FieldPlan {
         if(!ClientChunks.loaded(level,ore))return "";
         var drill=level.getBlockState(ore.above());
         if(Mill.key(drill).equals("turbo_drill")&&Mill.anchor(ore.above(),drill).equals(ore.above()))
-            return "保留涡轮钻机，电口需 160 FE/t。第一课只教普通钻机，星辉请看第 15 节。";
+            return "这台涡轮钻机留着用，电力接口要供 160 FE/t。本节只讲普通钻机，采星辉见第 15 节。";
         if(level.getBlockState(ore).getBlock() instanceof dev.frontier.field.DepositBlock deposit
                 &&deposit.seam.ticks(false,1)==0)
-            return "这里需涡轮钻机和 160 FE/t。星辉看第 15 节，第一课请选铁、铜等普通矿。";
+            return "这个矿点要用涡轮钻机，耗电 160 FE/t。采星辉见第 15 节，本节请选铁、铜等普通矿。";
         return "";
     }
     // The first block is the normal pin. An unambiguous machine in a mill
@@ -136,7 +137,7 @@ public final class FieldPlan {
         var state=mc.level.getBlockState(target);
         Direction heading=mc.player.getDirection();
         int pin=machinePin(d,state);
-        if(pin==-2)return "图中有多台同型机器，请瞄准第一格或图中独有的机型定位。";
+        if(pin==-2)return "图里有几台同样的机器。请瞄准第一格，或图中只出现一次的机型来定位。";
         if(pin>=0){
             var anchor=Mill.anchor(target,state);
             if(!ClientChunks.loaded(mc.level,anchor)||!Mill.sameAssembly(state,mc.level.getBlockState(anchor)))
@@ -146,7 +147,7 @@ public final class FieldPlan {
             var delta=d.blocks.get(pin).anchor().subtract(d.blocks.getFirst().anchor());
             target=anchor.subtract(delta.rotate(rotationFor(heading)));
             if(first.key().endsWith("_deposit")&&(!ClientChunks.loaded(mc.level,target)
-                    ||!matchesDeposit(first,mc.level.getBlockState(target))))return "图中矿点与现场不符，请对准露天资源点定位。";
+                    ||!matchesDeposit(first,mc.level.getBlockState(target))))return "眼前的矿和图里不一样，请对准一个露天资源点定位。";
         }else if(first.key().endsWith("_deposit")){
             if(Mill.key(state).endsWith("drill")){
                 target=Mill.anchor(target,state).below();
@@ -227,7 +228,7 @@ public final class FieldPlan {
         var v=closest.pos.subtract(plan.origin);
         var terms=new StringBuilder("图解  ");
         boolean wrongMirror=plan.mirrored!=active.diagram.mirrored;
-        if(distance==0)terms.append(wrongMirror?"镜像不符":"白点吻合");
+        if(distance==0)terms.append(wrongMirror?"左右镜像不对":"白点已对上");
         else {
             if(v.getX()!=0)terms.append(v.getX()>0?"东":"西").append(Math.abs(v.getX())).append(" ");
             if(v.getZ()!=0)terms.append(v.getZ()>0?"南":"北").append(Math.abs(v.getZ())).append(" ");
@@ -236,8 +237,8 @@ public final class FieldPlan {
         int turns=Math.floorMod(Mill.rotation(closest.facing)-Mill.rotation(plan.face),4);
         if(wrongMirror)terms.append("  ·  ").append(MillPreview.mirrorKeyName()).append(active.diagram.mirrored?" 开镜像":" 关镜像");
         if(turns>0)terms.append("  ·  ").append(rotate).append(" ×").append(turns).append(" 朝").append(Lesson.compass(closest.facing));
-        else if(distance==0&&!wrongMirror&&plan.clear())terms.append("  ·  右击安装");
-        else if(distance!=0)terms.append("  ·  潜行精调");
+        else if(distance==0&&!wrongMirror&&plan.clear())terms.append("  ·  右击放置");
+        else if(distance!=0)terms.append("  ·  潜行微调");
         return terms.toString();
     }
     private Map<BlockPos,BlockState> blocks(Cell c){
@@ -267,6 +268,7 @@ public final class FieldPlan {
         // camera and pass the foreground back to the real held-item preview.
         for(Cell c:active.visible){
             if(c.color!=FREE||c.hull.contains(eye)||c.hull.distanceToSqr(eye)>28*28||!event.getFrustum().isVisible(c.hull))continue;
+            if(c.part.rise()!=0&&routing(mc))continue;
             if(!c.part.large()&&c.part.state().getRenderShape()!=RenderShape.MODEL)continue;
             if(translucent==null)translucent=source.getBuffer(type);
             var blocks=active.ghosts.computeIfAbsent(c.part,k->active.blocks(c));
@@ -320,16 +322,16 @@ public final class FieldPlan {
     // and rotated orientation while ignoring animation, fill and lighting changes.
     private Check large(Minecraft mc,BlockPos at,Lesson.Part part,Direction face){
         Level level=mc.level;
-        if(outside(level,at))return new Check(BLOCKED,at,"越界");
+        if(outside(level,at))return new Check(BLOCKED,at,"超出范围");
         if(!ClientChunks.loaded(level,at))return judged(OTHER);
         var state=level.getBlockState(at);
         var design=Mill.design(part.state());
         boolean placed=state.is(part.state().getBlock());
-        if(placed&&!Mill.formed(state))return new Check(TURN,at,"旧机需重放");
+        if(placed&&!Mill.formed(state))return new Check(TURN,at,"拆掉重放");
         boolean drill=part.key().endsWith("drill");
         if(placed&&Mill.mirrored(state)!=diagram.mirrored)
-            return new Check(TURN,at,diagram.mirrored?"需要镜像机":"需要非镜像机");
-        if(placed&&Mill.facing(state)!=face)return new Check(TURN,at,drill?"对准现机重开投影":"转向后重放");
+            return new Check(TURN,at,diagram.mirrored?"要放镜像版":"要放普通版");
+        if(placed&&Mill.facing(state)!=face)return new Check(TURN,at,drill?"瞄准现有机器重开投影":"请转向后重放");
         BlockPos under=at.below();
         if(!ClientChunks.loaded(level,under))return judged(OTHER);
         BlockState base=level.getBlockState(under);
@@ -342,7 +344,7 @@ public final class FieldPlan {
             if(!base.getFluidState().is(Fluids.LAVA)||!base.getFluidState().isSource())
                 return new Check(BLOCKED,under,"下方要熔岩源");
         }else if(!placed&&!base.isFaceSturdy(level,under,Direction.UP)&&!(base.getBlock() instanceof dev.frontier.field.DepositBlock))
-            return new Check(BLOCKED,under,"锚点下需垫实");
+            return new Check(BLOCKED,under,"下方要垫实");
         if(!placed&&MillPlan.printable(mc.player,part.key(),at,face,diagram.mirrored))return judged(FREE);
         boolean unloaded=false;
         for(var c:design.cells){
@@ -354,11 +356,11 @@ public final class FieldPlan {
                 if(!design.matches(actual,c,face,diagram.mirrored))return new Check(BLOCKED,cell,"机身不完整");
             }else if(actual.hasBlockEntity()||!actual.canBeReplaced()||!actual.getFluidState().isEmpty()
                 &&!(drill&&actual.getFluidState().is(Fluids.WATER)&&actual.getFluidState().isSource())){
-                return new Check(BLOCKED,cell,"占用");
+                return new Check(BLOCKED,cell,"位置被占");
             }
         }
         if(unloaded)return judged(OTHER);
-        return placed?judged(FIT):new Check(BLOCKED,at,"检查人员或领地");
+        return placed?judged(FIT):new Check(BLOCKED,at,"有人挡住或没权限");
     }
     private int single(Level level,BlockPos pos,Lesson.Part p,Direction face){
         if(outside(level,pos))return BLOCKED;
@@ -385,6 +387,7 @@ public final class FieldPlan {
             var facing=p.horizontal()?BlockStateProperties.HORIZONTAL_FACING:BlockStateProperties.FACING;
             if(s.getValue(facing)!=face)return TURN;
         }
+        if(s.getBlock() instanceof BeltBlock&&BeltSlope.rise(s)!=p.rise())return TURN;
         if(key.equals("haul_beam")||key.equals("haul_bay")){
             var mode=s.getBlock().getStateDefinition().getProperty(key.equals("haul_beam")?"shape":"port");
             if(mode!=null&&!s.getValue(mode).equals(p.state().getValue(mode)))return TURN;
@@ -402,20 +405,31 @@ public final class FieldPlan {
         if(p.large())return large(mc,pos,p,face);
         Level level=mc.level;
         int c=single(level,pos,p,face);
+        if(p.rise()!=0){
+            if(c==TURN)return new Check(TURN,pos,"检查斜坡方向");
+            if(c==FREE||c==FIT){
+                var above=pos.above();
+                if(outside(level,above))return new Check(BLOCKED,above,"斜坡超出范围");
+                if(!ClientChunks.loaded(level,above))return judged(OTHER);
+                var upper=level.getBlockState(above);
+                if(c==FREE&&!upper.canBeReplaced())return new Check(BLOCKED,above,"斜坡上方要留空");
+                if(c==FIT&&!BeltSlope.paired(level.getBlockState(pos),upper))return new Check(BLOCKED,above,"斜坡不完整");
+            }
+        }
         if(c==BLOCKED&&p.key().equals("industrial_crate"))
-            return new Check(BLOCKED,pos,"分厂要单只工业箱 · 潜行点地放单箱");
+            return new Check(BLOCKED,pos,"托管工厂要单个工业箱 · 潜行右击地面放");
         if(c==BLOCKED&&input(p)&&!outside(level,pos)&&crate(p,level.getBlockState(pos)))
             return new Check(BLOCKED,pos,level.getBlockState(pos).is(Industry.FREIGHT.get())
-                ?"异料须分箱 · 全箱共用库存":"异料须分箱 · 潜行点地放单箱");
+                ?"不同材料要分箱 · 整箱共用库存":"不同材料要分箱 · 潜行右击地面放单箱");
         if(p.key().equals("pylon")&&(c==FREE||c==FIT)){
             for(int n=1;n<=3;n++){
                 var here=pos.above(n);
-                if(outside(level,here))return new Check(BLOCKED,here,"塔身越界");
+                if(outside(level,here))return new Check(BLOCKED,here,"塔身超出范围");
                 var state=level.getBlockState(here);
                 if(c==FIT){
                     if(!state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(Industry.id("pylon_column"))))
                         return new Check(BLOCKED,here,"塔身不完整");
-                }else if(!state.canBeReplaced())return new Check(BLOCKED,here,"塔身占用");
+                }else if(!state.canBeReplaced())return new Check(BLOCKED,here,"塔身位置被占");
             }
         }
         return judged(c);
@@ -510,16 +524,40 @@ public final class FieldPlan {
             outlineBox(pose,out,AABB.ofSize(marker,d.getStepX()==0?.26:.05,.26,d.getStepZ()==0?.26:.05),0xffffff,.98f);
         }
     }
+    private static boolean routing(Minecraft mc){
+        return mc.player!=null&&mc.player.getMainHandItem().getItem() instanceof dev.frontier.field.RouterItem;
+    }
+    private void practice(PoseStack pose,VertexConsumer out){
+        var cue=diagram.steps.get(step).cue();
+        if(cue==GuideLayout.Cue.NONE||cue==GuideLayout.Cue.LOW)return;
+        var low=root.offset(diagram.blocks.getFirst().anchor().rotate(rotation));
+        var high=root.offset(diagram.blocks.get(1).anchor().rotate(rotation));
+        if(cue==GuideLayout.Cue.HIGH){
+            for(int y=low.getY();y<high.getY();y++)outlineBox(pose,out,new AABB(high.atY(y)).deflate(.035),OTHER,.64f);
+            return;
+        }
+        if(cue==GuideLayout.Cue.FINISH&&correct==total)return;
+        // Only mark the actual host face here. The held router draws the live,
+        // collision-tested route, including the player's choice of shaft or slope.
+        boolean start=cue==GuideLayout.Cue.START;
+        var side=start?ahead:ahead.getOpposite();
+        var mid=(start?low:high).getCenter().relative(side,.516);
+        for(double span:new double[]{.78,.67,.2})
+            outlineBox(pose,out,AABB.ofSize(mid,side.getStepX()==0?span:.023,span,side.getStepZ()==0?span:.023),start?0xffad51:FIT,1);
+    }
     private void outline(RenderLevelStageEvent e,VertexConsumer out){
         var pose=e.getPoseStack();var eye=e.getCamera().getPosition();
         pose.pushPose();pose.translate(-eye.x,-eye.y,-eye.z);
+        practice(pose,out);
         for(var cell:visible){
             var p=cell.pos;
             if(!e.getFrustum().isVisible(cell.hull.inflate(.1)))continue;
+            int rise=cell.part.rise();
+            if(rise!=0&&(cell.color==FREE||cell.color==FIT)&&routing(Minecraft.getInstance()))continue;
             boolean picked=cell==focus;
             var box=cell.hull.inflate(cell.color==FREE?-.028:.012);
             if(cell.part.state().getBlock() instanceof LineBlock b&&(b.basic||b.key.equals("pipe"))&&cell.facing.getAxis().isHorizontal())
-                box=box.setMaxY(p.getY()+.46);
+                box=box.setMaxY(p.getY()+.46+Math.abs(rise));
             outlineBox(pose,out,box,cell.color,picked?1f:cell.color==FIT?.35f:.83f);
             if(picked)outlineBox(pose,out,box.inflate(.02),0xffffff,.85f);
             if(cell.part.large()){
@@ -530,7 +568,7 @@ public final class FieldPlan {
                     if(port==focusPort)outlineBox(pose,out,mark.inflate(.04),0xffffff,.96f);
                 }
             }else if(cell.facing!=null&&cell.color!=FIT){
-                var d=cell.facing;Vec3 tip=box.getCenter().relative(d,.43);
+                var d=cell.facing;Vec3 tip=box.getCenter().relative(d,.43).add(0,.43*rise,0);
                 outlineBox(pose,out,AABB.ofSize(tip,d.getStepX()==0?.26:.05,d.getStepY()==0?.26:.05,
                     d.getStepZ()==0?.26:.05),0xffc569,.99f);
             }
@@ -562,10 +600,21 @@ public final class FieldPlan {
         String detail;
         int color=FREE;
         String help=IndustryClient.GUIDE.getTranslatedKeyMessage().getString()+" 图解  ·  Alt + 滚轮换步  ·  "
-            +IndustryClient.PLAN.getTranslatedKeyMessage().getString()+" 备料  ·  "+(diagram.mirrored?"图东朝":"向")+Lesson.compass(ahead);
-        if(focus!=null){
+            +IndustryClient.PLAN.getTranslatedKeyMessage().getString()+" 备料  ·  "+(diagram.mirrored?"图中东面朝":"向")+Lesson.compass(ahead);
+        var cue=diagram.steps.get(step).cue();
+        if(cue.hands()){
+            detail=switch(cue){
+                case START->"主手布线仪，副手传送带 · 右击橙框";
+                case AIM->"瞄准绿框 · 看预览是否为 3 段斜坡";
+                default->"潜行右击绿框换路线，朝空气潜行右击取消";
+            };
+            color=cue==GuideLayout.Cue.START?0xffad51:FIT;
+        }else if(cue==GuideLayout.Cue.FINISH&&conflicts+pending+turn==0){
+            detail=correct==total?"斜带已接好 · 打开高桶检查圆石":"看到 3 段斜坡时，松开潜行右击高桶绿框";
+            color=FIT;
+        }else if(focus!=null){
             color=focus.color;
-            detail=switch(color){case FIT->"吻合";case BLOCKED->"占用";case TURN->"检查朝向或模式";case OTHER->"待加载";default->"待放";};
+            detail=switch(color){case FIT->"已对上";case BLOCKED->"位置被占";case TURN->"检查朝向或模式";case OTHER->"未加载";default->"还没放";};
             if(!focus.reason.isEmpty())detail=focus.reason;
             detail+="  "+focus.name;
             if(focus.fault!=null)help="检查 "+focus.fault.toShortString()+"  ·  Alt + 滚轮换步";
@@ -574,28 +623,35 @@ public final class FieldPlan {
                 help=Lesson.connection(focusPort)+"  ·  接在 "+
                     focusPort.pos().relative(focusPort.face()).toShortString();
             }else if(focus.part.large()){
-                help="锚点 "+focus.pos.toShortString()+"  ·  "+focus.part.dimensions()+"  ·  "
+                help="放置点 "+focus.pos.toShortString()+"  ·  "+focus.part.dimensions()+"  ·  "
                     +MillPreview.keyName()+" 转向  "+MillPreview.mirrorKeyName()+" 镜像";
             }
          }else if(total==0){
             boolean cut=diagram.cables.stream().anyMatch(c->c.removal()==step);
             long spans=diagram.cables.stream().filter(c->c.step()==step).count();
-            detail=cut?"拆红线 · 右击一端，再潜行右击另一端":spans>0?"用架线盘接 "+spans+" 跨 · 备导线 "+spans+" 根":
-                diagram.icon.equals("haul_head")&&step+1==diagram.steps.size()?"母站存足 2,944 FE · 单圈试车 · 查收 16 圆石":
-                diagram.icon.equals("haul_head")?"在母站挂车配货，再验线、登记":diagram.instructions(step);
+            detail=cut?"拆掉红线 · 右击一端，再潜行右击另一端":spans>0?"用架线盘接 "+spans+" 段 · 需导线 "+spans+" 根":
+                diagram.icon.equals("haul_head")&&step+1==diagram.steps.size()?"母站存够 2,944 FE，单圈试车后收 16 圆石":
+                diagram.icon.equals("haul_head")?"在母站放车装货，再验线、登记":diagram.instructions(step);
             color=cut?0xff7959:TURN;
         }
         else if(pending>0){
             color=OTHER;
-            detail="待加载 "+pending+"  ·  吻合 "+correct+"/"+total+"  ·  冲突 "+conflicts;
+            detail="待加载 "+pending+"  ·  已对上 "+correct+"/"+total+"  ·  冲突 "+conflicts;
             help="靠近蓝灰色轮廓，或调高渲染距离";
         }
-        else detail="吻合 "+correct+"/"+total+"  ·  冲突 "+conflicts+"  ·  待调整 "+turn;
-        int left=7,top=g.guiHeight()-95;
+        else detail="已对上 "+correct+"/"+total+"  ·  冲突 "+conflicts+"  ·  待调整 "+turn;
+        // Router notifications use the vanilla action bar near the bottom.
+        // Keep a compact step below its preview HUD (y=42..84), above the crosshair.
+        boolean compact=routing(mc)&&(cue.hands()||cue==GuideLayout.Cue.FINISH);
+        if(compact){
+            label="图解 "+(page+1)+"  ·  "+(step+1)+"/"+diagram.steps.size()+"  ·  Alt + 滚轮换步";
+            help="";
+        }
+        int left=compact?8:7,top=compact?88:g.guiHeight()-95,height=compact?29:41;
         int width=Math.min(g.guiWidth()-14,Math.max(mc.font.width(label),Math.max(mc.font.width(detail),mc.font.width(help)))+14);
-        dev.frontier.client.FrontierUi.hud(g,left,top,width,41);g.fill(left+2,top+2,left+4,top+39,0xff000000|color);
+        dev.frontier.client.FrontierUi.hud(g,left,top,width,height);g.fill(left+2,top+2,left+4,top+height-2,0xff000000|color);
         g.drawString(mc.font,mc.font.plainSubstrByWidth(label,width-10),left+7,top+5,0xfff1f6ef,false);
         g.drawString(mc.font,mc.font.plainSubstrByWidth(detail,width-10),left+7,top+17,0xff000000|color,false);
-        g.drawString(mc.font,mc.font.plainSubstrByWidth(help,width-10),left+7,top+29,0xffacc5d0,false);
+        if(!compact)g.drawString(mc.font,mc.font.plainSubstrByWidth(help,width-10),left+7,top+29,0xffacc5d0,false);
     }
 }

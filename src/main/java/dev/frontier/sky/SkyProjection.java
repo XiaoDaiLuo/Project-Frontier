@@ -111,11 +111,11 @@ public final class SkyProjection {
         return !q.ground || q.count>0 ? RED : TEAL;
     }
     private static String status(Probe q) {
-        if (!q.valid) return "主世界 · 请检查高度或边界";
-        if (!q.loaded) return "请靠近中控 · 等周围区块加载";
+        if (!q.valid) return "只能在主世界建，请检查高度或世界边界";
+        if (!q.loaded) return "请走近中控台，等周围区块加载";
         if (!q.ground) return "中控台下方需要支撑";
-        if (q.count>0) return (q.building?"异常 ":"阻挡 ")+q.count+" 格 · "+q.center.offset(q.conflicts.getFirst()).toShortString();
-        return q.building?"蓝图吻合 · 右击复查工地":"净空通过 · 右击核对领地";
+        if (q.count>0) return (q.building?"出问题 ":"阻挡 ")+q.count+" 格 · "+q.center.offset(q.conflicts.getFirst()).toShortString();
+        return q.building?"已建部分正确 · 右击再检查工地":"空间够用 · 右击检查领地";
     }
     private static void box(PoseStack poses,VertexConsumer out,AABB area,int rgb,float a) {
         LevelRenderer.renderLineBox(poses,out,area,((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,a);
@@ -159,8 +159,8 @@ public final class SkyProjection {
         if (q==null || mc.getDebugOverlay().showDebugScreen()) return;
         boolean chart=mc.player.getMainHandItem().is(Sky.CHART.get());
         String status=status(q);
-        String title=(chart && pin!=null?"已钉住":"天穹勘察")+"  "+q.center.toShortString()+"   69×69×57";
-        String action=!chart?"放置中控台 · 手持飞行记录登记":pin!=null?"潜行右击解除 · 北港标金色":"右击钉住投影 · 可沿工地走查";
+        String title=(chart && pin!=null?"预览已固定":"天穹勘察")+"  "+q.center.toShortString()+"   69×69×57";
+        String action=!chart?"放下中控台，拿飞行记录右击登记":pin!=null?"潜行右击取消预览，金色是北港":"右击固定预览，再绕工地看一圈";
         var g=e.getGuiGraphics();
         int width=Math.min(g.guiWidth()-18,14+Math.max(mc.font.width(status),Math.max(mc.font.width(title),mc.font.width(action))));
         dev.frontier.client.FrontierUi.hud(g,7,7,width,42);

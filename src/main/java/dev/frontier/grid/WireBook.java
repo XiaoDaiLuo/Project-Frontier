@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,6 +39,7 @@ final class WireBook {
     private final Set<End> disputed = new LinkedHashSet<>();
     private WireJournal journal;
     private boolean busy;
+    private long topology;
 
     private record End(String dimension, BlockPos pos) {}
     private static End end(WireNode node) {
@@ -188,6 +191,23 @@ final class WireBook {
         return spans == null ? null : spans.get(b);
     }
 
+    long topology() { return topology; }
+
+    /** The authoritative paid (or verified legacy) edges. The caller only iterates this view. */
+    Map<BlockPos, UUID> leads(String dimension, BlockPos pos) {
+        return index.getOrDefault(new End(dimension, pos), Map.of());
+    }
+
+    /** Before placement stamps, a wild span's payment may be its only surviving ownership evidence. */
+    @Nullable UUID payer(WireNode node) {
+        for (var edge : node.serials.entrySet()) {
+            if (!matches(edge.getValue(), node, edge.getKey())) continue;
+            CompoundTag span = active.getCompound(edge.getValue().toString());
+            if (span.hasUUID("Owner")) return span.getUUID("Owner");
+        }
+        return null;
+    }
+
     boolean matches(UUID id, String dimension, BlockPos a, UUID placement, BlockPos b) {
         if (id == null || disputed.contains(new End(dimension, a))) return false;
         CompoundTag tag = active.getCompound(id.toString());
@@ -221,6 +241,7 @@ final class WireBook {
         if (missing.links.size() >= missing.kind.maxLinks()) return false;
         missing.attach(left ? pa : pb, id);
         missing.changed();
+        topology++;
         return true;
     }
 
@@ -237,7 +258,7 @@ final class WireBook {
         }
     }
 
-    /** Upgrade an already reciprocal r3 pair during M2 inspection. No materials or refund rights. */
+    /** Upgrade an already reciprocal legacy pair. No materials or refund rights. */
     UUID identify(WireNode a, WireNode b) {
         UUID id = id(a, b.getBlockPos());
         if (id != null) return id;
@@ -250,6 +271,7 @@ final class WireBook {
     private void commit(WireNode a, WireNode b, UUID id, CompoundTag tag) {
         active.put(id.toString(), tag);
         index(id, tag);
+        topology++;
         a.attach(b.getBlockPos(), id);
         b.attach(a.getBlockPos(), id);
         IndustryLedger.dirty(server);
@@ -259,14 +281,18 @@ final class WireBook {
 
     /** No client quantities. Reservations and mirror writes run in the same serialized server action. */
     @Nullable Component join(ServerPlayer player, WireNode a, WireNode b, int source) {
-        if (busy || disputed.contains(end(a)) || disputed.contains(end(b))
+        ServerLevel level = player.serverLevel();
+        if (busy || a == b || a.getLevel() != level || b.getLevel() != level
+                || a.isRemoved() || b.isRemoved() || !WireNode.within(a, b)
+                || a.links.size() >= a.kind.maxLinks() || b.links.size() >= b.kind.maxLinks()
+                || disputed.contains(end(a)) || disputed.contains(end(b))
                 || id(a, b.getBlockPos()) != null || a.links.contains(b.getBlockPos()) || b.links.contains(a.getBlockPos()))
             return Wiring.text("conflict");
         if (source != source(player) || source < FREE || source > TEAM) return Wiring.text("changed");
-        if (source == TEAM) {
-            UUID team = IndustryLedger.team(player);
-            if (team == null || !a.owned(player.serverLevel(), team) || !b.owned(player.serverLevel(), team))
-                return Wiring.text("team_land");
+        if (!a.canModify(player) || !b.canModify(player)) return Wiring.text("team_land");
+        if (level.dimension() == Level.OVERWORLD) {
+            TowerNetwork network = Wiring.get(level).network;
+            if (!network.mayJoin(level, a) || !network.mayJoin(level, b)) return Wiring.text("conflict");
         }
         busy = true;
         try {
@@ -286,6 +312,8 @@ final class WireBook {
                 }
             }
             commit(a, b, id, payment);
+            if (level.dimension() == Level.OVERWORLD)
+                Wiring.get(level).network.linked(level, a, b, player.getUUID());
             return null;
         } finally {
             busy = false;
@@ -308,6 +336,7 @@ final class WireBook {
         unindex(new End(dim, a), b);
         unindex(new End(dim, b), a);
         active.remove(key);
+        topology++;
         // A stale peer or an older copy of its chunk may reappear years
         // later. This tombstone never carries a second issuance right.
         closed.putInt(key, tag.getInt("Source"));
@@ -363,15 +392,17 @@ final class WireBook {
         int paid = 0, pending = 0;
         UUID team = IndustryLedger.team(player);
         for (int source = BAG; source <= TEAM; source++) {
-            if (source == TEAM && team == null) continue;
-            Account owner = new Account(source == TEAM ? team : player.getUUID(), source);
-            Set<UUID> ids = waiting.get(owner);
-            if (ids == null) continue;
-            for (UUID id : ids.stream().limit(64).toList()) {
-                CompoundTag tag = owed.getCompound(id.toString());
-                if (refund(id, tag)) paid++;
+            // Wire bought by an earlier team of the same people is owed to the team they form now.
+            for (Account owner : List.copyOf(waiting.keySet())) {
+                if (owner.source() != source || (source == TEAM ? !IndustryLedger.same(owner.owner(), team)
+                        : !owner.owner().equals(player.getUUID()))) continue;
+                Set<UUID> ids = waiting.get(owner);
+                for (UUID id : ids.stream().limit(64).toList()) {
+                    CompoundTag tag = owed.getCompound(id.toString());
+                    if (refund(id, tag)) paid++;
+                }
+                pending += ids.size();
             }
-            pending += ids.size();
         }
         return Wiring.text("collected", paid, pending);
     }

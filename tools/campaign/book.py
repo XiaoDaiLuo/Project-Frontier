@@ -24,14 +24,19 @@ LEGACY_GOAL_DIGEST = '3776153a9abc998834172e1df1882328aeb5690d361bc8ab1ab126c375
 # 1.2 adds research, materials storage and building guidance to 65 existing descriptions.
 # 1.2.0-beta.2 clarifies machine handedness, hotkeys and the alignment preview.
 # 1.2.3 explains the crafting terminal, shared stock and chunk claim limits.
+# 1.2.4 rewrites the whole book in plain Chinese, drops 27 redundant optional quests and adds
+# the trial bench, M0, M1 and D01-D15 as quests of their own. IDs of kept quests are unchanged.
+REWRITE_DIGEST = '1b966465ba662cba8b34ff88e265cd91f1747aed784c6133a5b3179985fdf77f'
+# 1.2.6 updates control, storage and upload instructions. Keep every prior quest and reward ID.
+CONTROLS_126_DIGEST = 'a41d8e833c822df688ca8310e60284d2ab9b099fd81776b09d5466dec4d640e2'
 TERMINAL_TEXT_DIGEST = 'dae20c359cd89791631b5f2b3fbed4fe45e45c513d8a4edeccc55f2ef731d10b'
 MIRROR_TEXT_DIGEST = 'c0896a3f4c766a00a507c0faf361c26f7cb112867e196318c1b9448568b71f6b'
 RESEARCH_TEXT_DIGEST = '8cb4ec2d43ba372e443010e5bb4ae096aab5b49950c59291cfb5978bb7fb939b'
 CAPACITY_TEXT_DIGEST = '20d9c830af12d9ebdf6a0b7bca697a71f446bb09b6b637519ca84e938d750afb'
 FREIGHT_TEXT_DIGEST = 'ebb0f7f372dc42295d97eb43137c008beca64f9e58787a1b6eee5cc49903e8df'
 MAINTENANCE_DIGEST = '5ac15779fa86e60221a522513fec8625d89193bfdc29e4e8731ff1e2fd1f482c'
-LEGACY_COUNTS = (262,319,343,231)
-SKY_COUNTS = (278,335,359,231)
+LEGACY_COUNTS = (253,308,332,222)
+SKY_COUNTS = (269,324,348,222)
 SKY_CHAPTER = 'chapters/sky.snbt'
 NS = {'m':'minecraft', 'b':'framedblocks', 's':'storagedrawers', 'q':'ftbquests'}
 IDENT = re.compile(r'[a-z0-9_.-]+:[a-z0-9_./-]+')
@@ -127,7 +132,7 @@ def check_book(tree):
             assert tree[lang][prefix+'quest_subtitle']==label+'  ·  天穹枢纽'
         assert book_counts(tree)==SKY_COUNTS
     assert sum(name.startswith('chapters/') for name in prior)==17 and book_counts(prior)==LEGACY_COUNTS
-    assert signature(prior) in (LEGACY_DIGEST, LEGACY_GOAL_DIGEST, MAINTENANCE_DIGEST, FREIGHT_TEXT_DIGEST, CAPACITY_TEXT_DIGEST, RESEARCH_TEXT_DIGEST, MIRROR_TEXT_DIGEST, TERMINAL_TEXT_DIGEST),'A pre-existing chapter or translation changed'
+    assert signature(prior) in (LEGACY_DIGEST, LEGACY_GOAL_DIGEST, MAINTENANCE_DIGEST, FREIGHT_TEXT_DIGEST, CAPACITY_TEXT_DIGEST, RESEARCH_TEXT_DIGEST, MIRROR_TEXT_DIGEST, TERMINAL_TEXT_DIGEST, REWRITE_DIGEST, CONTROLS_126_DIGEST),'A pre-existing chapter or translation changed'
     return book_counts(tree)
 
 @dataclass
@@ -172,7 +177,7 @@ def q(name,x,y,title,target,deps,reward,desc,*,image='',opt=False,gate=False):
     kind = 'gate' if gate else 'extra' if opt else 'route'
     if target.startswith('!'): kind = 'ship'
     if target.startswith('?') and not gate: kind = 'note'
-    first = target.split()[0].lstrip('!^@').split('*')[0]
+    first = target.split()[0].lstrip('!^@#').split('*')[0]
     image = image or first
     key(image)
     node = Node(name,x,y,title,target,deps.split(),reward,desc.split('|'),image,kind,opt)
@@ -191,6 +196,10 @@ def task(node,symbol,translations):
     elif symbol.startswith('^'):
         obj.update(type='observation',observation_type='block',to_observe=key(symbol[1:]),timer=10)
         translations[f"task.{obj['id']}.title"]='靠近方块，用准星对准半秒'
+    elif symbol.startswith('#'):
+        # Hidden vanilla advancement, granted by StudyAwards once the team's study is finished.
+        obj.update(type='advancement',advancement='frontier:study/'+symbol[1:].lower(),criterion='')
+        translations[f"task.{obj['id']}.title"]='在试验台完成研究 '+symbol[1:]
     elif symbol.startswith('%'):
         obj.update(type='dimension',dimension=key(symbol[1:]))
     elif symbol.startswith('!FE*'):
@@ -231,7 +240,7 @@ def graph():
             depth[n.name]=1+max([depth[d] for d in n.dependencies] or [0])
             assert all(x.startswith('!') == (n.kind=='ship') for x in n.target.split()), n.name
             assert len(n.target.split())==len(set(n.target.split())),n.name
-            assert all(z.strip() for z in n.desc) and len(n.desc)>=2,n.name
+            assert all(z.strip() for z in n.desc) and n.desc,n.name
             for a in p.quests:
                 if n==a: continue
                 assert dist((n.x*1.6,n.y*1.52),(a.x*1.6,a.y*1.52))>=1.17, (n.name,a.name)
@@ -309,20 +318,20 @@ def write():
             desc=[]
             station=n.target.startswith(('!FE*','!L/'))
             if n.kind=='ship':
-                desc.append('&6接入任务屏幕，按实际输送量累计。' if station else '&6交付会消耗物品，可分批上交。')
+                desc.append('&6这一单要用任务屏幕收货，送进去多少算多少。' if station else '&6提交会收走物品，可以分几次交。')
             if p.name=='sky':
-                desc.append('&3首航后工程 · 任务书只登记成果。')
+                desc.append('&3首航之后的大工程：任务书只记录完成情况。')
             elif n.optional:
-                desc.append('&3选修 · 主线可跳过，有前置时按连线完成。')
+                desc.append('&3选做任务：主线可以跳过。')
             for j,para in enumerate(n.desc):
                 if j: desc.append('')
-                desc.append(para)
+                desc.extend(para.split('\n'))
             if n.kind=='ship' and not station:
-                desc.extend(['','&7把货放入物品栏，点左侧物品图标，再点提交。留出自用库存。'])
+                desc.extend(['','&7把物品放进背包，点左侧物品图标，再点提交。记得给自己留够用的。'])
             deps=[qid(d) for d in n.dependencies]
             shape={'gate':'gear','ship':'diamond','note':'rsquare','extra':'hexagon','route':'circle'}[n.kind]
             size={'gate':1.24,'ship':1.16,'note':.91,'extra':.9,'route':1.}[n.kind]
-            fields={'route':'工序','ship':'交付','gate':'里程碑','note':'手册','extra':'支线'}
+            fields={'route':'主线','ship':'交货','gate':'里程碑','note':'说明','extra':'选做'}
             subtitle=fields[n.kind] + '  ·  ' + p.title
             node=unique(dict(id=qid(n.name),x=(n.x-3)*1.6,y=n.y*1.52,size=size,shape=shape,
                      icon=icon(n.icon),dependencies=deps,
@@ -332,7 +341,7 @@ def write():
             if n.optional: node['optional']=True
             arcs={qid(dep):ARCS[dep,n.name] for dep in n.dependencies if (dep,n.name) in ARCS}
             if arcs: node['dep_control_pts']=arcs
-            if n.kind=='ship' and n.optional: subtitle='支线交付  ·  '+p.title
+            if n.kind=='ship' and n.optional: subtitle='选做交货  ·  '+p.title
             if p.name=='sky':subtitle=('终局里程碑' if n.kind=='gate' else '终局')+'  ·  '+p.title
             prefix=f'quest.{node["id"]}.'
             tr[prefix+'title']=n.title

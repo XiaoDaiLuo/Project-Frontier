@@ -1,5 +1,6 @@
 package dev.frontier.sky;
 
+import dev.frontier.core.IndustryLedger;
 import dev.frontier.grid.ClaimAccess;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -110,13 +111,14 @@ public final class SkyCore extends BlockEntity {
     SkyAssembly blueprint() { return assembly; }
     boolean allowed(ServerPlayer p) {
         return !isRemoved() && p.serverLevel() == level && ClaimAccess.canEdit(p,worldPosition)
-            && (team == null || team.equals(SkySite.team(p)));
+            && (team == null || IndustryLedger.same(team,SkySite.team(p)));
     }
     int tier() { return phase; }
     int rounds() { return rounds; }
     int onTime() { return onTime; }
     boolean lit() { return visible; }
     UUID projectId() { return project; }
+    UUID gridTeam() { return team; }
     private void dirty() {
         if (level instanceof ServerLevel w) w.blockEntityChanged(worldPosition);
     }
@@ -142,7 +144,7 @@ public final class SkyCore extends BlockEntity {
     }
     private void say(ServerPlayer p,String line) { p.displayClientMessage(Component.literal(line),false); }
     private void teamMessage(ServerLevel w,String line) {
-        for (var p : w.getServer().getPlayerList().getPlayers()) if (team.equals(SkySite.team(p))) say(p,line);
+        for (var p : w.getServer().getPlayerList().getPlayers()) if (IndustryLedger.same(team,SkySite.team(p))) say(p,line);
     }
     private void sound(ServerLevel w,BlockPos pos,float pitch) {
         w.playSound(null,pos,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,1.0f,pitch);
@@ -168,13 +170,13 @@ public final class SkyCore extends BlockEntity {
             return false;
         }
         if (project != null) {
-            say(p,"§b枢纽已登记。空手操作中控台。");
+            say(p,"§b枢纽已登记。空手右击中控台继续。");
             return false;
         }
         var credential = p.getMainHandItem();
         var data = credential.get(DataComponents.CUSTOM_DATA);
         if (!credential.is(SkyOrders.lookup("frontier:flight_record")) || data == null || !data.copyTag().hasUUID("FrontierFlight")) {
-            say(p,"§e需要远航方舟发射后签发的飞行记录。");
+            say(p,"§e需要方舟发射后得到的飞行记录。");
             return false;
         }
         var w = p.serverLevel();
@@ -194,11 +196,11 @@ public final class SkyCore extends BlockEntity {
         retry = 0;
         dirty();
         sound(w,worldPosition,1.35f);
-        say(p,"§b已登记飞行记录，原件保留。空手打开中控台，确认施工后请避开蓝图。");
+        say(p,"§b飞行记录已登记，物品不收走。空手打开中控台确认开工，之后请站到建筑范围外。");
         return true;
     }
     private boolean transferable(ServerPlayer p,UUID destination) {
-        return project!=null && destination!=null && !destination.equals(team)
+        return project!=null && destination!=null && !IndustryLedger.same(destination,team)
             && p.getUUID().equals(founder) && (founder.equals(team) || SkySite.dissolved(team))
             && !isRemoved() && level==p.serverLevel()
             && ClaimAccess.canEdit(p,worldPosition) && p.canInteractWithBlock(worldPosition,1.0)
@@ -206,8 +208,8 @@ public final class SkyCore extends BlockEntity {
     }
     void explainOwner(ServerPlayer p) {
         if (transferable(p,SkySite.team(p))) {
-            say(p,"§e项目属于个人或已解散的队伍。请持原飞行记录右击中控台，申请移交给当前队伍。");
-        } else say(p,"§e你不在工程队伍中。原团队存续时，离队成员不能转走工程。");
+            say(p,"§e这个工程属于个人队或已解散的队伍。拿原来的飞行记录右击中控台，可申请移交给当前队伍。");
+        } else say(p,"§e你不在这个工程的队伍里。原队伍还在时，离队的人不能把工程带走。");
     }
     private void offerHandover(ServerPlayer p) {
         UUID next=SkySite.team(p);
@@ -224,9 +226,9 @@ public final class SkyCore extends BlockEntity {
         if (!problem.good()) { say(p,problem.text()); return; }
         proposedTeam=next;
         proposalEnds=p.serverLevel().getGameTime()+600;
-        say(p,"§6准备把工程及全部受电器移交给当前队伍。移交后离队将失去使用权。");
+        say(p,"§6即将把工程和全部受电器移交给当前队伍。移交后你离队就不能再用。");
         if (assembly.removing) say(p,"§c此工程已经开始拆除。移交后只会继续拆除，无法撤销。");
-        say(p,"§e确认请在 30 秒内主手持天穹勘察图，潜行右击同一中控台。放弃请等待超时。");
+        say(p,"§e要确认，请在 30 秒内主手拿天穹勘察图，潜行右击同一座中控台；不想移交就等时间过去。");
     }
     void confirmHandover(ServerPlayer p) {
         if (proposedTeam==null || !p.getUUID().equals(founder) || !p.isShiftKeyDown()
@@ -235,12 +237,12 @@ public final class SkyCore extends BlockEntity {
         proposedTeam=null;
         var w=p.serverLevel();
         if (w.getGameTime()>proposalEnds || !next.equals(SkySite.team(p)) || !transferable(p,next)) {
-            say(p,"§e移交已失效，请重新核对队伍和原飞行记录。"); return;
+            say(p,"§e移交请求已过期，请重新核对队伍和原飞行记录。"); return;
         }
         var problem=limits(w,worldPosition,assembly.sections,next,p);
         if (!problem.good()) { say(p,problem.text()); return; }
         if (!ReceiverLedger.get(w).handover(project,team,next)) {
-            say(p,"§e受电器正在变更，未移交工程。"); return;
+            say(p,"§e有受电器正在变动，这次没有移交。"); return;
         }
         team=next;
         retry=0;
@@ -322,9 +324,9 @@ public final class SkyCore extends BlockEntity {
                     SkyChronicle.get(w).finish(team,project,flight,worldPosition,onTime,days[3]);
                     teamMessage(w,"§6天穹枢纽并网！24 片集光帆在轨，准点 "+onTime+" 轮。到中控台领取勋章和受电器。");
                 } else {
-                    teamMessage(w,"§b"+PHASE.get(phase-1)+"竣工，已开放「"+PHASE.get(phase)+"」。中控台可领取回执。");
+                    teamMessage(w,"§b"+PHASE.get(phase-1)+"完工，下一阶段「"+PHASE.get(phase)+"」已开放。回执可到中控台领取。");
                 }
-            } else teamMessage(w,"§b八座操作港已竣工。先交付联运凭证，再接入物料、流体和电力。");
+            } else teamMessage(w,"§b八座操作港建好了。先交联运纪念章，再接物品、液体和电力。");
         }
         return true;
     }
@@ -368,7 +370,7 @@ public final class SkyCore extends BlockEntity {
         fault=GOOD;
         dirty();
         sync(w);
-        teamMessage(w,"§b联试开始 · 每 30 秒联合发射一次。缺料会等候补给，已入轨的集光帆保留。");
+        teamMessage(w,"§b联合试运行开始：每 30 秒发射一次。缺料会停下来等你补，已上天的集光帆不会丢。");
         return true;
     }
     private void trial(ServerLevel w) {
@@ -395,7 +397,7 @@ public final class SkyCore extends BlockEntity {
             launchTick = w.getGameTime();
             sound(w,worldPosition,.72f+rounds*.04f);
             if (rounds==ROUNDS) connect(w,5);
-            else if ((rounds&7)==0) teamMessage(w,"§b第 "+(rounds/8)+" 组集光帆入轨 · "+rounds+" / 24");
+            else if ((rounds&7)==0) teamMessage(w,"§b第 "+(rounds/8)+" 组集光帆上天 · "+rounds+" / 24");
         }
         dirty();
     }
@@ -425,10 +427,10 @@ public final class SkyCore extends BlockEntity {
             if (!assembly.present()) {
                 if (phase==5) {
                     ReceiverLedger.get(w).retire(project,founder,flight);
-                    teamMessage(w,"§b受电器保留。原登记人可主手持勘察图、副手持原飞行记录，潜行右击空气查找退役工程的设备。");
+                    teamMessage(w,"§b受电器会保留。原登记人主手拿勘察图、副手拿原飞行记录，潜行右击空气可找回已拆工程的受电器。");
                 }
                 reset();
-                say(actor,"§b已安全拆解。可用镐收回中控台。");
+                say(actor,"§b工程已拆完。用镐可收回中控台。");
             }
             return;
         }

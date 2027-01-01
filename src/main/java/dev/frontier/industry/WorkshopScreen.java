@@ -11,6 +11,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.*;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -36,6 +38,7 @@ public final class WorkshopScreen extends Screen {
     private int cursor;
     private Component detail;
     private String hint="";
+    private long stepStart;
     static void selected(int selectedPage,int selectedStep){page=selectedPage;step=selectedStep;}
     private void project(){
         hint=FieldPlan.toggle(lesson(),page,step);
@@ -54,6 +57,8 @@ public final class WorkshopScreen extends Screen {
     private void update(){
         hint="";
         step=Mth.clamp(step,0,lesson().steps.size()-1);legend.clear();symbols.clear();labels.clear();
+        stepStart=net.minecraft.Util.getMillis();
+        if(cue()!=GuideLayout.Cue.NONE)resetView();
         int rows=font.split(Component.literal(lesson().instructions(step)),w-21).size();
         foot=y+h-Math.max(77,47+rows*10);
         vh=foot-vy-5;
@@ -70,7 +75,12 @@ public final class WorkshopScreen extends Screen {
             };
             symbols.put(id,new ItemStack(item));
         }
+        if(cue().hands()){
+            symbols.put("main",Industry.item("router").getDefaultInstance());
+            symbols.put("off",Industry.item("belt").getDefaultInstance());
+        }
     }
+    private GuideLayout.Cue cue(){return lesson().steps.get(step).cue();}
     private void go(int n){page=Math.floorMod(n,guides.size());step=0;resetView();update();}
     private void change(int n){
         if(n>=lesson().steps.size()){go(page+1);return;}
@@ -126,6 +136,10 @@ public final class WorkshopScreen extends Screen {
         center(g,"方向键选择   ·   回车打开   ·   Tab 返回",x+w/2,y+h-20,SUB);
     }
     private void toggleIndex(){indexOpen=!indexOpen;cursor=page;moving=false;}
+    private void moveRow(int delta){
+        int col=cursor%2,rows=(guides.size()+1-col)/2;
+        cursor=2*Math.floorMod(cursor/2+delta,rows)+col;
+    }
     private int stepAt(double mx,double my){
         for(int i=0;i<lesson().steps.size();i++)
             if(hit(mx,my,x+w-9-(lesson().steps.size()-i)*13,foot+3,12,15))return i;
@@ -194,7 +208,7 @@ public final class WorkshopScreen extends Screen {
             }
         }
         if(ports){
-            String[] names={"锚点","电","进料","出料","进液","出液"};
+            String[] names={"放置点","电","进料","出料","进液","出液"};
             int[] colors={BRIGHT,0xffffdc44,0xff49dfab,0xffff9c41,0xff62c7ff,0xffd995ff};
             int cursor=vx+5;
             area(g,vx,vy+vh-15,vw,15,0xe90a2029);
@@ -208,7 +222,9 @@ public final class WorkshopScreen extends Screen {
         if(pick!=null)detail=pick;
     }
     private void resetView(){
-        yaw=-33;pitch=27;zoom=1f;panX=panY=0;
+        // Expose the inner face of the barrel currently being clicked.
+        yaw=switch(cue()){case AIM,OPTIONS,FINISH->33;default->-33;};
+        pitch=cue()==GuideLayout.Cue.NONE?27:16;zoom=1f;panX=panY=0;
     }
     private void restrainPan(){
         float xspan=vw*(zoom-.6f)/2,yspan=vh*(zoom-.6f)/2;
@@ -241,6 +257,66 @@ public final class WorkshopScreen extends Screen {
             pose.popPose();
         }
         pose.popPose();
+    }
+    // Step 5 cycles through the router's three real choices and clearing the mark.
+    // This affects the drawing only. The bill and the final P projection are the
+    // default three inclined belts, never the temporary scaffolding or shaft.
+    private int routeFrame(){
+        return cue()==GuideLayout.Cue.OPTIONS?(int)((net.minecraft.Util.getMillis()-stepStart)/2100%4):0;
+    }
+    private void drawPractice(PoseStack pose,VertexConsumer out,int frame,double age){
+        var cue=cue();
+        if(cue==GuideLayout.Cue.NONE||cue==GuideLayout.Cue.LOW||cue==GuideLayout.Cue.FINISH||frame==3)return;
+        var low=lesson().blocks.getFirst().anchor();
+        var high=lesson().blocks.get(1).anchor();
+        if(cue==GuideLayout.Cue.HIGH){
+            for(int y=low.getY();y<high.getY();y++)
+                LevelRenderer.renderLineBox(pose,out,new AABB(high.atY(y)).deflate(.028),.64f,.86f,1,.9f);
+            for(int x=low.getX()+1;x<high.getX();x++)
+                LevelRenderer.renderLineBox(pose,out,new AABB(new BlockPos(x,low.getY(),low.getZ())).deflate(.025).setMaxY(low.getY()+.06),.64f,.86f,1,.85f);
+            return;
+        }
+        Vec3 a=low.getCenter().add(.515,0,0),b=high.getCenter().add(-.515,0,0);
+        boolean start=cue==GuideLayout.Cue.START;
+        Vec3 target=start?a:b;
+        for(double span:new double[]{.84,.74,.16})
+            LevelRenderer.renderLineBox(pose,out,AABB.ofSize(target,.025,span,span),start?1:.35f,start?.67f:1,start?.22f:.62f,1);
+        double pulse=.26+.42*(age%24)/24;
+        LevelRenderer.renderLineBox(pose,out,AABB.ofSize(target,.04,pulse,pulse),1,1,1,.85f);
+        if(start)return;
+        // A short moving trail makes the direction readable even in the top view.
+        double pivot=frame==1?a.x+1.5:a.x+2.5;
+        for(int i=0;i<25;i++){
+            double t=(i/25d+age/48)%1;
+            Vec3 v;
+            if(frame==0)v=a.lerp(b,t);
+            else{
+                double distance=t*((b.x-a.x)+(b.y-a.y));
+                v=new Vec3(Math.min(a.x+distance,pivot)+Math.max(0,distance-(pivot-a.x)-(b.y-a.y)),
+                    Mth.clamp(a.y+distance-(pivot-a.x),a.y,b.y),a.z);
+            }
+            boolean head=i%8==0&&i!=24;
+            double size=head?.12:.045;
+            LevelRenderer.renderLineBox(pose,out,AABB.ofSize(v,size,size,size),head?1:.31f,head?.82f:1,head?.38f:.84f,1);
+        }
+    }
+    private void practiceBadge(GuiGraphics g,int frame){
+        String caption=switch(cue()){
+            case HIGH->"空 3 格  ·  垫高 3 格";
+            case START->"右击橙框  ·  低桶出料";
+            case AIM->"瞄准绿框  ·  斜坡预览 ×3";
+            case OPTIONS->switch(frame){
+                case 1->"换路线  ·  中间爬升 ×6";
+                case 2->"再换一次  ·  末端爬升 ×6";
+                case 3->"对空取消  ·  起点已清除";
+                default->"默认路线  ·  斜坡 ×3";
+            };
+            case FINISH->"低桶 → 高桶";
+            default->"";
+        };
+        if(caption.isEmpty())return;
+        area(g,vx,vy,font.width(caption)+12,15,0xed091a23);
+        text(g,caption,vx+6,vy+3,cue()==GuideLayout.Cue.START?GOLD:MINT);
     }
     private void paintStage(GuiGraphics g,int mx,int my){
         g.flush();g.enableScissor(vx,vy,vx+vw,vy+vh);
@@ -295,7 +371,26 @@ public final class WorkshopScreen extends Screen {
                 }
             }
         }
+        if(cue()==GuideLayout.Cue.FINISH){
+            // One visual cargo sample above the incline, with no entities or level access.
+            var source=lesson().blocks.getFirst().anchor().getCenter().add(.5,.23,0);
+            var sink=lesson().blocks.get(1).anchor().getCenter().add(-.5,.23,0);
+            Vec3 vCargo=source.lerp(sink,(age%48)/48);
+            pose.pushPose();
+            pose.translate(vCargo.x-.16,vCargo.y-.16,vCargo.z-.16);
+            pose.scale(.32f,.32f,.32f);
+            render.renderSingleBlock(net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(),pose,buffer,
+                LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,ModelData.EMPTY,null);
+            pose.popPose();
+        }
+        int frame=routeFrame();
+        if((cue()==GuideLayout.Cue.AIM||cue()==GuideLayout.Cue.OPTIONS)&&frame<lesson().routes.size()){
+            var ghost=buffer.getBuffer(RenderType.entityTranslucentCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
+            MillPreview.ghost(minecraft,pose,ghost,null,BlockPos.ZERO,net.minecraft.core.Direction.EAST,
+                lesson().routes.get(frame),Set.of(),true,0x74f1e8,.35f);
+        }
         var out=buffer.getBuffer(RenderType.lines());
+        drawPractice(pose,out,frame,age);
         for(var part:lesson().blocks)if(part.step()==step&&!part.key().equals("pylon_column")){
             if(hovered!=null&&hovered.equals(part.key()))
                 LevelRenderer.renderLineBox(pose,out,part.hull().inflate(.018),.3f,1,.8f,1);
@@ -310,7 +405,7 @@ public final class WorkshopScreen extends Screen {
         if(!orientation.isBlank()){
             area(g,vx,vy,font.width(orientation)+12,14,0xe4091a23);
             text(g,orientation,vx+5,vy+3,SUB);
-        }
+        }else practiceBadge(g,frame);
         if(!hint.isEmpty()){
             var lines=font.split(Component.literal(hint),vw-14);
             area(g,vx,vy,vw,lines.size()*11+8,0xf4091a23);
@@ -333,14 +428,24 @@ public final class WorkshopScreen extends Screen {
         center(g,(page+1)+" / "+guides.size()+"   "+lesson().name,mid,y+10,BRIGHT);
         int side=x+w-legendX-7;
         dev.frontier.client.FrontierUi.card(g,legendX,vy,side,vh);
-        text(g,"本步新增",legendX+8,vy+7,MINT);
+        text(g,cue().hands()?"手持物品":"本步新增",legendX+8,vy+7,MINT);
         if(lesson().hasMills){
             key(g,mx,my,x+w-50,vy+2,39,lesson().mirrored?"镜像图":"普通图",lesson().mirrored);
             if(hit(mx,my,x+w-50,vy+2,39,17))detail=Component.literal(FieldPlan.on(page)?
                 "本图已投影，按 P 取消后可切换。":
-                "点击左右翻转图纸。瞄准图中独有的机型定位时沿用实机。放置前手持整机按 "+MillPreview.mirrorKeyName()+" 切换。");
+                "点一下左右翻转图纸。瞄准图中独有的机器定位时沿用实际方向。放置前手持整机按 "+MillPreview.mirrorKeyName()+" 切换。");
         }
         int index=0,row=Math.clamp((vh-23)/Math.max(1,legend.size()),14,20);hovered=null;
+        if(cue().hands()){
+            for(int i=0;i<2;i++){
+                int top=vy+22+i*29;
+                var stack=symbols.get(i==0?"main":"off");
+                g.renderItem(stack,legendX+6,top+3);
+                text(g,i==0?"主手":"副手 ×3",legendX+26,top,i==0?GOLD:MINT);
+                text(g,stack.getHoverName().getString(),legendX+26,top+12,BRIGHT);
+            }
+            index=3;
+        }
         for(var id:legend.keySet()){
             int top=vy+22+index++*row;
             if(hit(mx,my,legendX+4,top,side-8,19)){hovered=id;area(g,legendX+4,top,side-8,19,SELECT);}
@@ -354,10 +459,12 @@ public final class WorkshopScreen extends Screen {
         long wiring=lesson().cables.stream().filter(c->c.action(step)).count();
         if(wiring>0&&vh>=43+row*index){
             boolean cut=lesson().cables.stream().anyMatch(c->c.removal()==step);
-            text(g,(cut?"拆线  ×":"架线盘  ×")+wiring+" 段",legendX+8,vy+26+row*index,cut?0xffff805e:GOLD);
+            text(g,cut?"拆线 ×"+wiring+" 段":"导线 ×"+wiring+" 根",legendX+8,vy+26+row*index,cut?0xffff805e:GOLD);
+            if(hit(mx,my,legendX+4,vy+22+row*index,side-8,17))
+                detail=Component.literal(cut?"用架线盘右击一端，再潜行右击另一端。":"用架线盘依次右击两端，每段线消耗 1 根导线。");
             index++;
         }
-        if(vh>=22+row*index+43)text(g,overhead()?"悬停查接口":"左键拖动旋转",legendX+8,vy+vh-37,SUB);
+        if(vh>=22+row*index+43)text(g,overhead()?"悬停看接口":"左键拖动旋转",legendX+8,vy+vh-37,SUB);
         if(vh>=22+row*index+31)text(g,"Shift 滚轮缩放",legendX+8,vy+vh-26,SUB);
         if(vh>=22+row*index+20)text(g,zoom>1?"中键移 · 右键复位":"V 切换视角",legendX+8,vy+vh-15,SUB);
         paintStage(g,mx,my);
@@ -378,8 +485,8 @@ public final class WorkshopScreen extends Screen {
             key(g,mx,my,mid+2,y+h-23,64,FieldPlan.on(page)?"取消投影":"施工投影",true);
             if(hit(mx,my,mid+2,y+h-23,64,17)){
                 detail=Component.literal(!hint.isEmpty()?hint:FieldPlan.on(page)?"P 清除投影":lesson().mirrored?
-                    "P 从准星处投影，图中东侧朝向视线 · Alt + 滚轮切步骤":
-                    "P 从准星处沿朝向投影 · Alt + 滚轮切步骤");
+                    "按 P 在准星处投影，图中东面朝你看的方向 · Alt + 滚轮换步":
+                    "按 P 在准星处按朝向投影 · Alt + 滚轮换步");
             }
         }
         if(hit(mx,my,start,y+h-23,64,17))detail=Component.literal("V 俯视 · Shift 滚轮缩放 · 中键拖动 · 右键复位");
@@ -431,7 +538,7 @@ public final class WorkshopScreen extends Screen {
         return false;
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
-        if(indexOpen)cursor=Math.floorMod(cursor-2*(int)Math.signum(vertical),guides.size());
+        if(indexOpen)moveRow(-(int)Math.signum(vertical));
         else if(hasShiftDown()&&hit(x,y,vx,vy,vw,vh)){
             float old=zoom;
             zoom=Mth.clamp(zoom*(float)Math.pow(1.22,vertical),1f,4f);
@@ -441,17 +548,22 @@ public final class WorkshopScreen extends Screen {
         }else change(step-(int)Math.signum(vertical));
         return true;
     }
+    private boolean otherKey(int key,int scan,int mods){
+        if(minecraft.level!=null&&minecraft.options.keyInventory.matches(key,scan)){onClose();return true;}
+        return super.keyPressed(key,scan,mods);
+    }
     @Override public boolean keyPressed(int key,int scan,int mods){
         if(IndustryClient.GUIDE.matches(key,scan)){onClose();return true;}
         if(key==GLFW.GLFW_KEY_TAB){toggleIndex();return true;}
         if(indexOpen){
             switch(key){
                 case GLFW.GLFW_KEY_ESCAPE->toggleIndex();
-                case GLFW.GLFW_KEY_UP->cursor=Math.floorMod(cursor-2,guides.size());
-                case GLFW.GLFW_KEY_DOWN->cursor=(cursor+2)%guides.size();
+                case GLFW.GLFW_KEY_UP->moveRow(-1);
+                case GLFW.GLFW_KEY_DOWN->moveRow(1);
                 case GLFW.GLFW_KEY_LEFT->cursor=Math.floorMod(cursor-1,guides.size());
                 case GLFW.GLFW_KEY_RIGHT->cursor=(cursor+1)%guides.size();
                 case GLFW.GLFW_KEY_SPACE,GLFW.GLFW_KEY_ENTER->{int n=cursor;toggleIndex();if(n!=page)go(n);}
+                default->{return otherKey(key,scan,mods);}
             }
             return true;
         }
@@ -462,7 +574,7 @@ public final class WorkshopScreen extends Screen {
             case GLFW.GLFW_KEY_LEFT->change(step-1);
             case GLFW.GLFW_KEY_UP->go(page-1);
             case GLFW.GLFW_KEY_DOWN->go(page+1);
-            default->{return super.keyPressed(key,scan,mods);}
+            default->{return otherKey(key,scan,mods);}
         }
         return true;
     }

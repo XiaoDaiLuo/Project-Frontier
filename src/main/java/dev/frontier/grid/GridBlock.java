@@ -1,11 +1,13 @@
 package dev.frontier.grid;
 
+import dev.frontier.core.IndustryLedger;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -97,8 +99,9 @@ public class GridBlock extends Block implements EntityBlock {
         if (kind.terminal() && player != null && !ClaimAccess.canEdit(player, pos.relative(facing.getOpposite()))) {
             return null;
         }
-        if (kind.terminal() && level instanceof ServerLevel server
-            && !ClaimAccess.sameClaim(server, pos, pos.relative(facing.getOpposite()))) {
+        if (kind.terminal() && level instanceof ServerLevel server && player instanceof ServerPlayer builder
+            && (!Wiring.allowed(Wiring.land(server, pos), Wiring.team(builder))
+                || !Wiring.allowed(Wiring.owner(server, pos.relative(facing.getOpposite())), Wiring.team(builder)))) {
             if (player != null) player.displayClientMessage(Component.translatable("grid.frontier.boundary")
                 .withStyle(ChatFormatting.GOLD), true);
             return null;
@@ -116,6 +119,8 @@ public class GridBlock extends Block implements EntityBlock {
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (placer instanceof ServerPlayer builder && level.getBlockEntity(pos) instanceof GridEntity device)
+            IndustryLedger.stamp(device, builder);
         if (kind.relay()) {
             for (int i = 1; i < kind.height(); i++) {
                 level.setBlock(pos.above(i), kind.column().at(i, state.getValue(FACING)), UPDATE_ALL);
@@ -177,7 +182,7 @@ public class GridBlock extends Block implements EntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if(dev.frontier.industry.Mill.formed(state)&&!dev.frontier.industry.Mill.permits(player,pos,state))return InteractionResult.FAIL;
+        if(dev.frontier.industry.Mill.formed(state)&&!dev.frontier.industry.Mill.canInspect(player,pos,state))return InteractionResult.FAIL;
         return GridEntity.interact(level, pos, player);
     }
 

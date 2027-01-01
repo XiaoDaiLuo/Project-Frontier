@@ -20,8 +20,8 @@ abstract class ClaimRegistry implements FtbAccess.ObservedManager {
 
     @Inject(method = "registerClaim", at = @At("HEAD"), remap = false)
     private void frontier$beforeReplacement(ChunkDimPos pos, ClaimedChunk next, CallbackInfo ci) {
-        // The initial population on normal world load must not revoke saved bindings.
+        // A fresh claim also invalidates same-tick wilderness lookups. This never revokes a binding.
         var old = ((ClaimedChunkManager) (Object) this).getChunk(pos);
-        if (old != null && old != next) FtbAccess.changing(old);
+        if (old != next) FtbAccess.changing(old != null ? old : next);
     }
 }

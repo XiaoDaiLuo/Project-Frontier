@@ -27,6 +27,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Public handoff surface. Only a server thread can obtain a live ledger port. */
@@ -42,6 +43,7 @@ public final class RemoteWorks {
         game.addListener(EventPriority.HIGHEST, RemoteWorks::load);
         game.addListener(EventPriority.HIGHEST, RemoteWorks::before);
         game.addListener(EventPriority.LOWEST, RemoteWorks::after);
+        game.addListener(RemoteWorks::stopping);
         game.addListener(RemoteWorks::stop);
         Control.install(game);
     }
@@ -51,6 +53,9 @@ public final class RemoteWorks {
             Goods.initialize();
             book = new Book(level);
         }
+    }
+    private static void stopping(ServerStoppingEvent event) {
+        if (book != null && book.server == event.getServer()) book.tickets.close();
     }
     private static void stop(ServerStoppedEvent event) {
         if (book != null && book.server == event.getServer()) book = null;
@@ -77,11 +82,29 @@ public final class RemoteWorks {
         var b = get(level);
         if (b == null) return false;
         Unit u = b.index.get(pos);
-        return u != null && u.team.equals(team) && b.live(u);
+        return u != null && IndustryLedger.same(u.team,team) && b.live(u);
     }
     public static boolean managed(ServerLevel level, BlockPos pos) {
         var b = get(level);
         return b != null && b.locked(pos);
+    }
+
+    /** Verify the physical port's receipt even while its M4 line is paused.
+     * A newly acquired claim cannot authorize moving another team's row. */
+    public static boolean ownsExternal(ServerLevel level, UUID team, BlockPos pos, UUID serial) {
+        var b = get(level);
+        var u = b == null ? null : b.index.get(pos);
+        return u != null && u.external() && !b.fences.sealed.contains(pos)
+                && u.pos.equals(pos) && IndustryLedger.same(u.team,team)
+                && serial != null && (u.page.hasUUID("External")
+                    ? serial.equals(u.page.getUUID("External"))
+                    : Site.NEEDS_BINDING.equals(u.page.getString("Fault")));
+    }
+
+    /** Budget denial only. A loaded machine still uses the regular live port. */
+    public static boolean waiting(ServerLevel level, BlockPos machine) {
+        var b = get(level);
+        return b != null && b.tickets.waiting(machine);
     }
 
     /** Local commissioning only. Does not call live(), which can freeze a
@@ -114,7 +137,7 @@ public final class RemoteWorks {
     /** The same on-site preview and single-use confirmation used by the control board. */
     public static UUID preview(ServerPlayer player, BlockPos hit, boolean connected) {
         var b = get(player.serverLevel());
-        if (b == null) throw new IllegalArgumentException("仅限主世界");
+        if (b == null) throw new IllegalArgumentException("只能在主世界使用");
         return b.control.preview(player,hit.immutable(),connected);
     }
     public static boolean confirm(ServerPlayer player, UUID request, boolean take) {
@@ -128,6 +151,16 @@ public final class RemoteWorks {
         if (b == null) return false;
         try {
             b.toggle(player,pos.immutable(),enabled);
+            // External stations keep their physical BE. Apply the same explicit
+            // handoff as Unit.follow only after the on-site operation succeeds.
+            if (enabled) {
+                var chunk = Site.loaded(b.world,pos);
+                var be = chunk == null ? null : chunk.getBlockEntity(pos);
+                if (be != null && be.getPersistentData().getBoolean("frontier:personal")) {
+                    be.getPersistentData().putBoolean("frontier:personal",false);
+                    be.setChanged();
+                }
+            }
             return true;
         } catch (IllegalArgumentException e) {
             player.displayClientMessage(Component.literal(e.getMessage()),true);
@@ -172,7 +205,7 @@ public final class RemoteWorks {
         if (chunk.getBlockEntities().containsKey(pos)) return chunk.getBlockEntities().get(pos) != entity;
         Unit u = b.index.get(pos);
         if (u != null && Site.matches(b,u,entity)) return false;
-        if (u != null && !Site.NEEDS_BINDING.equals(u.page.getString("Fault"))) b.freeze(u, "现场登记号不符");
+        if (u != null && !Site.NEEDS_BINDING.equals(u.page.getString("Fault"))) b.freeze(u, "现场设备的登记号对不上");
         return !(entity instanceof Shell) && !(u != null && u.external() && entity.getType().isValid(chunk.getBlockState(pos)));
     }
 
@@ -190,7 +223,7 @@ public final class RemoteWorks {
             }
             return null;
         }
-        if (!u.team.equals(team) || !b.live(u)) return Wiring.CLOSED;
+        if (!IndustryLedger.same(u.team,team) || !b.live(u)) return Wiring.CLOSED;
         if (u.kind == Unit.Kind.BENCH) {
             var bench = Research.power(level,team,pos,side);
             return bench == null ? Wiring.CLOSED : bench;

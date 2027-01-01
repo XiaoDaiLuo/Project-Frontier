@@ -32,12 +32,14 @@ def check_pair(folder, version, mods, pinned, common, extra, personal):
         assert meta['manifestType'] == 'minecraftModpack' and meta['manifestVersion'] == 1
         assert meta['minecraft'] == {'version': '1.21.1', 'modLoaders': [{'id': 'neoforge-21.1.268', 'primary': True}]}
         assert meta['files'] == [dict(projectID=m['projectID'], fileID=m['fileID'], required=True) for m in mods]
-        expected = {'manifest.json', 'modlist.html'} | {'overrides/' + k for k in common | extra}
+        assert meta['image'] == pack.PROFILE_IMAGE
+        assert c.read(pack.PROFILE_IMAGE) == c.read('overrides/icon.png') == s.read('server-icon.png')
+        expected = {'manifest.json', 'modlist.html', pack.PROFILE_IMAGE} | {'overrides/' + k for k in common | extra}
         if pack.GUIDE in common:
             expected.add('overrides/README-zh.md')
         assert set(c.namelist()) == expected
         assert set(s.namelist()) == set(common) | {
-            'README-zh.md', 'config/DistantHorizons.toml', 'frontier-setup.jar', 'DEPENDENCIES.tsv',
+            'README-zh.md', 'frontier-setup.jar', 'DEPENDENCIES.tsv',
             'server-icon.png', 'eula.txt', 'server.properties', 'user_jvm_args.txt', 'start.bat', 'start.sh'}
         for z, prefix in [(c, 'overrides/'), (s, '')]:
             assert z.testzip() is None and len(z.namelist()) == len({n.casefold() for n in z.namelist()})
@@ -57,7 +59,9 @@ def check_pair(folder, version, mods, pinned, common, extra, personal):
         assert f'eula={str(personal).lower()}' in s.read('eula.txt').decode().splitlines()
         properties = s.read('server.properties').decode('utf8')
         assert version in properties
-        for key, value in (('difficulty', 'peaceful'), ('gamemode', 'survival')):
+        for key, value in (('difficulty', 'peaceful'), ('gamemode', 'survival'),
+                           ('online-mode', 'true'), ('enforce-secure-profile', 'true'),
+                           ('white-list', 'false'), ('enforce-whitelist', 'false')):
             entries = [line for line in properties.splitlines() if re.match(rf'\s*{key}(?:[=:\s]|$)', line)]
             assert entries == [f'{key}={value}'], (key, entries)
         assert s.getinfo('start.sh').external_attr >> 16 & 0o111
@@ -82,11 +86,14 @@ def main():
     version = pack.version_from(ROOT)
     mods = json.loads((ROOT / 'mods.lock.json').read_bytes())
     pinned = server.dependencies(ROOT, mods)
-    assert len(mods) == 28 and len(pinned) == 93
+    assert len(mods) == 29 and len(pinned) == 93
     assert sum(m['side'] == 'both' for m in mods) == 20
     core = ROOT / 'build/libs' / f'frontier-{version}.jar'
     common, extra = pack.content(ROOT, mods, core)
     assert sum(name.startswith(pack.QUESTS) for name in common) == 21
+    assert pack.BACKUP_CONFIG in common and 'config/DistantHorizons.toml' in extra
+    assert {m['key']: m['side'] for m in mods if m['key'] in ('dh', 'ftbBackups')} == {
+        'dh': 'client', 'ftbBackups': 'both'}
     docs = {name for name in common if name.startswith('docs/')}
     assert docs == {pack.GUIDE}
     folder = pack.destination(ROOT, args.archives)

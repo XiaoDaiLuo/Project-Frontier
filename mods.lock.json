@@ -50,6 +50,16 @@
     "url": "https://edge.forgecdn.net/files/8442/866/ftb-essentials-neoforge-2101.1.10.jar"
   },
   {
+    "key": "ftbBackups",
+    "side": "both",
+    "projectID": 1294188,
+    "fileID": 10380295,
+    "name": "ftb-backups-3-21.1.6.jar",
+    "size": 91562,
+    "sha1": "9bf8f981da4798a2d10cae96242d3aa61dbd6635",
+    "url": "https://edge.forgecdn.net/files/10380/295/ftb-backups-3-21.1.6.jar"
+  },
+  {
     "key": "ftbLib",
     "side": "both",
     "projectID": 404465,
@@ -181,7 +191,7 @@
   },
   {
     "key": "dh",
-    "side": "both",
+    "side": "client",
     "projectID": 508933,
     "fileID": 10567583,
     "name": "DistantHorizons-3.5.0-1.21.1-fabric-neoforge.jar",

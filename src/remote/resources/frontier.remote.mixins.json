@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.frontier.remote.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["GuardedChunk", "GuardedLevel", "GuardedLiquid", "GuardedCrate", "LineTimers"],
+  "mixins": ["GuardedChunk", "GuardedLevel", "GuardedLiquid", "GuardedCrate", "LineTimers", "ShutdownYield"],
   "injectors": { "defaultRequire": 1 }
 }

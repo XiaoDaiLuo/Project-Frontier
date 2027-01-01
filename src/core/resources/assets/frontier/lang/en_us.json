@@ -1,9 +1,6 @@
 {
   "frontier.ledger.unavailable": "Cannot verify the industry account. Check team and save data.",
   "frontier.ledger.team": "Team %s · Generation %s · Access revision %s · %s permits",
-  "frontier.ledger.offer": "Move research and public stock from %s to this empty team. Access grants expire. This cannot be undone. Click to fill in the command, then review and press Enter.",
-  "frontier.ledger.moved": "Account moved. Register equipment and grant vault permissions again.",
-  "frontier.ledger.blocked": "Move unconfirmed. Check ownership and the save. The destination must be empty. Clear pending transfers, registered equipment and vault-funded wires first.",
   "frontier.ledger.audit": "Industry ledger %s · Saved checkpoint %s · %s interrupted sessions · %s accounts · Disk %s",
-  "frontier.ledger.custody": "Team %s · Generation %s · Inheritance ticket or successor %s · %s unresolved public vault transfers"
+  "frontier.ledger.custody": "Account %s · Generation %s · Now held by %s · %s unresolved public vault transfers"
 }

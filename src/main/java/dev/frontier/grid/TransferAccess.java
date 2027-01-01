@@ -20,14 +20,9 @@ import org.jetbrains.annotations.Nullable;
 public final class TransferAccess {
     private TransferAccess() {}
 
-    /** A null result means the ordinary same-chunk fast path. No position allocation
-     * for vertical faces or horizontal faces that don't cross a 16-block boundary. */
-    @Nullable private static BlockPos across(BlockEntity owner, @Nullable Direction side) {
-        if (side == null || side.getAxis().isVertical()) return null;
-        BlockPos p = owner.getBlockPos();
-        int x = (p.getX() & 15) + side.getStepX();
-        int z = (p.getZ() & 15) + side.getStepZ();
-        return ((x | z) & ~15) == 0 ? null : p.relative(side);
+    /** Two builders may share a wilderness chunk but belong to different teams. */
+    @Nullable private static BlockPos adjacent(BlockEntity owner, BlockPos point, @Nullable Direction side) {
+        return side == null || !(owner.getLevel() instanceof ServerLevel) ? null : point.relative(side);
     }
 
     static boolean permitted(BlockEntity owner, BlockPos adjacent) {
@@ -41,8 +36,13 @@ public final class TransferAccess {
     }
 
     @Nullable public static IItemHandler items(BlockEntity owner, @Nullable Direction side, @Nullable IItemHandler delegate) {
+        return items(owner, owner.getBlockPos(), side, delegate);
+    }
+
+    /** A sloped belt's upper port is one block above its block entity. */
+    @Nullable public static IItemHandler items(BlockEntity owner, BlockPos point, @Nullable Direction side, @Nullable IItemHandler delegate) {
         if (delegate == null) return null;
-        BlockPos other = across(owner, side);
+        BlockPos other = adjacent(owner, point, side);
         return other == null ? delegate : new ItemGate(owner, other, delegate, null);
     }
 
@@ -52,13 +52,13 @@ public final class TransferAccess {
 
     @Nullable public static IFluidHandler fluid(BlockEntity owner, @Nullable Direction side, @Nullable IFluidHandler delegate) {
         if (delegate == null) return null;
-        BlockPos other = across(owner, side);
+        BlockPos other = adjacent(owner, owner.getBlockPos(), side);
         return other == null ? delegate : new FluidGate(owner, other, delegate);
     }
 
     @Nullable public static IEnergyStorage power(BlockEntity owner, @Nullable Direction side, @Nullable IEnergyStorage delegate) {
         if (delegate == null) return null;
-        BlockPos other = across(owner, side);
+        BlockPos other = adjacent(owner, owner.getBlockPos(), side);
         return other == null ? delegate : new PowerGate(owner, other, delegate);
     }
 
@@ -101,7 +101,11 @@ public final class TransferAccess {
     }
 
     private record PowerGate(BlockEntity owner, BlockPos other, IEnergyStorage source) implements IEnergyStorage {
-        private boolean open() { return permitted(owner, other); }
+        private boolean open() {
+            return permitted(owner, other) || !owner.isRemoved() && owner.getLevel() instanceof ServerLevel world
+                    && world.getServer().isSameThread() && world.shouldTickBlocksAt(owner.getBlockPos())
+                    && Wiring.liveTap(world, owner.getBlockPos(), other);
+        }
         @Override public int receiveEnergy(int amount, boolean simulate) {
             return open() ? source.receiveEnergy(amount, simulate) : 0;
         }

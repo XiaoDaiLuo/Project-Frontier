@@ -17,6 +17,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.*;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -42,6 +43,24 @@ public final class Sky {
     public static Block block(String key){return PARTS.get(key).get();}
     public static Item gift(int index){return GIFTS.get(SkyOrders.GIFTS.get(index)).get();}
     public static boolean ours(Block b){return b instanceof SkyPart;}
+    /** Resolve the project directly from its receipt. Do not call a capability
+     * or a claim gate here: this lookup is itself used by those gates. */
+    @org.jetbrains.annotations.Nullable
+    public static UUID powerOwner(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!level.getServer().isSameThread() || !level.hasChunkAt(pos))
+            return dev.frontier.core.IndustryLedger.UNKNOWN_CLAIM;
+        if (state.is(SkyReceiver.SOCKET.get()) && level.getBlockEntity(pos) instanceof ReceiverUnit receiver) {
+            var seat = receiver.binding(level);
+            return seat == null ? null : seat.owner();
+        }
+        if (state.is(block("sky_grid"))) {
+            BlockPos dock = pos.west(2);
+            if (level.hasChunkAt(dock) && level.getBlockEntity(dock) instanceof SkyDock unit)
+                return unit.powerOwner();
+        }
+        // Empty sockets and unassembled docks have no live energy capability.
+        return null;
+    }
     public static void init(IEventBus bus){
         for(String key:List.of("sky_console","sky_dock","sky_light","sky_feed_a","sky_feed_b","sky_feed_c","sky_grid",
             "sky_liquid","sky_graphite","sky_girder","sky_ceramic","sky_copper","sky_tread","sky_socket","sky_coil",
@@ -51,8 +70,8 @@ public final class Sky {
         ITEMS.register("sky_console",()->new BlockItem(block("sky_console"),new Item.Properties().stacksTo(1).rarity(Rarity.RARE)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag flags){
                 lines.add(Component.literal("§b首航后 · 以中控台为中心建造天穹枢纽"));
-                lines.add(Component.literal("§7先用勘察图检查场地，保持 69×69 区域同属地。"));
-                lines.add(Component.literal("§7持飞行记录右击登记，再空手打开总控。"));
+                lines.add(Component.literal("§7先用勘察图检查场地，69×69 范围要属于同一领地。"));
+                lines.add(Component.literal("§7拿飞行记录右击登记，再空手打开中控台。"));
             }
         });
         for(String k:SkyOrders.GIFTS)GIFTS.put(k,ITEMS.registerItem(k,RecordItem::new,
@@ -86,7 +105,7 @@ public final class Sky {
         var be=world.getBlockEntity(pos);
         if((be instanceof SkyCore core&&core.locked())||be instanceof SkyDock){
             event.setCanceled(true);
-            event.getPlayer().displayClientMessage(Component.literal("§e这是枢纽的控制设备。请从中控台进行安全拆解。"),true);
+            event.getPlayer().displayClientMessage(Component.literal("§e这是枢纽的控制设备，请在中控台里安全拆除。"),true);
         }
     }
     static final class Chart extends Item{
@@ -112,23 +131,23 @@ public final class Sky {
                 if(!ClaimAccess.canEdit(player,p))return InteractionResult.FAIL;
                 var report=SkySite.survey(w,p,player,!w.getBlockState(p).is(block("sky_console")));
                 boolean live=w.getBlockEntity(p) instanceof SkyCore core&&core.locked();
-                String message=live&&report.good()?"§a已建结构吻合，后续施工位置已留空。":report.text();
+                String message=live&&report.good()?"§a已经建好的部分是对的，还没建的位置留空着。":report.text();
                 player.displayClientMessage(Component.literal("§b天穹勘察 · 中心 "+p.toShortString()+"§r\n"+message),false);
             }
             return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
         }
         @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag flags){
-            lines.add(Component.literal("§b右击地面钉住投影并勘察，潜行右击解除。"));
-            lines.add(Component.literal("§7占地 69×69，高 57。只检查结构实际占用的位置。"));
-            lines.add(Component.literal("§7副手持原飞行记录，潜行右击空气查询退役受电器。"));
-            lines.add(Component.literal("§7原登记人的个人或已解散队伍设备会归入当前队伍。"));
+            lines.add(Component.literal("§b右击地面固定预览并检查场地，潜行右击取消。"));
+            lines.add(Component.literal("§7占地 69×69、高 57。只检查建筑实际占用的位置。"));
+            lines.add(Component.literal("§7副手拿原飞行记录，潜行右击空气可找已拆工程的受电器。"));
+            lines.add(Component.literal("§7原登记人以前的个人队或已解散队伍的受电器，会归到当前队伍。"));
         }
     }
     static final class RecordItem extends Item{
         RecordItem(Properties p){super(p);}
         @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag flags){
             var data=s.get(DataComponents.CUSTOM_DATA);
-            if(data==null||!data.contains("SkyProject")){lines.add(Component.literal("§7在天穹中控台完成阶段并领取。"));return;}
+            if(data==null||!data.contains("SkyProject")){lines.add(Component.literal("§7在天穹中控台完成阶段后领取。"));return;}
             var n=data.copyTag();
             if(!n.hasUUID("SkyProject"))return;
             lines.add(Component.literal("§b天穹枢纽 · "+n.getUUID("SkyProject").toString().substring(0,8).toUpperCase(Locale.ROOT)));

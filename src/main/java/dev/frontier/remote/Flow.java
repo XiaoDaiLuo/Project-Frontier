@@ -18,7 +18,7 @@ final class Flow {
     Flow(ServerLevel level, Collection<Unit> units) {
         this.level = level;
         for (Unit u : units) for (BlockPos cell : u.cells.keySet())
-            Unit.check(cells.putIfAbsent(cell,u) == null,"重复占用 " + cell.toShortString());
+            Unit.check(cells.putIfAbsent(cell,u) == null,"位置重复占用 " + cell.toShortString());
 
         // Topological order over transport cells. A tank or a box cuts a cycle.
         Map<Unit, Integer> degree = new LinkedHashMap<>();
@@ -41,7 +41,7 @@ final class Flow {
             for (Unit parent : parents.getOrDefault(order.get(i),List.of()))
                 if (degree.merge(parent,-1,Integer::sum) == 0) order.add(parent);
         }
-        Unit.check(order.size() == degree.size(),"管带回路需要加入箱或储液罐");
+        Unit.check(order.size() == degree.size(),"传送带或管道围成了一圈，中间要加一个箱子或储液罐");
     }
 
     private static Direction right(Unit u) {
@@ -174,8 +174,9 @@ final class Flow {
         }
         if (dst.kind == Unit.Kind.BENCH) return Research.transfer(level,u.team,target,from,key,n,true,false);
         if (dst.kind == Unit.Kind.UPLOAD) return Vault.transfer(level,u.team,target,from,key,n,true,false);
-        if (!dst.matches(target,from,"item_in") || !dst.accepts(key)) return 0;
-        return dst.work.stock.insert(key,n,Goods.max(key),dst.kind == Unit.Kind.MILL,false);
+        if (!dst.matches(target,from,"item_in")) return 0;
+        int limit = dst.inputLimit(key);
+        return limit <= 0 ? 0 : dst.work.stock.insert(key,n,limit,dst.kind == Unit.Kind.MILL,false);
     }
 
     private boolean pull(Unit u, Direction side) {

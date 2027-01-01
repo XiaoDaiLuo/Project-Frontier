@@ -119,38 +119,41 @@ public class FrontierJei implements IModPlugin {
         r.addRecipes(SAMPLE,List.copyOf(ResearchRules.SAMPLES.values()));
         r.addRecipes(STUDY,ResearchRules.ALL);
         r.addRecipes(DEVICES,devices());
-        info(r,"trial_bench","在主世界使用。首批 6 根导线先验任务，留下 4 根做线圈。2 根配 1 圆石手压 M0。首车后 D01 交 50 粗铁。科研页只读，交付请到本队试验台。");
-        info(r,"trial_chuck","机械及以上试样需要夹座。空闲时可取回，制样不消耗。");
-        info(r,"trial_head","精密、高能和星际试样还需安装光读头。");
-        info(r,"wire_spool","原架线钳。依次点两端，每成功接一跨消耗 1 根导线。先点一端，再潜行点另一端剪线。已付线退回原付款人或原仓。");
-        info(r,"surveyor","施工放样。副手放建材，右击铺设，潜行右击换形。投影和选起点不扣料。");
-        info(r,"upload_port","D01 开我的储备和 3×3 合成。点 JEI 的 + 填一份，按住 Shift 点 + 尽量多填，手动取成品。D01 和 M1 开团队公仓，合成需取包权限。D03 可装余料上传口，背面接带、顶部供电。选定一种物料和上限，每件 20 FE。公仓自动交科研另需 A1 和指定限额。");
-        info(r,"power_bay","D11 后在复材织造机固定工艺。D15 只收 5 件成品，合用 30 个承力框架和 25 根绕组母排。900 张铁板是框架线的用量，无须另交。");
-        info(r,"load_frame","D08 后在机电装配台固定工艺。用于 D09、D11、D13 直交及配电舱段。");
-        info(r,"wound_bus","D09 后在机电装配台固定工艺。用于 D10、D12、D13 直交及配电舱段。");
-        info(r,"haul_head","M4 后研究 M5。一厢站段为 12 格直梁，两站停车点至少相距 48 格。两端登记工业单箱和带，母站外侧接已登记启用的 M2 受电端子。在母站先挂车、配货，再验线登记，充电后试车。");
-        info(r,"haul_bay","每厢一座，第一厢在站首后 6 格。臂朝轨心，背面接货。A2 后加阀门改液口，C2 后装隔离电匣改电口。P3 可扩至六厢。");
-        info(r,"dispatch_board","选择合同，确认后逐轮自动收货。用两路传送带、输液管和供电端子按需接入。每轮 30 秒，超时可补。红石信号会暂停收货和计时。");
-        info(r,"wrench","右击管线的一个面，物流会向该面输出。潜行右击可反向。传送带从背面抽货，输液管从背面抽液。");
-        info(r,"sorter","拿要筛选的物品右击设定样本。面朝输出方向时，匹配品从右边分出，其余物品直行。潜行空手右击清除。");
-        info(r,"depot","拿航线芯片右击收货站，再右击同维度的发货站。只给发货站供电。两端须在模拟范围内，可在地图中适量强加载。");
-        info(r,"process_card","在控制面板固定工艺后，拿卡右击记录，再右击相同机器批量设定。潜行右击可重写。");
-        info(r,"sensor","在工厂内右击，巡检身边 48 格有权限的设备。切换状态页签，悬停查看处理建议，单击设备导航 60 秒。潜行右击管线、泵或货运站查看流量记录。");
-        info(r,"fluid_canister","可装 8 桶。右击机器抽取出液，潜行右击向进液槽灌入。在机器面板拿起液罐，左击任一液槽回收。");
-        info(r,"meter","拿样品堆右击，设定每批数量。只从背面进料，收够才放行。空手潜行右击可清除并取回余料。");
-        info(r,"manifold","只从背后进液，将每一批均分到正前、左、右三个畅通出口，堵住的支路自动跳过。");
-        info(r,"pump","紧贴水源正上方建造，接电后每秒提供一桶水。输液管箭头应顺着水流指向机器。");
-        info(r,"crude_oil","勘探仪切换至油砂，找到地表矿层。放置地脉钻机并接电。油砂和水在热解反应釜内得到重质原油。");
-        info(r,"bauxite","地表铝土矿需要自动钻机。热解反应釜以水洗矿后，电热窑消耗石墨制铝。");
-        info(r,"prism_shard","在主世界探测星辉矿点，将涡轮钻机置于其正上方。稳定供电后可自动采集。");
-        info(r,"sky_chart","用于首航后的天穹工程。右击地面勘察 69 × 69、高 57 格的实际占位，钉住投影后可绕场走查。北港标金色，潜行右击解除。");
-        info(r,"sky_console","用勘察图选址。持真实飞行记录右击登记，再空手打开确认施工。每港先交对应的联运凭证，再接入西侧三路固体和东侧的液口、电口。按 J 计算完整用料。");
+        info(r,"trial_bench","在主世界选项目，核对来源后提交。只收缺的材料，交给团队后不能取回。M0 用 2 根导线和 1 圆石自动压印。交完第一批货后，D01 要 50 粗铁。试验台会自动制样和检测，缺电时从背面供电。");
+        info(r,"trial_chuck","做机械类（M）及更高级的样品要装夹座。做样品不会消耗它，试验台空闲时可以取回。");
+        info(r,"trial_head","做精密、高能和星际类样品，还要装光读头。");
+        info(r,"greenhouse","完成 D03 后，放入 1 株种苗，接水、接电并送入矿物肥料。每批用 1 份肥料和 1 桶水，种苗不消耗。换品种时取走旧种苗，下批生效。");
+        info(r,"fertilizer","堆肥桶装满植物，等熟透后取出骨粉。用 2 硫磺和 1 骨粉可合成 2 份。量大时可用反应釜加工矿渣、小麦种子和硫磺。");
+        info(r,"line_tap","端子贴着机器电口放。用架线盘依次点两端，接通就能供电。同队领地内外都可连接，M2 可增加远端运行名额。");
+        info(r,"wire_spool","用来架电线（原名架线钳）。依次点两端，每接好一跨用 1 根导线。剪线时先点一端，再潜行点另一端。退回的导线会还给当初出线的玩家或仓库。");
+        info(r,"surveyor","铺设辅助工具：副手拿建筑材料，右击铺设，潜行右击换形状。预览和选起点不扣材料。");
+        info(r,"upload_port","D01 开放个人仓，再完成 M1 可用团队公仓。两种仓都不限容量。D03 后可放余料上传口，背面进货，顶部供电，每件 20 FE。完成 A1 后，有科研权限的队员可选公仓为试验台补料。");
+        info(r,"power_bay","完成 D11 后，在复材织造机上固定做配电舱段。D15 只收做好的 5 个舱段，它们合计要用 30 个承力框架和 25 根绕组母排。900 张铁板是做框架用掉的量，不用另交。");
+        info(r,"load_frame","完成 D08 后，在机电装配台上固定做它。D09、D11、D13 交货和配电舱段都要用。");
+        info(r,"wound_bus","完成 D09 后，在机电装配台上固定做它。D10、D12、D13 交货和配电舱段都要用。");
+        info(r,"haul_head","先做 M4，再研究 M5。站内每节车厢需要 12 格直梁，两站停车点至少相距 48 格。两端的工业单箱和传送带要登记，母站外侧贴受电端子并接线。在母站先挂车厢、设好货单，再检查线路并登记，充好电后试车。");
+        info(r,"haul_bay","每节车厢放一个，第一节的位置在列车站首后 6 格。机械臂朝向轨道中心，货物从背面接入。完成 A2 后加阀门可改成液体口，完成 C2 后装隔离电匣可改成电力口。完成 P3 最多挂 6 节。");
+        info(r,"dispatch_board","选一份合同并确认后，它会一轮轮自动收货。需要什么就接什么：两路传送带、输液管和供电端子。每轮 30 秒，超时还能继续补。通红石信号会暂停收货和计时。");
+        info(r,"wrench","右击传送带或输液管的某个面，它就朝那个面输出；潜行右击反向。传送带从背面抽物品，输液管从背面抽液体。");
+        info(r,"sorter","拿着要挑出的物品右击它，设为筛选物品。面向出货方向时，这种物品从右边出去，其他物品直走。潜行空手右击清除。");
+        info(r,"depot","拿航线芯片先右击收货站，再右击同一维度的发货站。只需给发货站供电。两个站都要在游戏运行范围内，也可以在地图上强制加载少量区块。");
+        info(r,"process_card","先在机器面板固定工艺，拿卡右击这台机器记下设置，再右击同类机器就能套用。潜行右击可改记新的设置。");
+        info(r,"sensor","在工厂里右击，查看周围 48 格内你有权限的设备。点页签按状态分类，悬停看处理建议，点某台设备会指路 60 秒。潜行右击传送带、管道、泵或货运站可看流量记录。");
+        info(r,"fluid_canister","能装 8 桶液体。右击机器抽出它做好的液体，潜行右击把液体灌进进液槽。也可以在机器面板里拿起液罐，左击任意液槽收回液体。");
+        info(r,"meter","拿一组物品右击它，按这组的数量设定每批个数。只从背面进料，攒够一批才放出去。潜行空手右击清除设定，并取回剩下的物品。");
+        info(r,"manifold","只从背面进液体，把每批平均分给正前、左、右三个出口；堵住的出口自动跳过。");
+        info(r,"pump","紧贴着水源放在正上方，接电后每秒抽一桶水。输液管的箭头要顺着水流指向机器。");
+        info(r,"crude_oil","把勘探仪切到油砂模式，找到地表油砂矿层，在上面放地脉钻机并接电。油砂加水放进热解反应釜，就能得到重质原油。");
+        info(r,"bauxite","铝土矿在地表，要用自动钻机开采。先在热解反应釜里用水洗矿，再放进电热窑消耗石墨炼成铝。");
+        info(r,"prism_shard","在主世界用勘探仪找到星辉矿点，把涡轮钻机放在正上方，稳定供电后自动开采。");
+        info(r,"sky_chart","首次发射后用来建天穹工程。右击地面预览实际占地（69×69、高 57 格），固定预览后可以绕一圈检查。金色那面是北港。潜行右击取消。");
+        info(r,"sky_console","先用勘察图选好位置。拿首航飞行记录右击中控台登记，再空手打开确认开工。每个港先交对应的联运纪念章，再接入西侧三路物品和东侧的液体口、电力口。按 J 查看全部用料。");
         info(r,"sky_spire","八座塔全部建成后，从天穹中控台的「回执」页领取。每位队员各领一份。");
         info(r,"sky_orbit","八段高架轨道闭合后，在天穹中控台的「回执」页领取。");
-        info(r,"sky_crown","冠冕合拢后在天穹中控台领取。八港各准备一轮物资，就可以启动联试。");
-        info(r,"sky_medal","完成全部 24 次联试，在天穹中控台领取。断供只影响准点轮数，集光帆不会掉回地面。");
-        info(r,"sky_receiver","完成联试后，从天穹中控台领取已登记的受电器。每个项目有 8 台，每台输出 2,048 FE/t。南口与底部共享功率，远端不需要母厂加载。");
-        info(r,"sulfur","勘探仪寻找硫磺矿点。持铁镐或更好的工具右击采样，之后可接入地脉钻机。");
+        info(r,"sky_crown","冠冕合拢后在天穹中控台领取。八个港各备好一轮物资，就能启动联合试运行。");
+        info(r,"sky_medal","完成全部 24 次联合试运行后，在天穹中控台领取。途中断供只影响准点次数，送上去的集光帆不会掉下来。");
+        info(r,"sky_receiver","联合试运行完成后，在天穹中控台领取已登记的受电器。每个工程有 8 台，每台输出 2,048 FE/t。南口和底部两个口共用这个功率，用电端不需要让母厂保持加载。");
+        info(r,"sulfur","用勘探仪找硫磺矿点，拿铁镐或更好的工具右击采样，之后可以用地脉钻机开采。");
     }
     private void info(IRecipeRegistration r,String name,String tip){r.addItemStackInfo(new ItemStack(Industry.item(name)),Component.literal(tip));}
     @Override public void registerIngredientAliases(IIngredientAliasRegistration r) {
@@ -174,7 +177,7 @@ public class FrontierJei implements IModPlugin {
         }
     }
     private static void jump(IRecipeExtrasBuilder b,int x,int y,int width,String code,boolean vault){
-        b.addTooltipArea(x,y,width,14).setTooltip(Component.literal(vault?"打开材料仓 · 从合成终端进入时返回终端":"查看本队科研 "+code+" · 交货请到试验台"));
+        b.addTooltipArea(x,y,width,14).setTooltip(Component.literal(vault?"打开材料仓（从合成终端进来的话，会回到终端）":"查看本队科研 "+code+" （交货请到试验台）"));
         b.addInputHandler(new Link(new ScreenRectangle(x,y,width,14),()->{
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.level==null||mc.getConnection()==null)return;
@@ -186,7 +189,7 @@ public class FrontierJei implements IModPlugin {
     }
     private static void actions(IRecipeExtrasBuilder b,int y,String code,boolean vault){
         jump(b,0,y,76,code,vault);
-        b.addTooltipArea(78,y,78,14).setTooltip(Component.literal("打开整单备料 · 不移动物品"));
+        b.addTooltipArea(78,y,78,14).setTooltip(Component.literal("打开备料清单（不会动你的物品）"));
         b.addInputHandler(new Link(new ScreenRectangle(78,y,78,14),()->{
             var mc=Minecraft.getInstance();
             mc.setScreen(PlannerScreen.forResearch(mc.screen,code));
@@ -196,7 +199,7 @@ public class FrontierJei implements IModPlugin {
         var font=Minecraft.getInstance().font;
         g.fill(0,y,76,y+14,0xff205963);g.fill(78,y,156,y+14,0xff183542);
         g.drawCenteredString(font,vault?"材料仓":"科研 "+code,38,y+3,0xff8ffbe2);
-        g.drawCenteredString(font,"整单备料",117,y+3,0xffffc487);
+        g.drawCenteredString(font,"备料清单",117,y+3,0xffffc487);
     }
     private static final int INK=0xff17303c, PALE=0xffe2eff2, JADE=0xff80ecd2, MUTED=0xffadc1c7, GOLD=0xffffba71;
     private static String tr(String name,Object... args){return I18n.get("frontier.jei.team."+name,args);}
@@ -235,11 +238,11 @@ public class FrontierJei implements IModPlugin {
             if(s.chuck())tool(b,53,"trial_chuck");
             if(s.head())tool(b,73,"trial_head");
             b.addOutputSlot(136,3).setStandardSlotBackground().addItemStack(stack(s.id(),1))
-                .addRichTooltipCallback((slot,t)->t.add(Component.literal("§6台内试样 · 读数后计入本队")));
+                .addRichTooltipCallback((slot,t)->t.add(Component.literal("§6试验台里的样品，检测后算进本队进度")));
         }
         private static void tool(IRecipeLayoutBuilder b,int x,String id){
             b.addSlot(RecipeIngredientRole.CATALYST,x,3).setStandardSlotBackground().addItemStack(new ItemStack(Industry.item(id)))
-                .addRichTooltipCallback((slot,t)->t.add(Component.literal("§b夹具 · 不消耗")));
+                .addRichTooltipCallback((slot,t)->t.add(Component.literal("§b装在试验台上用，不会消耗")));
         }
         @Override public void draw(Sample s,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){
             var f=Minecraft.getInstance().font;
@@ -247,8 +250,8 @@ public class FrontierJei implements IModPlugin {
             g.fill(0,23,156,82,INK);
             g.drawString(f,s.code()+" · "+s.name(),4,26,0xff80ecd2,false);
             g.drawString(f,s.power()+" FE/t",153-f.width(s.power()+" FE/t"),26,0xffffba71,false);
-            g.drawString(f,s.power()==0?"M0 手压即读 · 零电":"制样 "+s.make()+" 刻 · 读 "+s.read()+" 刻",4,37,0xffe2eff2,false);
-            g.drawString(f,s.head()?"夹座 + 光读头 · 不消耗":s.chuck()?"需双轴夹座 · 可复用":"台内制读 · 无需夹具",4,48,0xffb3d9ea,false);
+            g.drawString(f,s.power()==0?"M0 自动压印 · 不用电":"制作 "+s.make()+" 刻 · 检测 "+s.read()+" 刻",4,37,0xffe2eff2,false);
+            g.drawString(f,s.head()?"夹座和光读头，不消耗":s.chuck()?"需要双轴夹座，可重复用":"在试验台里做，不需要夹座和光读头",4,48,0xffb3d9ea,false);
             var v=JeiTeamView.current();
             var bench=JeiForecast.bench(s,v.grants());
             if(s.power()==0)line(g,tr("manual"),4,64,148,PALE);
@@ -297,7 +300,7 @@ public class FrontierJei implements IModPlugin {
             i=0;
             for(var key:n.samples().keySet())entry(b,n,key,i++,true);
             if(!n.witness().isEmpty())b.addSlot(RecipeIngredientRole.CATALYST,136,15).setStandardSlotBackground()
-                .addItemStack(stack(n.witness(),1)).addRichTooltipCallback((slot,t)->t.add(Component.literal("§6只作见证 · 不消耗")));
+                .addItemStack(stack(n.witness(),1)).addRichTooltipCallback((slot,t)->t.add(Component.literal("§6只需出示 · 不消耗")));
         }
         private static void entry(IRecipeLayoutBuilder b,Node n,String key,int index,boolean reading){
             // Display the price as text. Large deliveries and single-stack coupons
@@ -306,7 +309,7 @@ public class FrontierJei implements IModPlugin {
             int cost=(reading?n.samples():n.goods()).get(key);
             b.addInputSlot(24+index*19,reading?44:15).setStandardSlotBackground().addItemStack(stack(id,1))
                 .addRichTooltipCallback((slot,t)->{
-                    t.add(Component.literal("§6"+(reading?"制读 "+cost+" 份 · "+n.owner(key).code():"直交 "+cost+" 件 · 可分批")));
+                    t.add(Component.literal("§6"+(reading?"检测样品 "+cost+" 份 · "+n.owner(key).code():"交货 "+cost+" 件 · 可分批")));
                     var v=JeiTeamView.current();
                     if(v.ready()){
                         int done=JeiForecast.credited(n,key,reading,v.paid());
@@ -328,9 +331,6 @@ public class FrontierJei implements IModPlugin {
             if(values.isEmpty())g.drawString(font,"无",26,y-13,0xff425b61,false);
         }
         private static boolean lot(Node n){return n.code().equals("D01")||n.code().equals("M1");}
-        private static String effect(Node n){
-            return n.code().equals("D01")?n.effect()+" · 个人仓 3×3 合成":n.effect();
-        }
         private static String progress(Node n,View v){
             var p=JeiForecast.progress(n,v.paid());
             String a=p.goods()==0?"":tr("delivery",p.paid(),p.goods());
@@ -348,16 +348,16 @@ public class FrontierJei implements IModPlugin {
         @Override public void draw(Node n,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){
             var f=Minecraft.getInstance().font;
             g.drawString(f,n.code()+"  "+n.name(),2,2,0xff17303c,false);
-            if(!n.witness().isEmpty())g.drawString(f,"见证",133,2,0xff7d4c18,false);
+            if(!n.witness().isEmpty())g.drawString(f,"出示",133,2,0xff7d4c18,false);
             var v=JeiTeamView.current();
-            g.drawString(f,v.ready()?tr("owed"):"直交",2,19,0xff24434b,false);
-            g.drawString(f,v.ready()?tr("unread"):"读数",2,48,0xff24434b,false);
+            g.drawString(f,v.ready()?tr("owed"):"交货",2,19,0xff24434b,false);
+            g.drawString(f,v.ready()?tr("unread"):"检测",2,48,0xff24434b,false);
             amounts(g,n,v,false);amounts(g,n,v,true);
             g.fill(0,71,156,93,0xff17303c);
             String prev=String.join(" + ",n.requires());
-            if(lot(n))prev+=" + 首车";
+            if(lot(n))prev+=" + 第一批货";
             line(g,v.ready()?progress(n,v):prev.isEmpty()?"主世界试验台":"前置 "+prev,3,73,150,GOLD);
-            g.drawString(f,f.plainSubstrByWidth(effect(n),150),3,83,0xff9fe5dc,false);
+            g.drawString(f,f.plainSubstrByWidth(n.effect(),150),3,83,0xff9fe5dc,false);
             compare(g,TOGGLE,mx,my,v,v.ready()?reason(n,v):tr("order"),v.ready()&&!v.grants().contains(n.code()));
             buttons(g,LINKS,n.code(),false);
         }
@@ -367,8 +367,8 @@ public class FrontierJei implements IModPlugin {
         }
         @Override public void getTooltip(ITooltipBuilder t,Node n,IRecipeSlotsView slots,double x,double y){
             if(y<71||y>=TOGGLE+14||y>=TOGGLE&&x>=98)return;
-            t.add(Component.literal(effect(n)));
-            if(lot(n))t.add(Component.literal("D01 和 M1 开团队公仓，合成需取包权限"));
+            t.add(Component.literal(n.effect()));
+            if(lot(n))t.add(Component.literal("D01 和 M1 解锁团队公仓，用公仓合成要有取出权限"));
             var v=JeiTeamView.current();
             if(v.ready()){
                 t.add(Component.literal(progress(n,v)));
@@ -379,25 +379,24 @@ public class FrontierJei implements IModPlugin {
             if(!n.requires().isEmpty())tip(t,"requires",String.join("+",n.requires()));
             if(lot(n))tip(t,"lot");
             if(!n.witness().isEmpty())tip(t,"witness");
-            if(!n.linked().isEmpty())t.add(Component.literal("与 "+n.linked()+" 共享对应进度，仅支付一次。"));
+            if(!n.linked().isEmpty())t.add(Component.literal("与 "+n.linked()+" 共用样品进度，只需做一次。"));
             tip(t,"orderNote");
         }
     }
     private record Device(String item,String code,String note){}
     private static List<Device> devices(){
         var list=new ArrayList<Device>();
-        for(String id:List.of("kiln","loom","turbo_drill","refinery","weaver","collider","fusion_core","uplink"))
-            list.add(new Device(id,Technology.machineRequired(id),"可预制和放置，投产时查本队许可"));
-        list.add(new Device("launch_pad","D15","需实船、发射坪及足额电力"));
-        list.add(new Device("upload_port","D03","D01 开个人仓合成，M1 开公仓"));
-        list.add(new Device("line_tap","M2","登记塔链，保留真实接线与限额"));
-        list.add(new Device("control_board","M4","登记本队分厂，核查供电与领地"));
+        for(String id:List.of("kiln","loom","greenhouse","turbo_drill","refinery","weaver","collider","fusion_core","uplink"))
+            list.add(new Device(id,Technology.machineRequired(id),"可以先做出来放好，开机时才检查本队是否已解锁"));
+        list.add(new Device("launch_pad","D15","要有方舟实物、发射坪和足够的电"));
+        list.add(new Device("upload_port","D03","D01 解锁我的储备合成，M1 解锁公仓"));
+        list.add(new Device("control_board","M4","要登记给本队托管，并检查供电和领地"));
         for(String id:List.of("haul_head","haul_beam","haul_bay","haul_motor","haul_dry"))
-            list.add(new Device(id,"M5","挂车、配货后验线、登记并开行"));
-        list.add(new Device("haul_tank","A2","每厢单一流体，月台另装阀门"));
-        for(String id:List.of("haul_cell","haul_power"))list.add(new Device(id,"C2","每处电口与每节电厢各需电匣"));
-        list.add(new Device("haul_bay","P3","加长各站直段，最多挂六厢"));
-        list.add(new Device("turbo_drill","D11","D04 可采钻石，D11 再开星辉"));
+            list.add(new Device(id,"M5","先挂车厢、设货单，再检查线路、登记、发车"));
+        list.add(new Device("haul_tank","A2","每节车厢只装一种液体，月台要另装阀门"));
+        for(String id:List.of("haul_cell","haul_power"))list.add(new Device(id,"C2","每个电力口和每节电力车厢都要装隔离电匣"));
+        list.add(new Device("haul_bay","P3","各车站直梁要加长，最多挂 6 节车厢"));
+        list.add(new Device("turbo_drill","D11","D04 起能采钻石，D11 起能采星辉"));
         return list;
     }
     private record DeviceCard(IDrawable icon) implements IRecipeCategory<Device>{
@@ -416,7 +415,7 @@ public class FrontierJei implements IModPlugin {
         @Override public void draw(Device d,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){
             var f=Minecraft.getInstance().font;
             g.drawString(f,f.plainSubstrByWidth(Industry.item(d.item).getDescription().getString(),129),24,1,0xff17303c,false);
-            g.drawString(f,"需 "+d.code+" "+ResearchRules.NODES.get(d.code).name(),24,12,0xff79481d,false);
+            g.drawString(f,"需先做 "+d.code+" "+ResearchRules.NODES.get(d.code).name(),24,12,0xff79481d,false);
             g.fill(0,24,156,41,0xff17303c);
             g.drawString(f,f.plainSubstrByWidth(d.note,150),3,28,0xffe2eff2,false);
             var v=JeiTeamView.current();
@@ -454,13 +453,13 @@ public class FrontierJei implements IModPlugin {
         }
         @Override public void draw(Charter job,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){
             var font=Minecraft.getInstance().font;
-            g.drawString(font,"每轮交付",3,2,0xff24434b,false);
-            g.drawString(font,"整单奖励",118,2,0xff24434b,false);
+            g.drawString(font,"每轮要交",3,2,0xff24434b,false);
+            g.drawString(font,"全部完成奖励",118,2,0xff24434b,false);
             g.fill(65,17,123,31,0xff25535a);g.fill(123,20,126,29,0xff25535a);g.fill(126,22,129,27,0xff25535a);
             String rounds="共 "+job.rounds()+" 轮";
             g.drawString(font,rounds,94-font.width(rounds)/2,20,0xffddfff4,false);
             g.fill(0,38,158,73,0xff17303c);
-            g.drawString(font,"每轮 30 秒 · 允许补交",4,41,0xff80ecd2,false);
+            g.drawString(font,"每轮 30 秒，超时可补",4,41,0xff80ecd2,false);
             String power=job.energy()>0?job.energy()/Charter.PERIOD+" FE/t":"无需供电";
             String fluid=job.mb()>0?job.mb()+" mB":"无需液体";
             g.drawString(font,power,4,52,0xffffba71,false);
@@ -491,7 +490,13 @@ public class FrontierJei implements IModPlugin {
             if(ResearchRules.NODES.containsKey(code))actions(b,LINKS,code,false);
         }
         @Override public void setRecipe(IRecipeLayoutBuilder b,Catalog.Process job,IFocusGroup f){
-            for(int i=0;i<job.inputs.length;i++)b.addInputSlot(3+19*(i%3),3+19*(i/3)).setStandardSlotBackground().addItemStack(job.inputs[i].stack());
+            for(int i=0;i<job.inputs.length;i++){
+                var part=job.inputs[i];
+                int x=3+19*(i%3),y=3+19*(i/3);
+                if(job.retains(part))b.addSlot(RecipeIngredientRole.CATALYST,x,y).setStandardSlotBackground()
+                    .addItemStack(part.stack()).addRichTooltipCallback((slot,t)->t.add(Component.literal("§a留种 · 每台 1 株，可取回")));
+                else b.addInputSlot(x,y).setStandardSlotBackground().addItemStack(part.stack());
+            }
             for(int i=0;i<job.outputs.length;i++)b.addOutputSlot(115+19*i,3).setStandardSlotBackground().addItemStack(job.outputs[i].stack());
             if(job.consume.length>0)liquid(b.addInputSlot(62,13),job.consume[0]);
             if(job.produce.length>0)liquid(b.addOutputSlot(115,23),job.produce[0]);
@@ -528,7 +533,8 @@ public class FrontierJei implements IModPlugin {
             else line(g,gate(b,v.ready()),4,56,148,v.ready()?MUTED:JADE);
             String volume=r.consume.length==0?"":("进 "+r.consume[0].count+" mB ");
             volume+=r.produce.length==0?"":" 出 "+r.produce[0].count+" mB";
-            if(name.equals("quench"))volume+=" · 下方熔岩源";
+            if(name.equals("quench"))volume+=" · 下方要有熔岩源";
+            if(name.equals("greenhouse"))volume+=" · 种苗不消耗";
             if(volume.isEmpty())volume=tr("energy",(long)quote.duration()*quote.watts());
             line(g,volume,4,67,148,PALE);
             if(!b.improvement().isEmpty()){

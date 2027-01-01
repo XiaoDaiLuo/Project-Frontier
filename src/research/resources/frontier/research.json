@@ -3,7 +3,7 @@
     "D01": {
       "code": "D01",
       "id": "frontier:delivery/d01",
-      "name": "铁线交班",
+      "name": "解锁电热窑",
       "chapter": "3",
       "requires": [
         "M0"
@@ -14,12 +14,12 @@
         "minecraft:raw_iron": 50
       },
       "linked": "",
-      "effect": "电热窑投产"
+      "effect": "解锁电热窑、个人材料仓「我的储备」和 3×3 合成终端"
     },
     "D02": {
       "code": "D02",
       "id": "frontier:delivery/d02",
-      "name": "铜线扩建",
+      "name": "解锁精车转子",
       "chapter": "4",
       "requires": [
         "D01"
@@ -32,12 +32,12 @@
         "minecraft:raw_copper": 100
       },
       "linked": "M1",
-      "effect": "整形机解锁精车转子"
+      "effect": "辊压整形机可以做精车转子"
     },
     "D03": {
       "code": "D03",
       "id": "frontier:delivery/d03",
-      "name": "机床底座",
+      "name": "解锁装配台",
       "chapter": "4",
       "requires": [
         "D02"
@@ -51,12 +51,12 @@
         "minecraft:coal": 50
       },
       "linked": "M3",
-      "effect": "机电装配台投产"
+      "effect": "解锁机电装配台和工业温室。全队可用 2 个余料上传口，每个每秒最多上传 1 件"
     },
     "D04": {
       "code": "D04",
       "id": "frontier:delivery/d04",
-      "name": "深钻传动",
+      "name": "解锁涡轮钻机",
       "chapter": "5",
       "requires": [
         "D03"
@@ -72,12 +72,12 @@
         "minecraft:redstone": 60
       },
       "linked": "",
-      "effect": "涡轮钻机投产，可采钻石，星辉另需 D11"
+      "effect": "解锁涡轮钻机，能采钻石；采星辉还要完成「解锁星辉开采」（D11）"
     },
     "D05": {
       "code": "D05",
       "id": "frontier:delivery/d05",
-      "name": "矿浆计量",
+      "name": "解锁盐浸",
       "chapter": "6",
       "requires": [
         "D03"
@@ -92,12 +92,12 @@
         "frontier:wire": 60
       },
       "linked": "A1",
-      "effect": "热解反应釜解锁三种盐浸"
+      "effect": "热解反应釜解锁三种盐水浸取配方"
     },
     "D06": {
       "code": "D06",
       "id": "frontier:delivery/d06",
-      "name": "分馏塔节",
+      "name": "解锁精炼塔",
       "chapter": "7",
       "requires": [
         "D05"
@@ -113,12 +113,12 @@
         "frontier:coolant": 16
       },
       "linked": "",
-      "effect": "连续精炼塔投产"
+      "effect": "解锁连续精炼塔"
     },
     "D07": {
       "code": "D07",
       "id": "frontier:delivery/d07",
-      "name": "联产回收",
+      "name": "精炼塔新配方",
       "chapter": "7",
       "requires": [
         "D06"
@@ -134,12 +134,12 @@
         "minecraft:coal": 100
       },
       "linked": "C1",
-      "effect": "精炼塔解锁冷却介质和氧化铝"
+      "effect": "连续精炼塔可生产冷却介质和氧化铝。余料上传口增至 4 个，每个每秒最多上传 2 件"
     },
     "D08": {
       "code": "D08",
       "id": "frontier:delivery/d08",
-      "name": "织造机架",
+      "name": "解锁织造机",
       "chapter": "7",
       "requires": [
         "D07"
@@ -157,12 +157,12 @@
         "frontier:piston_ring": 16
       },
       "linked": "",
-      "effect": "复材织造机投产，另开承力框架工艺"
+      "effect": "解锁复材织造机，同时可以做承力框架"
     },
     "D09": {
       "code": "D09",
       "id": "frontier:delivery/d09",
-      "name": "低温绕组",
+      "name": "解锁超导环",
       "chapter": "8",
       "requires": [
         "D08"
@@ -182,12 +182,12 @@
         "frontier:copper_coil": 60
       },
       "linked": "P1",
-      "effect": "织造机解锁超导环，另开绕组母排工艺"
+      "effect": "复材织造机可生产超导环和绕组母排。每个余料上传口每秒最多上传 4 件"
     },
     "D10": {
       "code": "D10",
       "id": "frontier:delivery/d10",
-      "name": "货运寻址",
+      "name": "解锁航线芯片",
       "chapter": "9",
       "requires": [
         "D09"
@@ -205,12 +205,12 @@
         "frontier:chip": 12
       },
       "linked": "",
-      "effect": "织造机解锁航线芯片"
+      "effect": "复材织造机可以做航线芯片"
     },
     "D11": {
       "code": "D11",
       "id": "frontier:delivery/d11",
-      "name": "星辉勘进",
+      "name": "解锁星辉开采",
       "chapter": "10",
       "requires": [
         "D04",
@@ -231,12 +231,12 @@
         "frontier:superconductor": 8
       },
       "linked": "",
-      "effect": "涡轮可采星辉，晶格束流室投产，另开配电舱段工艺"
+      "effect": "涡轮钻机能采星辉，解锁晶格束流室，同时可以做配电舱段"
     },
     "D12": {
       "code": "D12",
       "id": "frontier:delivery/d12",
-      "name": "晶格温标",
+      "name": "解锁星辉矩阵",
       "chapter": "10",
       "requires": [
         "D11"
@@ -254,12 +254,12 @@
         "frontier:coolant": 80
       },
       "linked": "H1",
-      "effect": "束流室解锁星辉矩阵"
+      "effect": "晶格束流室可以做星辉矩阵"
     },
     "D13": {
       "code": "D13",
       "id": "frontier:delivery/d13",
-      "name": "总线背板",
+      "name": "解锁量子总线",
       "chapter": "10",
       "requires": [
         "D12"
@@ -278,12 +278,12 @@
         "frontier:chip": 24
       },
       "linked": "",
-      "effect": "束流室解锁量子总线"
+      "effect": "晶格束流室可以做量子总线"
     },
     "D14": {
       "code": "D14",
       "id": "frontier:delivery/d14",
-      "name": "燃料循环",
+      "name": "解锁聚变芯",
       "chapter": "10",
       "requires": [
         "D12"
@@ -304,12 +304,12 @@
         "frontier:graphite": 120
       },
       "linked": "",
-      "effect": "束流室解锁聚变芯"
+      "effect": "晶格束流室可以做聚变芯"
     },
     "D15": {
       "code": "D15",
       "id": "frontier:delivery/d15",
-      "name": "聚变并网",
+      "name": "解锁聚变发电",
       "chapter": "10",
       "requires": [
         "D13",
@@ -327,12 +327,12 @@
         "frontier:power_bay": 5
       },
       "linked": "",
-      "effect": "聚变发电舱、远航总装台投产，允许本队点火"
+      "effect": "解锁聚变发电舱和远航总装台，本队可以点火发射"
     },
     "M0": {
       "code": "M0",
       "id": "frontier:research/m0",
-      "name": "线头定位",
+      "name": "定位挡尺",
       "chapter": "2",
       "requires": [],
       "witness": "",
@@ -341,12 +341,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "整形机固定铁板或铆钉时可勾定位挡尺 40降至32刻每批20FE每刻"
+      "effect": "辊压整形机固定做铁板或铆钉时，可启用定位挡尺：每批从 40 刻缩到 32 刻，耗电仍是 20 FE/t"
     },
     "M1": {
       "code": "M1",
       "id": "frontier:research/m1",
-      "name": "分矿记号",
+      "name": "试验台双口",
       "chapter": "3",
       "requires": [
         "M0"
@@ -357,12 +357,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "研究台解锁双口自动来料和接续清单 每队最多4个待办节点"
+      "effect": "试验台两侧可同时收料。全队可同时研究 4 项，另可排队 4 项。完成 D01 后可用团队公仓"
     },
     "M2": {
       "code": "M2",
       "id": "frontier:research/m2",
-      "name": "断跨复核",
+      "name": "长距离输电",
       "chapter": "3",
       "requires": [
         "M1"
@@ -373,12 +373,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "开放登记跨塔输电及路径诊断 每队256电节点 两侧真实设备需活动"
+      "effect": "扩大远端供电范围。每队可自动运行的远端设备区块默认从 16 个增至 96 个，受全服上限约束"
     },
     "B1": {
       "code": "B1",
       "id": "frontier:research/b1",
-      "name": "短行程拉丝",
+      "name": "导线提速",
       "chapter": "3",
       "requires": [
         "M1"
@@ -389,12 +389,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "整形机导线与铜线圈40降至32刻 功率20"
+      "effect": "辊压整形机做导线和铜线圈，从 40 刻缩到 32 刻，耗电 20 FE/t"
     },
     "B2": {
       "code": "B2",
       "id": "frontier:research/b2",
-      "name": "炉衬预分选",
+      "name": "干炼提速",
       "chapter": "3",
       "requires": [
         "M1"
@@ -405,12 +405,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "电热窑粗铁与粗铜干炼60降至54刻 功率32 第4章有窑才生效"
+      "effect": "电热窑直接炼粗铁和粗铜，从 60 刻缩到 54 刻，耗电 32 FE/t。到第 4 章有电热窑后才生效"
     },
     "B3": {
       "code": "B3",
       "id": "frontier:research/b3",
-      "name": "钻头磨合",
+      "name": "钻机省电",
       "chapter": "3",
       "requires": [
         "M1"
@@ -421,12 +421,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "普通地脉钻机24降至20FE每刻 速度不变 涡轮不适用"
+      "effect": "地脉钻机耗电从 24 降到 20 FE/t，速度不变。对涡轮钻机无效"
     },
     "B4": {
       "code": "B4",
       "id": "frontier:research/b4",
-      "name": "过励试验",
+      "name": "试验台加速",
       "chapter": "3",
       "requires": [
         "M1"
@@ -437,12 +437,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "仅试验台新批次可用3倍功率双速 每台最高1536FE每刻"
+      "effect": "试验台新开的批次可用加速模式：速度翻倍、耗电 3 倍，单台最高 1536 FE/t"
     },
     "M3": {
       "code": "M3",
       "id": "frontier:research/m3",
-      "name": "回火曲线",
+      "name": "钢锭提速",
       "chapter": "4",
       "requires": [
         "M1"
@@ -453,12 +453,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "钢锭煤与木炭两式160降至144刻 功率32"
+      "effect": "用煤或木炭炼钢锭的两种配方，从 160 刻缩到 144 刻，耗电 32 FE/t"
     },
     "M4": {
       "code": "M4",
       "id": "frontier:research/m4",
-      "name": "分厂值守",
+      "name": "解锁托管",
       "chapter": "5",
       "requires": [
         "M2",
@@ -470,12 +470,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "开放自有生产与站口托管 每队128主动设备1024带管格 共512占地区块 不含验收台"
+      "effect": "生产线和车站装卸口可托管，人离开也运行（全队离线时暂停）。每队上限 128 台设备、1024 格带管、512 个区块；联运验收台除外"
     },
     "M5": {
       "code": "M5",
       "id": "frontier:research/m5",
-      "name": "干线牵引",
+      "name": "解锁列车",
       "chapter": "5",
       "requires": [
         "M4"
@@ -486,12 +486,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "梁轨站首月台机车及敞厢 每列1至4厢 单厢12槽 每队4列8站4096轨"
+      "effect": "解锁梁轨、车站、月台、机车和格栏货厢。每列 1–4 节、每节 12 格；每队最多 4 列车、8 个站、4096 格轨道"
     },
     "D1": {
       "code": "D1",
       "id": "frontier:research/d1",
-      "name": "对辊校平",
+      "name": "钢板转子提速",
       "chapter": "4",
       "requires": [
         "M3"
@@ -502,12 +502,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "钢板与转子80降至68刻 功率20"
+      "effect": "钢板和转子从 80 刻缩到 68 刻，耗电 20 FE/t"
     },
     "D2": {
       "code": "D2",
       "id": "frontier:research/d2",
-      "name": "双绕组",
+      "name": "电机定子提速",
       "chapter": "5",
       "requires": [
         "M3"
@@ -518,12 +518,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "定子80降至68刻 电机两式80降至68与120降至102刻 功率80"
+      "effect": "定子从 80 刻缩到 68 刻；两种电机配方分别 80→68、120→102 刻。耗电 80 FE/t"
     },
     "D3": {
       "code": "D3",
       "id": "frontier:research/d3",
-      "name": "压框夹持",
+      "name": "框架提速",
       "chapter": "4",
       "requires": [
         "M3"
@@ -534,12 +534,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "装配框架60降至48刻 功率20"
+      "effect": "装配框架从 60 刻缩到 48 刻，耗电 20 FE/t"
     },
     "A1": {
       "code": "A1",
       "id": "frontier:research/a1",
-      "name": "行程限位",
+      "name": "限定批数",
       "chapter": "5",
       "requires": [
         "M3"
@@ -550,12 +550,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "固定单一工业工艺可设完成1至64整批自动暂停 不改红石优先级"
+      "effect": "固定工艺后可设 1–64 批，做完自动停机。完成 D03 后，获授权的队员选用公仓可为本次科研补足材料"
     },
     "A2": {
       "code": "A2",
       "id": "frontier:research/a2",
-      "name": "液路隔离",
+      "name": "液罐车厢",
       "chapter": "6",
       "requires": [
         "A1",
@@ -567,12 +567,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "解锁液罐车 单厢单液32000mB 不增厢数"
+      "effect": "解锁抱箍罐厢：每节装一种液体，最多 32,000 mB。列车节数上限不变"
     },
     "A3": {
       "code": "A3",
       "id": "frontier:research/a3",
-      "name": "分步刻写",
+      "name": "联控板提速",
       "chapter": "5",
       "requires": [
         "A1"
@@ -583,12 +583,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "联控板两式120降至102与100降至85刻 伺服100降至85刻 功率80"
+      "effect": "联控板两种配方分别 120→102、100→85 刻；伺服机构 100→85 刻。耗电 80 FE/t"
     },
     "A4": {
       "code": "A4",
       "id": "frontier:research/a4",
-      "name": "往复扫线",
+      "name": "盐水提速",
       "chapter": "6",
       "requires": [
         "A1"
@@ -599,12 +599,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "浓盐水80降至68刻 盐100降至85刻 冷却介质釜式120降至102刻 功率160"
+      "effect": "浓缩盐水 80→68 刻，工业盐 100→85 刻，反应釜做冷却介质 120→102 刻。耗电 160 FE/t"
     },
     "C1": {
       "code": "C1",
       "id": "frontier:research/c1",
-      "name": "馏分回热",
+      "name": "分馏省电",
       "chapter": "7",
       "requires": [
         "A1"
@@ -615,12 +615,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "标准分馏与硫磺聚合两式各200降至170FE每刻 不改时间和副产"
+      "effect": "标准分馏和硫磺聚合两种配方，耗电从 200 降到 170 FE/t。时间和副产物不变"
     },
     "C2": {
       "code": "C2",
       "id": "frontier:research/c2",
-      "name": "绝缘电匣",
+      "name": "储能车厢",
       "chapter": "8",
       "requires": [
         "C1",
@@ -632,12 +632,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "解锁空电匣与储能车 单厢2048000FE 不增厢数"
+      "effect": "解锁隔离电匣和栅片电厢：每节电厢存 2,048,000 FE。列车节数上限不变"
     },
     "C3": {
       "code": "C3",
       "id": "frontier:research/c3",
-      "name": "尾浆沉降",
+      "name": "浸取提速",
       "chapter": "7",
       "requires": [
         "C1"
@@ -648,12 +648,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "三种产渣浸取200降至170与260降至221刻 功率160 不减渣"
+      "effect": "三种会产生矿渣的浸取配方变快（200→170 刻，260→221 刻）。耗电 160 FE/t，矿渣不会变少"
     },
     "C4": {
       "code": "C4",
       "id": "frontier:research/c4",
-      "name": "纺丝张力",
+      "name": "纤维蒙皮提速",
       "chapter": "7",
       "requires": [
         "C1"
@@ -664,12 +664,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "纤维两式160降至136刻 功率160 复合蒙皮两式180降至153与160降至136刻 功率400"
+      "effect": "两种碳纤维配方 160→136 刻（160 FE/t）；两种复合蒙皮配方 180→153、160→136 刻（400 FE/t）"
     },
     "P1": {
       "code": "P1",
       "id": "frontier:research/p1",
-      "name": "光路校准",
+      "name": "晶片提速",
       "chapter": "8",
       "requires": [
         "C1"
@@ -680,12 +680,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "运算晶片及遥测仪180降至162刻 功率400"
+      "effect": "运算晶片和遥测仪从 180 刻缩到 162 刻，耗电 400 FE/t"
     },
     "P2": {
       "code": "P2",
       "id": "frontier:research/p2",
-      "name": "环路退火",
+      "name": "超导环提速",
       "chapter": "8",
       "requires": [
         "P1"
@@ -696,12 +696,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "超导环220降至198刻 功率400"
+      "effect": "超导环从 220 刻缩到 198 刻，耗电 400 FE/t"
     },
     "P3": {
       "code": "P3",
       "id": "frontier:research/p3",
-      "name": "纵向张紧",
+      "name": "列车加长",
       "chapter": "9",
       "requires": [
         "P1",
@@ -713,12 +713,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "每列最多6厢 须各站扩至对应长度 仍一线一列"
+      "effect": "每列最多挂 6 节车厢，各车站要先加长到对应长度。每条线路仍只能跑一列车"
     },
     "P4": {
       "code": "P4",
       "id": "frontier:research/p4",
-      "name": "配光镜架",
+      "name": "光纤束提速",
       "chapter": "8",
       "requires": [
         "P1"
@@ -729,12 +729,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "光纤束100降至80刻 功率20"
+      "effect": "光纤束从 100 刻缩到 80 刻，耗电 20 FE/t"
     },
     "H1": {
       "code": "H1",
       "id": "frontier:research/h1",
-      "name": "场温标定",
+      "name": "星辉省电",
       "chapter": "10",
       "requires": [
         "P1"
@@ -745,12 +745,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "星辉矩阵与场透镜1500降至1350FE每刻 时长不变"
+      "effect": "星辉矩阵和场透镜耗电从 1500 降到 1350 FE/t，时间不变"
     },
     "H2": {
       "code": "H2",
       "id": "frontier:research/h2",
-      "name": "束流调相",
+      "name": "总线中枢提速",
       "chapter": "10",
       "requires": [
         "H1"
@@ -761,12 +761,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "量子总线360降至324刻 航电中枢440降至396刻 功率1500"
+      "effect": "量子总线 360→324 刻，航电中枢 440→396 刻。耗电 1500 FE/t"
     },
     "H3": {
       "code": "H3",
       "id": "frontier:research/h3",
-      "name": "低温装填",
+      "name": "聚变芯提速",
       "chapter": "10",
       "requires": [
         "H1"
@@ -777,12 +777,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "聚变芯400降至360刻 功率1500 不改发电量"
+      "effect": "聚变芯从 400 刻缩到 360 刻，耗电 1500 FE/t。发电量不变"
     },
     "S1": {
       "code": "S1",
       "id": "frontier:research/s1",
-      "name": "日背隔热",
+      "name": "隔热层提速",
       "chapter": "11后",
       "requires": [
         "H1"
@@ -793,12 +793,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "烧蚀隔热层200降至170与生保循环器280降至238刻 功率400"
+      "effect": "烧蚀隔热层 200→170 刻，生保循环器 280→238 刻。耗电 400 FE/t"
     },
     "S2": {
       "code": "S2",
       "id": "frontier:research/s2",
-      "name": "多舱工装",
+      "name": "舱段提速",
       "chapter": "16至18",
       "requires": [
         "S1"
@@ -809,12 +809,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "总装台三个舱段1000至900与1300至1170及1400至1260刻 功率4096 不含整船"
+      "effect": "远航总装台做三种舱段变快：1000→900、1300→1170、1400→1260 刻，耗电 4096 FE/t。整船组装不加速"
     },
     "S3": {
       "code": "S3",
       "id": "frontier:research/s3",
-      "name": "八港备产",
+      "name": "备料清单存档",
       "chapter": "18",
       "requires": [
         "S1"
@@ -825,12 +825,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "队伍可保存8张生产规划缺口快照 每张至多40项 只读比较 不读取未加载天穹或代交"
+      "effect": "全队可存 8 份备料清单（快照），每份最多 40 项，用来对比新旧计划。只记数量，不读天穹现场，也不会代交"
     },
     "KB1": {
       "code": "KB1",
       "id": "frontier:research/kb1",
-      "name": "双爪并模·1",
+      "name": "多份同做·1",
       "chapter": "3",
       "requires": [
         "M1"
@@ -841,12 +841,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "单台同种试样最高并模数×2"
+      "effect": "试验台最多同时做 2 份同一种样品"
     },
     "KB2": {
       "code": "KB2",
       "id": "frontier:research/kb2",
-      "name": "双爪并模·2",
+      "name": "多份同做·2",
       "chapter": "3",
       "requires": [
         "KB1"
@@ -857,12 +857,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "单台同种试样最高并模数×3"
+      "effect": "试验台最多同时做 3 份同一种样品"
     },
     "KB3": {
       "code": "KB3",
       "id": "frontier:research/kb3",
-      "name": "双爪并模·3",
+      "name": "多份同做·3",
       "chapter": "3",
       "requires": [
         "KB2"
@@ -873,12 +873,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "单台同种试样最高并模数×4"
+      "effect": "试验台最多同时做 4 份同一种样品"
     },
     "KM1": {
       "code": "KM1",
       "id": "frontier:research/km1",
-      "name": "炉辊组·1",
+      "name": "整形炉省电·1",
       "chapter": "4",
       "requires": [
         "M3"
@@ -890,12 +890,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "辊压整形机与电热窑×90%功率向上取整及4机联调表"
+      "effect": "辊压整形机和电热窑耗电降到 90%（向上取整）；解锁机组统计，最多登记 4 台"
     },
     "KM2": {
       "code": "KM2",
       "id": "frontier:research/km2",
-      "name": "炉辊组·2",
+      "name": "整形炉省电·2",
       "chapter": "4",
       "requires": [
         "KM1"
@@ -907,12 +907,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "辊压整形机与电热窑×80%功率向上取整及8机联调表"
+      "effect": "辊压整形机和电热窑耗电降到 80%（向上取整）；解锁机组统计，最多登记 8 台"
     },
     "KM3": {
       "code": "KM3",
       "id": "frontier:research/km3",
-      "name": "炉辊组·3",
+      "name": "整形炉省电·3",
       "chapter": "4",
       "requires": [
         "KM2"
@@ -924,12 +924,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "辊压整形机与电热窑×70%功率向上取整及16机联调表"
+      "effect": "辊压整形机和电热窑耗电降到 70%（向上取整）；解锁机组统计，最多登记 16 台"
     },
     "KA1": {
       "code": "KA1",
       "id": "frontier:research/ka1",
-      "name": "绕组联调·1",
+      "name": "装配台省电·1",
       "chapter": "5",
       "requires": [
         "A1"
@@ -942,12 +942,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "机电装配台×90%功率向上取整及4机联调表"
+      "effect": "机电装配台耗电降到 90%（向上取整）；解锁机组统计，最多登记 4 台"
     },
     "KA2": {
       "code": "KA2",
       "id": "frontier:research/ka2",
-      "name": "绕组联调·2",
+      "name": "装配台省电·2",
       "chapter": "5",
       "requires": [
         "KA1"
@@ -960,12 +960,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "机电装配台×80%功率向上取整及8机联调表"
+      "effect": "机电装配台耗电降到 80%（向上取整）；解锁机组统计，最多登记 8 台"
     },
     "KA3": {
       "code": "KA3",
       "id": "frontier:research/ka3",
-      "name": "绕组联调·3",
+      "name": "装配台省电·3",
       "chapter": "5",
       "requires": [
         "KA2"
@@ -978,12 +978,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "机电装配台×70%功率向上取整及16机联调表"
+      "effect": "机电装配台耗电降到 70%（向上取整）；解锁机组统计，最多登记 16 台"
     },
     "KC1": {
       "code": "KC1",
       "id": "frontier:research/kc1",
-      "name": "塔釜热耦·1",
+      "name": "塔釜省电·1",
       "chapter": "7",
       "requires": [
         "C1"
@@ -996,12 +996,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "热解反应釜与连续精炼塔×90%功率向上取整及4机联调表"
+      "effect": "热解反应釜和连续精炼塔耗电降到 90%（向上取整）；解锁机组统计，最多登记 4 台"
     },
     "KC2": {
       "code": "KC2",
       "id": "frontier:research/kc2",
-      "name": "塔釜热耦·2",
+      "name": "塔釜省电·2",
       "chapter": "7",
       "requires": [
         "KC1"
@@ -1014,12 +1014,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "热解反应釜与连续精炼塔×80%功率向上取整及8机联调表"
+      "effect": "热解反应釜和连续精炼塔耗电降到 80%（向上取整）；解锁机组统计，最多登记 8 台"
     },
     "KC3": {
       "code": "KC3",
       "id": "frontier:research/kc3",
-      "name": "塔釜热耦·3",
+      "name": "塔釜省电·3",
       "chapter": "7",
       "requires": [
         "KC2"
@@ -1032,12 +1032,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "热解反应釜与连续精炼塔×70%功率向上取整及16机联调表"
+      "effect": "热解反应釜和连续精炼塔耗电降到 70%（向上取整）；解锁机组统计，最多登记 16 台"
     },
     "KP1": {
       "code": "KP1",
       "id": "frontier:research/kp1",
-      "name": "织造排样·1",
+      "name": "织造机省电·1",
       "chapter": "8",
       "requires": [
         "P1"
@@ -1051,12 +1051,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "复材织造机×90%功率向上取整及4机联调表"
+      "effect": "复材织造机耗电降到 90%（向上取整）；解锁机组统计，最多登记 4 台"
     },
     "KP2": {
       "code": "KP2",
       "id": "frontier:research/kp2",
-      "name": "织造排样·2",
+      "name": "织造机省电·2",
       "chapter": "8",
       "requires": [
         "KP1"
@@ -1070,12 +1070,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "复材织造机×80%功率向上取整及8机联调表"
+      "effect": "复材织造机耗电降到 80%（向上取整）；解锁机组统计，最多登记 8 台"
     },
     "KP3": {
       "code": "KP3",
       "id": "frontier:research/kp3",
-      "name": "织造排样·3",
+      "name": "织造机省电·3",
       "chapter": "8",
       "requires": [
         "KP2"
@@ -1089,12 +1089,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "复材织造机×70%功率向上取整及16机联调表"
+      "effect": "复材织造机耗电降到 70%（向上取整）；解锁机组统计，最多登记 16 台"
     },
     "KH1": {
       "code": "KH1",
       "id": "frontier:research/kh1",
-      "name": "束流整相·1",
+      "name": "束流室省电·1",
       "chapter": "10",
       "requires": [
         "H1"
@@ -1108,12 +1108,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "晶格束流室×90%功率向上取整及4机联调表"
+      "effect": "晶格束流室耗电降到 90%（向上取整）；解锁机组统计，最多登记 4 台"
     },
     "KH2": {
       "code": "KH2",
       "id": "frontier:research/kh2",
-      "name": "束流整相·2",
+      "name": "束流室省电·2",
       "chapter": "10",
       "requires": [
         "KH1"
@@ -1127,12 +1127,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "晶格束流室×80%功率向上取整及8机联调表"
+      "effect": "晶格束流室耗电降到 80%（向上取整）；解锁机组统计，最多登记 8 台"
     },
     "KH3": {
       "code": "KH3",
       "id": "frontier:research/kh3",
-      "name": "束流整相·3",
+      "name": "束流室省电·3",
       "chapter": "10",
       "requires": [
         "KH2"
@@ -1146,12 +1146,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "晶格束流室×70%功率向上取整及16机联调表"
+      "effect": "晶格束流室耗电降到 70%（向上取整）；解锁机组统计，最多登记 16 台"
     },
     "KS1": {
       "code": "KS1",
       "id": "frontier:research/ks1",
-      "name": "回程滑行·1",
+      "name": "列车省电·1",
       "chapter": "首航后",
       "requires": [
         "S1",
@@ -1168,12 +1168,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "每段列车牵引费×90%向上取整及每线1张运行图副本及直线速度上限0.55格每刻"
+      "effect": "列车每段行驶耗电降到 90%（向上取整）；每条线可存 1 份运行图；直线最高速度 0.55 格/刻"
     },
     "KS2": {
       "code": "KS2",
       "id": "frontier:research/ks2",
-      "name": "回程滑行·2",
+      "name": "列车省电·2",
       "chapter": "首航后",
       "requires": [
         "KS1"
@@ -1189,12 +1189,12 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "每段列车牵引费×80%向上取整及每线2张运行图副本及直线速度上限0.625格每刻"
+      "effect": "列车每段行驶耗电降到 80%（向上取整）；每条线可存 2 份运行图；直线最高速度 0.625 格/刻"
     },
     "KS3": {
       "code": "KS3",
       "id": "frontier:research/ks3",
-      "name": "回程滑行·3",
+      "name": "列车省电·3",
       "chapter": "首航后",
       "requires": [
         "KS2"
@@ -1210,13 +1210,13 @@
       },
       "goods": {},
       "linked": "",
-      "effect": "每段列车牵引费×70%向上取整及每线3张运行图副本及直线速度上限0.75格每刻"
+      "effect": "列车每段行驶耗电降到 70%（向上取整）；每条线可存 3 份运行图；直线最高速度 0.75 格/刻"
     }
   },
   "samples": {
     "X": {
       "code": "X",
-      "name": "线头压印",
+      "name": "手工压印样品",
       "id": "frontier:coupon_crimp",
       "recipe": "frontier:trial/crimp",
       "first": "minecraft:cobblestone",
@@ -1229,7 +1229,7 @@
     },
     "B": {
       "code": "B",
-      "name": "双矿断口",
+      "name": "基础样品",
       "id": "frontier:coupon_fracture",
       "recipe": "frontier:trial/fracture",
       "first": "minecraft:raw_iron",
@@ -1242,7 +1242,7 @@
     },
     "M": {
       "code": "M",
-      "name": "偏心试环",
+      "name": "机械样品",
       "id": "frontier:coupon_armature",
       "recipe": "frontier:trial/armature",
       "first": "frontier:steel_plate",
@@ -1255,7 +1255,7 @@
     },
     "A": {
       "code": "A",
-      "name": "回程标尺",
+      "name": "自动化样品",
       "id": "frontier:coupon_travel",
       "recipe": "frontier:trial/travel",
       "first": "frontier:servo",
@@ -1268,7 +1268,7 @@
     },
     "C": {
       "code": "C",
-      "name": "浸封板",
+      "name": "化学样品",
       "id": "frontier:coupon_seal",
       "recipe": "frontier:trial/seal",
       "first": "frontier:polymer",
@@ -1281,7 +1281,7 @@
     },
     "P": {
       "code": "P",
-      "name": "对光栅尺",
+      "name": "精密样品",
       "id": "frontier:coupon_grating",
       "recipe": "frontier:trial/grating",
       "first": "frontier:chip",
@@ -1294,7 +1294,7 @@
     },
     "H": {
       "code": "H",
-      "name": "失超试片",
+      "name": "高能样品",
       "id": "frontier:coupon_quench",
       "recipe": "frontier:trial/quench",
       "first": "frontier:prism_shard",
@@ -1307,7 +1307,7 @@
     },
     "S": {
       "code": "S",
-      "name": "辐射面试块",
+      "name": "星际样品",
       "id": "frontier:coupon_radiator",
       "recipe": "frontier:trial/radiator",
       "first": "frontier:bitumen",

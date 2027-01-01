@@ -35,7 +35,7 @@ final class Routing {
     private static final Set<String> WET = Set.of("pipe","tank","pump","manifold");
     private static final Set<String> DRY = Set.of("belt","fast_belt","express_belt","splitter","merger","sorter","depot","meter");
     // These plants consume fluids but no process in the catalog produces any.
-    private static final Set<String> LIQUID_INPUT_ONLY = Set.of("weaver","collider","uplink","quench");
+    private static final Set<String> LIQUID_INPUT_ONLY = Set.of("weaver","collider","uplink","quench","greenhouse");
 
     record Material(Block block, String key, boolean flow, boolean wet) {}
     enum Flag { READY, SHORT, MATCH, BAD }
@@ -121,7 +121,7 @@ final class Routing {
         if (host==null) return null;
         Level level=p.level();
         if (!loaded(level,host) || !surrounded(level,host)) return "unloaded";
-        if (!ClaimAccess.canEdit(p,host) || !linked(level,host,pin.pos())) return "claim";
+        if (!ClaimAccess.canEdit(p,host) || !ClaimAccess.canLink(p,host,pin.pos())) return "claim";
         BlockState state=level.getBlockState(host);
         if (!m.flow()) return "port";
         if (BeltSlope.rise(state)!=0) {
@@ -244,7 +244,7 @@ final class Routing {
             String issue=permission(player,pos);
             if (issue==null && i==0) issue=hostIssue(player,start,m,true);
             if (issue==null && i==path.length()-1) issue=hostIssue(player,end,m,false);
-            if (issue==null && m.flow() && prev!=null && !linked(level,prev,pos)) issue="claim";
+            if (issue==null && m.flow() && prev!=null && !ClaimAccess.canLink(player,prev,pos)) issue="claim";
             BlockState target=m.block().defaultBlockState();
             if (m.flow()) target=target.setValue(BlockStateProperties.FACING,out);
             if (step.rise()!=0) target=BeltSlope.withRise(target,step.rise());

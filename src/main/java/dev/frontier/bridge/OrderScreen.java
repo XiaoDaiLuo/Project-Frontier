@@ -3,6 +3,8 @@ package dev.frontier.bridge;
 import dev.frontier.client.FrontierUi;
 import dev.frontier.client.FrontierWidgets;
 import dev.frontier.vault.VaultClient;
+import dev.frontier.vault.VaultCounts;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -25,7 +27,7 @@ public final class OrderScreen extends Screen {
     private final int nonce = ++sequence;
     private int age, updated, x, y, w, selected;
     private Button pick, book;
-    private boolean layered, returning;
+    private boolean layered;
     private List<OldOrders.Row> rows;
 
     private static Component text(String name,Object... args) { return Component.translatable("bridge.frontier." + name,args); }
@@ -67,19 +69,22 @@ public final class OrderScreen extends Screen {
     }
     private void refresh() { PacketDistributor.sendToServer(new OrderPreview.Request(nonce)); }
     @Override public void tick() {
-        if (++age%40==0 || returning) {
-            returning=false;
-            refresh();
-        }
+        if (++age%40==0) refresh();
         if (age-updated>80) rows = null;
     }
     @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean keyPressed(int key,int scan,int mods) {
+        return VaultClient.closeKey(this,key,scan,mods) || super.keyPressed(key,scan,mods);
+    }
     @Override public void renderBackground(GuiGraphics g,int mouseX,int mouseY,float partialTick) {
         g.fill(0,0,width,height,0xb0061119);
     }
-    @Override public void onClose() {
+    private void leave() {
         if (layered) minecraft.popGuiLayer();
         else super.onClose();
+    }
+    @Override public void onClose() {
+        leave();
         VaultClient.open();
     }
 
@@ -99,14 +104,13 @@ public final class OrderScreen extends Screen {
         int count = rows.get(selected).fetch(line);
         if (count <= 0) return;
         minecraft.player.displayClientMessage(text("manual",line.sample().getHoverName(),count),false);
-        // Closing the vault returns to the selected order. Only the vault's
-        // explicit withdraw action can take stock, using its own current menu.
-        VaultClient.open();
-        rows = null;
-        returning = true;
+        var choice=rows.get(selected);
+        leave();
+        VaultClient.openOrder("frontier:"+line.item(),count,choice.preferShared(line));
     }
 
     @Override public boolean mouseClicked(double mx,double my,int button) {
+        if (VaultClient.closeMouse(this,button)) return true;
         if (button == 0 && mx>=x+4 && mx<x+w-4) {
             for (int i=0; i<6; i++) {
                 int top = y+50+i/3*69+i%3*18;
@@ -169,14 +173,23 @@ public final class OrderScreen extends Screen {
                 }
                 int gap = line.amount()-row.received();
                 g.drawCenteredString(font,Integer.toString(gap),right-104,at+5,GOLD);
-                g.drawCenteredString(font,Integer.toString(row.personal()),right-57,at+5,row.personal()>=gap?BLUE:MUTED);
-                g.drawCenteredString(font,Integer.toString(row.shared()),right-20,at+5,row.shared()>=gap?BLUE:MUTED);
+                g.drawCenteredString(font,VaultCounts.compact(row.personal()),right-57,at+5,row.personal()>=gap?BLUE:MUTED);
+                g.drawCenteredString(font,VaultCounts.compact(row.shared()),right-20,at+5,row.shared()>=gap?BLUE:MUTED);
             }
         }
         g.drawString(font,text("reason"),x+8,y+177,GOLD,false);
         g.drawString(font,choice!=null && choice.status()==OldOrders.Status.OPEN ?
                 text("fetch",choice.inBag(),need) : text("path"),x+8,y+190,WHITE,false);
-        if (hover>=0) g.renderComponentTooltip(font,List.of(OldOrders.LINES.get(hover).sample().getHoverName(),
-                text("rights"),text("screen"),text("belt")),mouseX,mouseY);
+        if (hover>=0) {
+            var tip=new ArrayList<Component>();
+            tip.add(OldOrders.LINES.get(hover).sample().getHoverName());
+            if(rows!=null&&rows.get(hover)!=null&&rows.get(hover).status()==OldOrders.Status.OPEN){
+                var row=rows.get(hover);
+                tip.add(text("personal").copy().append("  "+VaultCounts.exact(row.personal())).withColor(BLUE&0xffffff));
+                tip.add(text("shared").copy().append("  "+VaultCounts.exact(row.shared())).withColor(BLUE&0xffffff));
+            }
+            tip.addAll(List.of(text("rights"),text("screen"),text("belt")));
+            g.renderComponentTooltip(font,tip,mouseX,mouseY);
+        }
     }
 }

@@ -42,6 +42,9 @@ public final class ProductionPlan {
         for(var fluid:Catalog.DATA.liquids)FLUIDS.add("frontier:"+fluid);
         for(var job:Catalog.DATA.recipes){
             for(var a:products(job))OPTIONS.computeIfAbsent(a.key,q->new ArrayList<>()).add(job);
+            // Plant growing is optional. Never require a greenhouse to make the
+            // first fertilizer or the crops used by earlier production lines.
+            if(job.machine.equals("greenhouse"))continue;
             String primary=primary(job);
             if(ORES.containsKey(primary)||primary.equals(WATER)||primary.equals("minecraft:cobblestone"))continue;
             boolean avoid=switch(primary){
@@ -58,7 +61,9 @@ public final class ProductionPlan {
         var list=new ArrayList<>(List.of(r.outputs));list.addAll(List.of(r.produce));return list;
     }
     public static List<Amount> inputs(Process r){
-        var list=new ArrayList<>(List.of(r.inputs));list.addAll(List.of(r.consume));return list;
+        var list=new ArrayList<Amount>(r.inputs.length+r.consume.length);
+        for(var a:r.inputs)if(!r.retains(a))list.add(a);
+        list.addAll(List.of(r.consume));return list;
     }
     public static String primary(Process job){return (job.produce.length>0?job.produce:job.outputs)[0].key;}
     static boolean contains(Process r,String key){return inputs(r).stream().anyMatch(q->q.key.equals(key));}
@@ -104,6 +109,9 @@ public final class ProductionPlan {
         // of new rails from the very iron that we are trying to recycle.
         if(contains(selected,"frontier:scrap"))route.remove("frontier:scrap");
         if(contains(selected,"minecraft:rail"))route.remove("minecraft:rail");
+        // Mineral fertilizer also has a workbench recipe; allow compost-based
+        // supplies instead of silently requiring bones from hostile mobs.
+        if(selected.machine.equals("greenhouse"))route.remove("frontier:fertilizer");
         settle(available);
     }
     /**
@@ -236,10 +244,11 @@ public final class ProductionPlan {
             this.node=Objects.requireNonNull(node);
             lanes=1+tier("KB",grants);
             this.throughLast=throughLast&&node.scale()&&!node.code().endsWith("3");
-            append(node,paid);
+            var legacy=new HashMap<String,Integer>();
+            append(node,paid,legacy);
             if(this.throughLast){
                 String prefix=node.code().substring(0,2);
-                for(int i=node.code().charAt(2)-'0'+1;i<=3;i++)append(ResearchRules.NODES.get(prefix+i),paid);
+                for(int i=node.code().charAt(2)-'0'+1;i<=3;i++)append(ResearchRules.NODES.get(prefix+i),paid,legacy);
             }
             switch(node.code()){
                 case "M0"->reserve.put("frontier:wire",4L);
@@ -261,19 +270,27 @@ public final class ProductionPlan {
                 case "D11","D12","D13","D14"->reserve.put("frontier:power_bay",5L);
             }
         }
-        private void append(Node n,Map<String,Integer> paid){
+        private void append(Node n,Map<String,Integer> paid,Map<String,Integer> legacy){
             n.goods().forEach((key,count)->add(goods,key,unpaid(paid,n.code()+"/"+key,count)));
             n.samples().forEach((key,count)->{
                 var s=ResearchRules.SAMPLES.get(key);
-                long need=unpaid(paid,n.owner(key).code()+"/"+key,count);
+                String line=n.owner(key).code()+"/"+key;
+                int need=unpaid(paid,line,count);
                 if(need==0)return;
                 add(samples,key,need);
-                for(int port=0;port<2;port++)add(feeds,s.item(port),need*s.units(port));
+                // In-flight tests cover both feeds. Partial payments cover only
+                // their own item. Neither counts as a finished test for timing.
+                int a=unpaid(paid,line+"/0",need*s.a()),b=unpaid(paid,line+"/1",need*s.b());
+                int stock=legacy.getOrDefault(key,paid.getOrDefault("spare/"+key,0));
+                int tickets=s.legacyAvailable(need,stock,need*s.a()-a,need*s.b()-b);
+                if(tickets>0)legacy.put(key,stock-tickets);
+                add(feeds,s.first(),a-tickets*s.a());
+                add(feeds,s.second(),b-tickets*s.b());
                 if(s.chuck())equipment.add("frontier:trial_chuck");
                 if(s.head())equipment.add("frontier:trial_head");
                 // BenchWork.parallel uses one mode at a time. Partial batches only
                 // pay for the occupied lanes, and cannot span different orders.
-                int batch=(int)Math.min(need,Math.min(lanes,64/Math.max(1,Math.max(s.a(),s.b()))));
+                int batch=Math.min(need,Math.min(lanes,64/Math.max(1,Math.max(s.a(),s.b()))));
                 long duration=s.make()+s.read();
                 ticks+=Math.ceilDiv(need,batch)*duration;
                 fee+=need*duration*s.power();power=Math.max(power,batch*s.power());
@@ -290,13 +307,14 @@ public final class ProductionPlan {
         public ProductionPlan plan(boolean leach,Map<String,Long> available){
             return plan(leach,available,Map.of());
         }
-        /** Only direct deliveries from D02 onward can use warehouse research credit.
-         * Do not mix this stock into the upstream pool, even for the same material. */
+        /** The bench now accepts both delivery items and sample ingredients.
+         * This credit covers only submitted items, never upstream production. */
         public ProductionPlan plan(boolean leach,Map<String,Long> available,Map<String,Long> warehouse){
             var direct=new HashMap<String,Long>();
-            if(!node.code().equals("D01"))goods.forEach((key,n)->
+            var required=targets();
+            if(!node.code().equals("D01")&&!node.code().equals("M0"))required.forEach((key,n)->
                 add(direct,key,Math.min(n,warehouse.getOrDefault(key,0L))));
-            return new ProductionPlan(node.id(),targets(),fee,leach,available,direct);
+            return new ProductionPlan(node.id(),required,fee,leach,available,direct);
         }
     }
     public static ProductionPlan construction(Map<String,Integer> missing,boolean leach,Map<String,Long> available){

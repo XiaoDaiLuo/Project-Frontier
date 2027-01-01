@@ -96,7 +96,7 @@ public final class Dispatch {
         } else if (!player.isCreative() && world.getBlockEntity(pos) instanceof DispatchBoard board
                 && board.hasRecords() && !event.getState().canHarvestBlock(world, pos, player)) {
             event.setCanceled(true);
-            player.displayClientMessage(Component.literal("§e台内有记录。请用合适的镐拆下，进度会随台封存。"), true);
+            player.displayClientMessage(Component.literal("§e验收台里有合同记录。请用合适的镐拆下，进度会一起保存在拆下的方块里。"), true);
         }
     }
 

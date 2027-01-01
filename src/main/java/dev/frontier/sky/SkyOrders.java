@@ -14,7 +14,7 @@ import net.minecraft.world.level.material.Fluid;
 public final class SkyOrders {
     private SkyOrders(){}
     public static final int ROUNDS=24, WINDOW=600, OUTPUT=8192;
-    public static final List<String> PHASE=List.of("勘察基座","八塔奠基","轨道闭环","日冕合龙","联合试运","永久供电");
+    public static final List<String> PHASE=List.of("修建基座","建八座塔","合拢轨道","合拢冠冕","联合试运行","永久供电");
     public static final List<String> GIFTS=List.of("sky_spire","sky_orbit","sky_crown","sky_medal");
     private record Sector(String seal,String name,String direction,int x,int z,List<Order> orders) {}
     public static final class Order {

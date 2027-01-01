@@ -38,7 +38,7 @@ public final class MillItem extends BlockItem {
         if(w.isClientSide)return InteractionResult.SUCCESS;
         var plan=MillPlan.resolve(ctx,key());
         if(!plan.clear()) {
-            player.displayClientMessage(Component.literal("§c无法装配 · "+plan.message()+"  §7共 "+plan.errors.size()+" 处"),true);
+            player.displayClientMessage(Component.literal("§c放不下 · "+plan.message()+"  §7共 "+plan.errors.size()+" 处问题"),true);
             return InteractionResult.FAIL;
         }
         if(!placeAll(w,plan.states))return InteractionResult.FAIL;

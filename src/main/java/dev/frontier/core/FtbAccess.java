@@ -1,16 +1,12 @@
 package dev.frontier.core;
 
-import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.ClaimedChunk;
-import dev.ftb.mods.ftbchunks.data.ClaimedChunkManagerImpl;
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
-import dev.ftb.mods.ftblibrary.snbt.SNBT;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.api.TeamManager;
 import dev.ftb.mods.ftbteams.api.event.TeamEvent;
-import dev.ftb.mods.ftbteams.data.TeamManagerImpl;
-import java.nio.file.Files;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -21,25 +17,27 @@ import net.minecraft.server.level.ServerPlayer;
 public final class FtbAccess {
     private FtbAccess() {}
 
-    // Concrete checks allow an incompatible optional mixin to disable delegation, not bypass a check.
+    // Implemented by the claim and party mixins. Kept so older test fixtures still link.
     public interface ObservedClaim {}
     public interface ObservedManager {}
     public interface ObservedParty {}
 
     static void listen() {
         TeamEvent.CREATED.register(event -> {
-            if (event.getTeam().isPartyTeam() && !event.getTeam().isClientTeam() && event.getCreator() != null) {
-                var data = eventData();
-                if (data != null) data.found(event.getTeam().getId(), event.getCreator().getUUID());
-            }
+            var data = event.getTeam().isPartyTeam() && !event.getTeam().isClientTeam() && event.getCreator() != null
+                    ? eventData() : null;
+            if (data != null) data.ownership(event.getTeam().getId(), event.getCreator().getUUID());
+            IndustryLedger.regroup();
         });
-        TeamEvent.PLAYER_CHANGED.register(event -> {
-            revise(event.getTeam());
-            event.getPreviousTeam().ifPresent(FtbAccess::revise);
-        });
+        TeamEvent.PLAYER_CHANGED.register(event -> IndustryLedger.regroup());
         TeamEvent.OWNERSHIP_TRANSFERRED.register(event -> {
             var data = eventData();
-            if (data != null) data.ownership(event.getTeam().getId(), event.getToProfile().getId());
+            if (data != null) {
+                UUID party = event.getTeam().getId(), before = data.lastOwner(party), after = event.getToProfile().getId();
+                if (before != null) data.handOver(before, after);
+                data.ownership(party, after);
+            }
+            IndustryLedger.regroup();
         });
         TeamEvent.DELETED.register(event -> {
             var team = event.getTeam();
@@ -47,6 +45,7 @@ public final class FtbAccess {
                 var data = eventData();
                 if (data != null) data.close(team.getId());
             }
+            IndustryLedger.regroup();
         });
     }
 
@@ -54,51 +53,58 @@ public final class FtbAccess {
         var api = FTBTeamsAPI.api();
         if (!api.isManagerLoaded()) return null;
         var server = api.getManager().getServer();
-        return server.overworld() == null || manager(server) == null ? null : LedgerData.get(server);
+        return server.overworld() == null ? null : LedgerData.get(server);
     }
 
+    /** A rank change never touches ownership. Rights are looked up live wherever they are used. */
     public static void revise(Team team) {
-        if (team.isClientTeam() || team.isServerTeam()) return;
-        var data = eventData();
-        if (data != null) data.revise(team.getId());
+        IndustryLedger.regroup();
     }
 
+    /** FTB Chunks hands claims over some time after a party forms or splits. Installations follow at once. */
     public static void changing(ClaimedChunk chunk) {
-        if (chunk == null) return;
-        var server = chunk.getTeamData().getTeamManager().getServer();
-        if (server.overworld() == null || manager(server) != chunk.getTeamData().getTeamManager()) return;
-        var key = chunk.getPos();
-        LedgerData.get(server).changeClaim(key.dimension().location().toString(), key.chunkPos().toLong());
+        if (chunk != null) IndustryLedger.regroup();
     }
 
     private static TeamManager manager(MinecraftServer server) {
         var api = FTBTeamsAPI.api();
         if (!api.isManagerLoaded()) return null;
         var manager = api.getManager();
-        if (manager.getServer() != server || !(manager instanceof TeamManagerImpl impl)) return null;
-        var data = LedgerData.get(server);
-        UUID id = manager.getId();
-        return data.verifyManager(manager, id, () -> {
-            // 2101.1.12 lazily allocates an ID but getId() does not mark the manager dirty.
-            // A dedicated world with no players would otherwise get a different ID on every boot.
-            var path = server.getWorldPath(TeamManagerImpl.FOLDER_NAME).resolve("ftbteams.snbt");
-            if (Files.notExists(path)) {
-                impl.markDirty();
-                impl.saveNow();
-            }
-            var saved = SNBT.read(path);
-            return saved != null && id.toString().equals(saved.getString("id"));
-        }) ? manager : null;
+        return manager.getServer() == server && LedgerData.get(server).writable() ? manager : null;
     }
 
-    private static boolean current(TeamManager manager, Team team) {
-        if (team == null || !team.isValid() || (!team.isPlayerTeam() && !team.isPartyTeam())) return false;
-        if (team.isPartyTeam() && !(team instanceof ObservedParty)) return false;
-        UUID id = team.getId();
-        if (!id.equals(team.getTeamId()) || manager.getTeamByID(id).orElse(null) != team) return false;
-        UUID owner = team.isPlayerTeam() ? id : team.getOwner();
-        return owner != null && !IndustryLedger.UNKNOWN_CLAIM.equals(owner) &&
-                LedgerData.get(manager.getServer()).bind(manager.getId(), id, owner);
+    /** Legacy machines can name a party directly. Its captain must outlive it in the ledger. */
+    static void remember(MinecraftServer server) {
+        var manager = manager(server);
+        if (manager == null) return;
+        var data = LedgerData.get(server);
+        for (var team : manager.getTeams())
+            if (team.isPartyTeam() && head(team) != null) data.ownership(team.getId(), head(team));
+    }
+
+    /** The player whose account a team shares: its owner, or the player on their own. */
+    private static UUID head(Team team) {
+        if (team == null || !team.isValid()) return null;
+        if (team.isPlayerTeam()) return team.getId();
+        if (!team.isPartyTeam()) return null;
+        UUID owner = team.getOwner();
+        return owner == null || IndustryLedger.UNKNOWN_CLAIM.equals(owner) ? null : owner;
+    }
+
+    /**
+     * Whoever stands behind a stored owner today. A stamp may name a player, a live party or a party
+     * which has been disbanded since. All of them lead to a player, and that player to a current team.
+     */
+    static UUID holder(MinecraftServer server, UUID id) {
+        var manager = manager(server);
+        if (manager == null) return id;
+        var named = manager.getTeamByID(id).orElse(null);
+        UUID person = named != null && named.isValid() ? head(named) : LedgerData.get(server).lastOwner(id);
+        // A player may have a current party even if their private team isn't exposed by getTeamByID.
+        if (person == null && named == null) person = id;
+        if (person == null) return id;
+        UUID now = head(manager.getTeamForPlayerID(person).orElse(null));
+        return now == null ? person : now;
     }
 
     static UUID effective(ServerPlayer player, boolean officer) {
@@ -106,53 +112,40 @@ public final class FtbAccess {
     }
 
     static UUID effective(MinecraftServer server, UUID player, boolean officer) {
-        var manager = manager(server);
-        if (manager == null) return null;
-        var team = manager.getTeamForPlayerID(player).orElse(null);
-        if (!current(manager, team)) return null;
+        var team = team(server, player);
+        if (team == null) return null;
         var rank = team.getRankForPlayer(player);
-        return (officer ? rank.isOfficerOrBetter() : rank.isMemberOrBetter()) ? team.getId() : null;
+        return (officer ? rank.isOfficerOrBetter() : rank.isMemberOrBetter()) ? head(team) : null;
+    }
+
+    private static Team team(MinecraftServer server, UUID player) {
+        var manager = manager(server);
+        return manager == null ? null : manager.getTeamForPlayerID(player).orElse(null);
+    }
+
+    /** The identifier FTB itself uses, for its own quest data only. */
+    static UUID ftbId(ServerPlayer player) {
+        var team = team(player.getServer(), player.getUUID());
+        return head(team) == null ? null : team.getId();
     }
 
     static boolean active(MinecraftServer server, UUID id) {
-        var manager = manager(server);
-        return manager != null && current(manager, manager.getTeamByID(id).orElse(null));
-    }
-
-    static boolean movable(MinecraftServer server, UUID actor, UUID from, UUID target) {
-        var manager = manager(server);
-        if (manager == null) return false;
-        var source = manager.getTeamByID(from).orElse(null);
-        if (actor.equals(from)) {
-            return source != null && source.isValid() && source.isPlayerTeam() && target.equals(source.getTeamId());
-        }
-        return source == null;
+        return head(team(server, IndustryLedger.holder(server, id))) != null;
     }
 
     static UUID claim(ServerLevel level, BlockPos pos) {
         var manager = manager(level.getServer());
         var api = FTBChunksAPI.api();
         if (manager == null || !api.isManagerLoaded()) return IndustryLedger.UNKNOWN_CLAIM;
-        var chunks = api.getManager();
-        if (!(chunks instanceof ClaimedChunkManagerImpl registry) || registry.getTeamManager() != manager) {
-            return IndustryLedger.UNKNOWN_CLAIM;
-        }
-        LedgerData.get(level.getServer()).observeManagers(manager, chunks);
-        var chunk = chunks.getChunk(new ChunkDimPos(level, pos));
+        var chunk = api.getManager().getChunk(new ChunkDimPos(level, pos));
         if (chunk == null) return null;
-        var data = chunk.getTeamData();
-        if (data.getManager() != chunks || data.getTeamManager() != manager) return IndustryLedger.UNKNOWN_CLAIM;
-        var team = data.getTeam();
-        return current(manager, team) ? team.getId() : IndustryLedger.UNKNOWN_CLAIM;
+        var team = chunk.getTeamData().getTeam();
+        return head(team) == null ? IndustryLedger.UNKNOWN_CLAIM : IndustryLedger.holder(level.getServer(), team.getId());
     }
 
     static long claimEpoch(ServerLevel level, BlockPos pos, UUID owner) {
         var key = new ChunkDimPos(level, pos);
-        var chunks = FTBChunksAPI.api().getManager();
-        var chunk = chunks.getChunk(key);
-        if (!(chunks instanceof ObservedManager) || !(chunk instanceof ObservedClaim)
-                || !owner.equals(chunk.getTeamData().getTeam().getId())) return 0;
         return LedgerData.get(level.getServer()).claimEpoch(key.dimension().location().toString(),
-                key.chunkPos().toLong(), owner, chunk.getTimeClaimed());
+                key.chunkPos().toLong(), owner);
     }
 }

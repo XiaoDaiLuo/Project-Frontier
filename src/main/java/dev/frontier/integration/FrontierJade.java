@@ -90,9 +90,9 @@ public final class FrontierJade implements IWailaPlugin {
             Charter c=Charter.ALL.get(board.contract());
             String label=switch(board.phase()){
                 case 2->"§e手动暂停";
-                case 3->"§e检查红石和邻区";
+                case 3->"§e已停：检查红石和旁边的区块";
                 case 4->"§b可领奖";
-                default->board.ticks()>Charter.PERIOD?"§6等待补交":"§a收货中";
+                default->board.ticks()>Charter.PERIOD?"§6超时，等你补货":"§a收货中";
             };
             return Component.literal(c.title()+"  "+board.rounds()+"/"+c.rounds()+"  "+label);
         }

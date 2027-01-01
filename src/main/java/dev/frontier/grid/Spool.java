@@ -2,7 +2,6 @@ package dev.frontier.grid;
 
 import dev.frontier.core.IndustryLedger;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -65,14 +64,6 @@ final class Spool extends Item {
         return tag;
     }
 
-    private static boolean boundary(ServerLevel level, WireNode a, WireNode b) {
-        UUID owner = IndustryLedger.claim(level, a.getBlockPos());
-        return !IndustryLedger.UNKNOWN_CLAIM.equals(owner)
-            && Objects.equals(owner, IndustryLedger.claim(level, b.getBlockPos()))
-            && (!a.kind.terminal() || Objects.equals(owner, IndustryLedger.claim(level, a.support)))
-            && (!b.kind.terminal() || Objects.equals(owner, IndustryLedger.claim(level, b.support)));
-    }
-
     private static void note(Player player, String key, Object... args) {
         player.displayClientMessage(Component.translatable("grid.frontier.wire." + key, args)
             .withStyle(ChatFormatting.AQUA), true);
@@ -88,10 +79,9 @@ final class Spool extends Item {
         if (current == null) return InteractionResult.PASS;
         if (world.isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer sp) || !(world instanceof ServerLevel server)
-                || !server.getServer().isSameThread() || !sp.canInteractWithBlock(hit, 1.0)
-                || !current.canModify(player)) return InteractionResult.FAIL;
-        if (current.managed()) {
-            player.displayClientMessage(Wiring.text("locked"), true);
+                || !server.getServer().isSameThread() || !sp.canInteractWithBlock(hit, 1.0)) return InteractionResult.FAIL;
+        if (!current.canModify(player)) {
+            note(player, "claim");
             return InteractionResult.CONSUME;
         }
         WireBook book = Wiring.get(server).book;
@@ -117,14 +107,14 @@ final class Spool extends Item {
             CompoundTag choice = held.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                 .copyTag().getCompound(CHOICE);
             if (first != null) book.reconcile(first);
-            if (first == null || !first.canModify(player) || first.managed()
+            if (first == null
                     || !choice.hasUUID("Base") || !first.placement.equals(choice.getUUID("Base"))) {
                 clear(held);
                 note(player, "gone");
             } else if (!choice.equals(selection(sp, first))) {
                 clear(held);
                 player.displayClientMessage(Wiring.text("changed"), true);
-            } else if (join && !boundary(server, first, current)) {
+            } else if (!first.canModify(player)) {
                 clear(held);
                 note(player, "claim");
             } else if (!WireNode.within(first, current)) {

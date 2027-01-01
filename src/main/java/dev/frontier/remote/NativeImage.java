@@ -29,13 +29,13 @@ final class NativeImage {
         var nativeTag = entity.saveWithoutMetadata(lookup);
         check(!nativeTag.getBoolean("paused"), "请先解除机器暂停");
         check(!nativeTag.contains("LootTable") && !nativeTag.contains("Lock") &&
-                !nativeTag.contains("neoforge:attachments"), "外部库存或锁定数据须留在现场");
+                !nativeTag.contains("neoforge:attachments"), "带有外部库存或锁定数据的设备，只能留在现场");
         String name = page.getString("Type");
         var kind = Unit.kind(name);
         if (kind == Unit.Kind.MILL) {
             var list = Catalog.list(name);
             int index = nativeTag.getInt("locked");
-            check(index >= 0 && index < list.size(), "请在控制面板固定工艺");
+            check(index >= 0 && index < list.size(), "请先在机器面板固定工艺");
             var op = list.get(index);
             page.putString("Recipe",op.presetKey());
             page.putInt("Time",op.ticks);
@@ -67,7 +67,7 @@ final class NativeImage {
             case BELT -> readOne(u,lookup,"packet");
             case MILL -> {
                 var inv = nativeTag.getCompound("inventory");
-                check(inv.getInt("Size") == 9,"机组槽数异常");
+                check(inv.getInt("Size") == 9,"机器物品槽数量异常");
                 readPage(u.work.stock,lookup,inv,0,9,true);
                 nativeTag.remove("inventory");
                 readTank(u,lookup,"input","In");
@@ -75,7 +75,7 @@ final class NativeImage {
             }
             case PIPE,TANK,PUMP -> readTank(u,lookup,"reservoir","Tank");
             case BOX -> {
-                check(RemoteIndustry.storage(entity),"工业箱类型不符");
+                check(RemoteIndustry.storage(entity),"工业箱类型不对");
                 for (int start = 0; start < u.work.stock.size; start += SECTION) {
                     String key = "Bay" + start;
                     if (start != 0 && !nativeTag.contains(key)) continue;
@@ -99,29 +99,29 @@ final class NativeImage {
     private static void readStack(Stock stock, HolderLookup.Provider lookup, int slot, CompoundTag value) {
         ItemStack s = ItemStack.parseOptional(lookup,value);
         check(!s.isEmpty() && !value.contains("components") && s.getComponentsPatch().isEmpty()
-                && s.getCount() <= s.getMaxStackSize() && stock.count(slot) == 0,"特殊物品或重复槽 " + slot);
+                && s.getCount() <= s.getMaxStackSize() && stock.count(slot) == 0,"特殊物品或槽位重复 " + slot);
         String id = BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
-        check(value.getString("id").equals(id),"登记物品已变");
+        check(value.getString("id").equals(id),"登记的物品变了");
         stock.add(slot,id,s.getCount(),Goods.max(id));
     }
     static void readPage(Stock stock, HolderLookup.Provider lookup, CompoundTag page, int start, int size, boolean wide) {
-        check(page.contains("Items",Tag.TAG_LIST),"物品页缺失");
+        check(page.contains("Items",Tag.TAG_LIST),"找不到物品记录");
         var list = page.getList("Items",Tag.TAG_COMPOUND);
-        check(list.size() == ((ListTag)page.get("Items")).size(),"物品页损坏");
+        check(list.size() == ((ListTag)page.get("Items")).size(),"物品记录损坏");
         for (int i=0; i<list.size(); i++) {
             var value = list.getCompound(i);
-            check(value.contains("Slot",wide ? Tag.TAG_INT : Tag.TAG_BYTE),"槽号类型错误");
+            check(value.contains("Slot",wide ? Tag.TAG_INT : Tag.TAG_BYTE),"物品槽记录错误");
             int local = wide ? value.getInt("Slot") : Byte.toUnsignedInt(value.getByte("Slot"));
-            check(local >= 0 && local < size,"储物段越界");
+            check(local >= 0 && local < size,"储物范围超出上限");
             readStack(stock,lookup,start+local,value);
         }
     }
     private static void readTank(Unit u, HolderLookup.Provider lookup, String key, String target) {
-        check(u.work.data.contains(key,Tag.TAG_COMPOUND),"液仓缺失");
+        check(u.work.data.contains(key,Tag.TAG_COMPOUND),"找不到液体储罐记录");
         var tank = u.work.data.getCompound(key);
         if (!tank.isEmpty()) {
             FluidStack fluid = FluidStack.parseOptional(lookup,tank.getCompound("Fluid"));
-            check(!fluid.isEmpty() && fluid.getComponentsPatch().isEmpty(),"特殊或异常液体");
+            check(!fluid.isEmpty() && fluid.getComponentsPatch().isEmpty(),"不支持这种液体");
             String id = BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString();
             u.work.fill(target,id,fluid.getAmount(),Integer.MAX_VALUE,false);
         }
@@ -175,6 +175,15 @@ final class NativeImage {
                 }
             }
             case MILL -> {
+                // A native batch may carry real component-bearing receipts. Preserve
+                // those exactly. M4 starts only plain inputs and can reconstruct its
+                // receipt when returning a still-unfinished batch to the machine.
+                if (tag.getBoolean("TechConsumed") && !tag.contains("TechHeld")) {
+                    var op = Catalog.list(u.name).get(tag.getInt("current"));
+                    var held = new ListTag();
+                    for (var part : op.inputs) if (!op.retains(part)) held.add(part.stack().save(lookup));
+                    if (!held.isEmpty()) tag.put("TechHeld",held);
+                }
                 tag.put("inventory",writePage(w.stock,lookup,0,9,true));
                 writeTank(w,tag,lookup,"input","In");
                 writeTank(w,tag,lookup,"output","Out");
@@ -190,7 +199,7 @@ final class NativeImage {
     static BlockEntity restore(Unit unit, ServerLevel level, BlockState state) {
         var lookup = level.registryAccess();
         var entity = ((EntityBlock)state.getBlock()).newBlockEntity(unit.pos,state);
-        check(entity != null,"无法恢复原设备");
+        check(entity != null,"无法把设备恢复原样");
         var expected = write(unit,lookup);
         entity.loadWithComponents(expected.copy(),lookup);
         if (entity instanceof LineTimers line) {
@@ -202,7 +211,7 @@ final class NativeImage {
             actual.remove("Travel");
             expected.remove("Travel");
         }
-        check(actual.equals(expected),"原设备不能无损接收，保持当前持有人");
+        check(actual.equals(expected),"原设备装不下全部东西，仍留在托管中");
         return entity;
     }
 }

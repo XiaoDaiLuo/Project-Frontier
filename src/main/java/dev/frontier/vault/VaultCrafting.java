@@ -13,7 +13,7 @@ import net.minecraft.world.level.GameRules;
 /** One synchronous terminal action. Slot zero in these private copies represents the cursor.
  * The real result slot is owned exclusively by CraftingMenu and ResultSlot. */
 final class VaultCrafting {
-    private static final String CHANGED="物品或仓储状态已变化，请重试";
+    private static final String CHANGED="材料仓内容变了，请再试一次";
     private final VaultCraftMenu menu;
     private final Vault.Access access;
     private final int source;
@@ -30,7 +30,7 @@ final class VaultCrafting {
         bag=after.subList(10,46);
     }
     static String apply(VaultCraftMenu menu,Vault.Access a,int action,String id,boolean max){
-        if(!VaultCraftMenu.allowed(a,menu.source())||!menu.stillValid(a.player()))return "材料仓未解锁或没有取包权限";
+        if(!VaultCraftMenu.allowed(a,menu.source())||!menu.stillValid(a.player()))return "材料仓还没解锁，或你没有取出权限";
         if(action!=VaultCraftMenu.STORE&&!menu.getCarried().isEmpty())return "请先放下鼠标上的物品";
         var tx=new VaultCrafting(menu,a);
         return switch(action){
@@ -43,9 +43,9 @@ final class VaultCrafting {
     }
     private String withdraw(String id,int action){
         var sample=Vault.item(id).getDefaultInstance();
-        if(!Vault.accepts(sample))return "物品不在清单中";
+        if(!Vault.accepts(sample))return "材料仓不收这种物品";
         int count=Math.min(action==VaultCraftMenu.ONE?1:sample.getMaxStackSize(),access.available(source,id,VaultRules.TAKE));
-        if(count<=0)return "没有可取余量或周转额度";
+        if(count<=0)return "暂无可用材料，请检查库存和保底";
         if(action==VaultCraftMenu.TAKE){
             count-=VaultLayout.put(bag,sample,count);
             if(count<=0)return "背包已满";
@@ -55,21 +55,32 @@ final class VaultCrafting {
     }
     private String store(String id,boolean all){
         if(!access.allow(source,VaultRules.STORE))return "没有存入权限";
-        if(access.mine().data.getInt("cool")>0)return "请稍候再存入";
         var held=before.getFirst();
-        if(!Vault.accepts(held))return "只可存入清单中的普通物品";
+        if(!Vault.accepts(held))return "只能存材料仓支持的普通物品";
         String key=Vault.key(held.getItem());
         if(!id.isEmpty()&&!id.equals(key))return CHANGED;
         int count=Math.min(all?held.getCount():1,access.stock(source).room(key));
-        if(count<=0)return "该物、分类、种数或仓容已满";
+        if(count<=0)return "无法存入，请检查物品限额";
         after.set(0,held.copyWithCount(held.getCount()-count));
         taken.put(held.getItem(),-count);
         return commit("已存入 "+count+" 件");
     }
     private String clear(){
-        for(var s:grid)if(!s.isEmpty()&&VaultLayout.put(bag,s,s.getCount())!=0)return "背包空间不足，合成格已保留";
+        boolean personal=source==1&&access.allow(source,VaultRules.STORE);
+        int returned=0;
+        // Bag first. Prioritize named, damaged and other irreplaceable stacks.
+        // Never return overflow from a team crafting grid to either vault.
+        for(int pass=0;pass<2;pass++)for(var s:grid)if(!s.isEmpty()){
+            boolean eligible=personal&&Vault.accepts(s);
+            if(eligible!=(pass==1))continue;
+            int extra=VaultLayout.put(bag,s,s.getCount());
+            if(extra==0)continue;
+            if(!eligible)return "背包放不下，合成格里的材料还留着";
+            taken.merge(s.getItem(),-extra,Integer::sum);
+            returned+=extra;
+        }
         Collections.fill(grid,ItemStack.EMPTY);
-        return commit("合成格已退回背包");
+        return commit(returned==0?"合成格已退回背包":"已清空合成格，"+returned+" 件余料退回我的储备");
     }
     private String fill(String id,boolean refill,boolean max){
         var player=access.player();
@@ -85,14 +96,12 @@ final class VaultCrafting {
         if(!recipe.isSpecial()&&level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING)
                 &&!player.getRecipeBook().contains(holder))return "尚未解锁此配方";
 
-        var stock=new LinkedHashMap<Item,Integer>();
-        for(String name:access.stock(source).data.getCompound("stock").getAllKeys().stream().sorted().toList()){
-            int n=access.available(source,name,VaultRules.TAKE);
-            if(n>0&&Vault.accepts(Vault.item(name).getDefaultInstance()))stock.put(Vault.item(name),n);
-        }
-        var layout=new VaultLayout(grid,bag,stock,access.burst(source),recipe);
-        var plan=refill?layout.refill(max):layout.fill(recipe.matches(input,level),max);
-        if(plan==null)return refill?"无法再补一份，请检查原料、堆叠和周转额度":"无法配齐，请检查原料、周转额度和背包空间";
+        var stock=VaultLayout.candidates(refill?null:recipe,grid,access.stock(source).data.getCompound("stock").getAllKeys(),
+            name->access.available(source,name,VaultRules.TAKE));
+        var plan=refill?new VaultLayout(grid,bag,stock,access.burst(source),recipe).refill(max)
+            :VaultLayout.prepare(grid,bag,stock,access.burst(source),recipe,recipe.matches(input,level),max,
+                source==1&&access.allow(source,VaultRules.STORE));
+        if(plan==null)return refill?"请检查原料和合成格堆叠上限":"材料配不齐，请检查原料和背包空间";
         // ResultSlot will select the first matching recipe again for its remainders. Require the
         // same recipe now, even if another data pack registered an overlapping pattern.
         var target=craftInput(plan.grid());
@@ -103,8 +112,8 @@ final class VaultCrafting {
         Collections.copy(grid,plan.grid());
         Collections.copy(bag,plan.bag());
         taken.putAll(plan.taken());
-        int n=taken.values().stream().mapToInt(Integer::intValue).sum();
-        return commit("已摆好 "+plan.sets()+" 份，取仓料 "+n+" 件");
+        return commit("已摆好 "+plan.sets()+" 份，从仓里取了 "+plan.withdrawn()+" 件"
+            +(plan.returned()>0?"，退回 "+plan.returned()+" 件":""));
     }
 
     private static CraftingInput craftInput(List<ItemStack> grid){
@@ -119,23 +128,20 @@ final class VaultCrafting {
         var stock=access.stock(source);
         var trial=taken.isEmpty()?null:new Stock(stock.data.copy(),stock.size);
         Map<Goods,Integer> balance=new HashMap<>();
-        int charge=0;
-        boolean deposit=false,updateGrid=false;
+        boolean updateGrid=false;
         for(var entry:taken.entrySet()){
             var item=entry.getKey();
             String id=Vault.key(item);
             int n=entry.getValue();
-            if(!Vault.accepts(item.getDefaultInstance()))return CHANGED;
+            if(n==0||!Vault.accepts(item.getDefaultInstance()))return CHANGED;
             if(n>0){
                 if(access.available(source,id,VaultRules.TAKE)<n||!trial.remove(id,n))return CHANGED;
-                charge+=n;
             }else{
-                if(!access.allow(source,VaultRules.STORE)||access.mine().data.getInt("cool")>0||!trial.add(id,-n))return CHANGED;
-                deposit=true;
+                if(!access.allow(source,VaultRules.STORE))return CHANGED;
+                if(!trial.add(id,-n))return "无法存入余料，请检查限额或腾出背包空间";
             }
             count(balance,item.getDefaultInstance(),n);
         }
-        if(charge>access.burst(source))return CHANGED;
         // Recheck every live stack, including unchanged inputs. A balanced transaction must
         // conserve each item AND component variant across grid, bag, cursor and the selected page.
         for(int i=0;i<before.size();i++){
@@ -155,7 +161,7 @@ final class VaultCrafting {
         if(balance.values().stream().anyMatch(n->n!=0))return CHANGED;
 
         // The menu owns plain vanilla slots. Suppress all recipe callbacks until the whole
-        // material movement, including both credit counters, is visible on the server thread.
+        // material movement, including any returned stacks, is visible on the server thread.
         if(updateGrid)menu.beginGridUpdate();
         try{
             try{
@@ -166,11 +172,6 @@ final class VaultCrafting {
             }
             if(trial!=null){
                 stock.data.put("stock",trial.data.getCompound("stock"));
-                if(charge>0){
-                    Stock.charge(access.mine().data,charge);
-                    if(source==2)Stock.charge(access.shared().data,charge);
-                }
-                if(deposit)access.mine().data.putInt("cool",5);
                 access.dirty();
             }
         }finally{

@@ -10,7 +10,7 @@
 		{
 			id: "30E5D19813683939"
 			x: -4.43d
-			y: -2.88d
+			y: -3.26d
 			width: 2.15d
 			height: 0.68d
 			position_locked: true
@@ -23,7 +23,7 @@
 		{
 			id: "61BD12DB49F190A1"
 			x: 0.0d
-			y: -2.88d
+			y: -3.26d
 			width: 6.4d
 			height: 0.68d
 			position_locked: true
@@ -36,7 +36,7 @@
 		{
 			id: "03530336461BC46E"
 			x: 4.43d
-			y: -2.88d
+			y: -3.26d
 			width: 2.15d
 			height: 0.68d
 			position_locked: true
@@ -49,7 +49,7 @@
 		{
 			id: "47777596D16474D9"
 			x: -4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -62,7 +62,7 @@
 		{
 			id: "7E549CC22964A07B"
 			x: 0.0d
-			y: 2.72d
+			y: 3.48d
 			width: 6.4d
 			height: 0.56d
 			position_locked: true
@@ -75,7 +75,7 @@
 		{
 			id: "569427E46ACCC92F"
 			x: 4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -89,7 +89,7 @@
 	quests: [
 		{
 			id: "211C2CFE5651C2AC"
-			x: -4.8d
+			x: -4.4d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -108,6 +108,13 @@
 			]
 			rewards: [
 				{
+					id: "40FCE48C34B36EE8"
+					type: "item"
+					item: { id: "minecraft:oak_sapling" }
+					count: 4
+					team_reward: false
+				}
+				{
 					id: "388DD41E7AD8A3FF"
 					type: "item"
 					item: { id: "minecraft:charcoal" }
@@ -115,36 +122,6 @@
 					team_reward: true
 				}
 			]
-		}
-		{
-			id: "5AD6DF5B721D27AC"
-			x: -3.2d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:charcoal" }
-			dependencies: ["211C2CFE5651C2AC"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "6C6A7AB26DC3613E"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:charcoal" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "2683A2C3C14E1333"
-					type: "item"
-					item: { id: "minecraft:oak_sapling" }
-					count: 4
-					team_reward: false
-				}
-			]
-			optional: true
 		}
 		{
 			id: "3E083795BA8B0A79"
@@ -207,7 +184,7 @@
 		}
 		{
 			id: "5C4B4B442F60A48A"
-			x: -1.6d
+			x: -1.2d
 			y: -1.52d
 			size: 0.9d
 			shape: "hexagon"
@@ -236,7 +213,7 @@
 		}
 		{
 			id: "732BA4C1DFF0CB69"
-			x: -1.6d
+			x: -1.2d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -265,8 +242,8 @@
 		}
 		{
 			id: "3B6558B28CB34D4B"
-			x: -1.6d
-			y: 1.52d
+			x: -2.4d
+			y: 1.14d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:wire" }
@@ -293,9 +270,66 @@
 			]
 		}
 		{
+			id: "22B3FD8540F75AD1"
+			x: 0.8d
+			y: 2.28d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["3B6558B28CB34D4B"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "69CCA0BF79DFB1A6"
+					disable_toast: true
+					type: "item"
+					item: { id: "frontier:trial_bench" }
+					count: 1
+					consume_items: false
+				}
+			]
+			rewards: [
+				{
+					id: "0110F23629254269"
+					type: "xp"
+					xp: 6
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
+			id: "5125B76A533CDF9C"
+			x: -2.0d
+			y: 2.28d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["3B6558B28CB34D4B"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "538E0A9B28BC0364"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/m0"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "6CBFE1316753BC0F"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
 			id: "340ACBBAF86CF000"
 			x: 0.0d
-			y: 0.0d
+			y: -0.76d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:iron_plate" }
@@ -323,8 +357,8 @@
 		}
 		{
 			id: "205D2C3C54563A04"
-			x: 0.0d
-			y: -1.52d
+			x: 0.4d
+			y: -1.9d
 			size: 0.91d
 			shape: "rsquare"
 			icon: { id: "minecraft:hopper" }
@@ -342,8 +376,8 @@
 		}
 		{
 			id: "5538AF50D5890EC3"
-			x: 0.0d
-			y: 1.52d
+			x: 0.4d
+			y: 1.14d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:copper_coil" }
@@ -372,7 +406,7 @@
 		{
 			id: "54711B1CE4A30D3A"
 			x: 1.6d
-			y: 0.0d
+			y: -0.38d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:frame" }
@@ -400,7 +434,7 @@
 		}
 		{
 			id: "2B4C946D196149FC"
-			x: 1.6d
+			x: 2.0d
 			y: -1.52d
 			size: 0.91d
 			shape: "rsquare"
@@ -419,8 +453,8 @@
 		}
 		{
 			id: "64451474000D3236"
-			x: 1.6d
-			y: 1.52d
+			x: 3.6d
+			y: 1.14d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:wind_rotor" }
@@ -449,8 +483,8 @@
 		}
 		{
 			id: "003FFF9FE436DCB4"
-			x: 3.2d
-			y: -1.52d
+			x: 3.6d
+			y: -1.14d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:process_card" }
@@ -479,7 +513,7 @@
 		}
 		{
 			id: "2CE90A397F42B3AE"
-			x: 3.2d
+			x: 2.8d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"

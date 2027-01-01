@@ -21,7 +21,8 @@ public final class SurveyMenu extends AbstractContainerMenu {
             this(be.getBlockPos(),BuiltInRegistries.BLOCK.getId(be.getBlockState().getBlock()),code,recipe,a,b);
         }
         int group(){return switch(code){
-            case 2,3,6,7,16,17,20,21,32,33,37,38,44,46,48,49,50,51,57,58,59->0;
+            case 2,3,6,7,8,9,10,11,16,17,20,21,32,33,37,38,44,46,48,49,50,51,57,58,59,60,
+                 65,66,67,68,69,70,71,72,73,74,75->0;
             case 0,41,52->1;
             case 1,22,35,40,56->2;
             default->3;

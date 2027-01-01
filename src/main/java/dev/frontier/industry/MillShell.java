@@ -76,7 +76,7 @@ public final class MillShell extends Block {
     @Override protected InteractionResult useWithoutItem(BlockState s,Level w,BlockPos p,Player player,BlockHitResult hit) {
         BlockPos core=Mill.anchor(p,s);
         BlockState target=controller(w,core,s);
-        if(target==null||!Mill.permits(player,p,s))return InteractionResult.FAIL;
+        if(target==null||!Mill.canInspect(player,p,s))return InteractionResult.FAIL;
         return target.useWithoutItem(w,player,hit.withPosition(core));
     }
     @Override protected void neighborChanged(BlockState s,Level w,BlockPos p,Block neighbor,BlockPos from,boolean moving) {

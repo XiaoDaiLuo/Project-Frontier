@@ -49,7 +49,7 @@ final class SlopePlacement {
         if (!BeltSlope.loaded(level,pos)) return false;
         var other=level.getBlockState(pos);
         if (!Mill.formed(other) && !(other.getBlock() instanceof LineBlock) && !BeltSlope.isCap(other) && !other.hasBlockEntity()) return true;
-        if (!ClaimAccess.canEdit(p,pos) || level instanceof ServerLevel server && !ClaimAccess.sameClaim(server,pos,cell)) return false;
+        if (!ClaimAccess.canEdit(p,pos) || !ClaimAccess.canLink(p,pos,cell)) return false;
         if (Mill.formed(other)) {
             var port=Mill.port(pos,other);
             if (port==null || port.face()!=side.getOpposite() || !port.role().equals(input?"item_out":"item_in")

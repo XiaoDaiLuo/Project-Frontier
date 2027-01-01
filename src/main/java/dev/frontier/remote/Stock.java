@@ -17,7 +17,7 @@ final class Stock {
     }
 
     private String slot(int n) {
-        if (n < 0 || n >= size) throw new IllegalArgumentException("槽位越界 " + n);
+        if (n < 0 || n >= size) throw new IllegalArgumentException("槽位超出范围 " + n);
         return Integer.toString(n);
     }
 
@@ -38,7 +38,7 @@ final class Stock {
     }
 
     void add(int i, String id, int n, int cap) {
-        if (n <= 0 || room(i,id,cap) < n) throw new IllegalStateException("无可用槽位 " + i);
+        if (n <= 0 || room(i,id,cap) < n) throw new IllegalStateException("没有空槽位 " + i);
         var s = new CompoundTag();
         s.putString("id", id);
         s.putInt("n", count(i) + n);
@@ -48,7 +48,7 @@ final class Stock {
 
     void take(int i, int n) {
         int left = count(i) - n;
-        if (n <= 0 || left < 0) throw new IllegalStateException("存量不足 " + i);
+        if (n <= 0 || left < 0) throw new IllegalStateException("数量不够 " + i);
         if (left == 0) {
             slots.remove(slot(i));
             if (empty()) first = size;
@@ -70,6 +70,9 @@ final class Stock {
                 int n = Math.min(left, room(i, id, cap));
                 if (n > 0 && !simulate) add(i, id, n, cap);
                 left -= n;
+                // A brand-new feed owns one slot. In particular, a packet of
+                // six saplings must not put one retained seed in each slot.
+                if (mill && pass == 1) break;
             }
         }
         return quantity - left;

@@ -313,36 +313,6 @@
 			]
 		}
 		{
-			id: "11A535FB1F2FDC1C"
-			x: 0.0d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "storagedrawers:quantify_key" }
-			dependencies: ["6B5817494B2ED193", "6AD9E3746AC0A840"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "34EF0BD0404EF2A0"
-					disable_toast: true
-					type: "item"
-					item: { id: "storagedrawers:quantify_key" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "5A1D8B9460FE7627"
-					type: "item"
-					item: { id: "minecraft:writable_book" }
-					count: 1
-					team_reward: true
-				}
-			]
-			optional: true
-		}
-		{
 			id: "04A2D7B5342989AD"
 			x: 0.0d
 			y: 0.0d
@@ -480,43 +450,6 @@
 				}
 				{
 					id: "7F7B39753CC80346"
-					type: "xp"
-					xp: 12
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "430DD0812F6EE0BB"
-			x: 1.6d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:gunpowder" }
-			dependencies: ["372546ECEE155019", "6B05ACBD8828D4C3"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "503B4912656102FA"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:gunpowder" }
-					count: 4
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "506796EAAA4FA4EE"
-					type: "item"
-					item: { id: "minecraft:paper" }
-					count: 12
-					team_reward: true
-				}
-				{
-					id: "6FFCD06B43B95A2F"
 					type: "xp"
 					xp: 12
 					team_reward: false

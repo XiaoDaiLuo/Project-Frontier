@@ -295,6 +295,11 @@ final class Panel {
         n.putString("Port",site.kind.getSerializedName());
         n.putInt("Deadline",home.deadline);
         n.putInt("KS",home.ks);
+        if(road==null&&site.head&&home.motor!=null){
+            int unlocked=0;
+            for(int i=1;i<=3&&IndustryLedger.unlocked(actor.serverLevel().getServer(),home.team,"KS"+i);i++)unlocked=i;
+            n.putInt("Presets",unlocked);
+        }
         n.putBoolean("Boost",home.boost);
         n.putBoolean("Empty",home.emptyRuns);
         if (home.motor!=null) n.putUUID("Motor",home.motor);
@@ -324,6 +329,14 @@ final class Panel {
             n.putBoolean("Active",road.allowed);
             n.putBoolean("Repair",road.overhead!=null);
             n.putBoolean("Sealed",train.sealed());
+            n.putBoolean("CanRelease",Consist.empty(train)&&road.overhead==null);
+            n.putBoolean("CanResume",road.overhead==null&&(site==home||road.gates.stream()
+                    .anyMatch(g->g.pos.equals(site.pos)&&g.station==train.station())));
+            var gate=road.yard.ports.get(site.pos);
+            n.putBoolean("CanRepair",gate!=null&&!site.head&&site.kind==Station.Kind.TANK
+                    &&gate.station==train.station()&&train.phase()==Train.Phase.SERVICE
+                    &&train.port(gate.station,gate.car)==Train.Port.OUTPUT
+                    &&(road.overhead==null||site.pos.equals(road.overhead)));
             n.putInt("Length",road.track.length());
             n.putInt("Rails",road.rails.size());
             n.putInt("Chunks",road.claims.size());

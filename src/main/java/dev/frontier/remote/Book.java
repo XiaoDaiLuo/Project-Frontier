@@ -2,6 +2,7 @@ package dev.frontier.remote;
 
 import com.mojang.logging.LogUtils;
 import dev.frontier.core.IndustryLedger;
+import dev.frontier.research.Research;
 import dev.frontier.vault.Vault;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -22,16 +23,19 @@ final class Book {
     final Map<BlockPos,Unit> index = new HashMap<>();
     final Map<UUID,Factory> teams = new LinkedHashMap<>();
     final Control control = new Control(this);
+    final EndpointTickets tickets;
     final Fences fences;
     BlockPos exchanging;
     private final CompoundTag owners;
-    private int tick = -1;
+    private final Map<UUID,ServerPlayer> representatives = new HashMap<>();
+    private int tick = -1, grouped = -1;
     private boolean open;
     private long order;
 
     Book(ServerLevel level) {
         world = level;
         server = level.getServer();
+        tickets = new EndpointTickets(this);
         worldId = IndustryLedger.world(server);
         owners = IndustryLedger.global(server,"remote");
         for (var key : owners.getAllKeys()) {
@@ -41,13 +45,14 @@ final class Book {
                 var page = factory.pages.getCompound(root);
                 try {
                     Unit u = new Unit(id,page);
-                    check(root.equals(Long.toString(u.pos.asLong())) && worldId.equals(page.getUUID("World")),"地址错代");
+                    check(root.equals(Long.toString(u.pos.asLong())) && worldId.equals(page.getUUID("World")),"设备记录和当前世界对不上");
                     register(factory,u);
                     u.verify();
+                    if (u.migrate()) IndustryLedger.dirty(server);
                 } catch (RuntimeException error) {
                     // Never delete a malformed or obsolete page. Preserve every
                     // original cell for manual audit and prohibit further writes.
-                    page.putString("Fault","数据或工艺版本异常");
+                    page.putString("Fault","数据或工艺版本不对");
                     factory.damaged = true;
                     for (String cell : page.getCompound("Cells").getAllKeys())
                         factory.blocked.add(BlockPos.of(Long.parseLong(cell)));
@@ -62,7 +67,7 @@ final class Book {
             fences.sealed.addAll(factory.blocked);
             for (Unit u : factory.units.values()) {
                 if (!fences.confirms(u) || u.cells.keySet().stream().anyMatch(fences.sealed::contains))
-                    freeze(u,"缺少有效交接凭据");
+                    freeze(u,"找不到有效的交接记录");
                 else if (u.external() && !u.page.contains("External") && !u.page.contains("Fault"))
                     freeze(u,Site.NEEDS_BINDING);
             }
@@ -81,33 +86,49 @@ final class Book {
         int machines, links, chunks;
         int committed = -1;
         long last, inventoryBytes;
-        String status = "停机";
+        String status = "停机", mergePause;
         Factory(UUID id) {
             team = id;
-            data = IndustryLedger.account(server,id,"remote");
+            data = IndustryLedger.pages(server,id,"remote");
             if (!data.contains("Units")) data.put("Units",new CompoundTag());
             pages = data.getCompound("Units");
-            check(data.get("Units") == pages,"分厂账页损坏");
+            check(data.get("Units") == pages,"托管记录损坏");
         }
         void rebuild() {
             links = (int)units.values().stream().filter(Unit::transport).count();
             machines = units.size() - links;
             chunks = (int)units.values().stream().flatMap(u -> u.claims.keySet().stream()).distinct().count();
             inventoryBytes = units.values().stream().mapToLong(Unit::inventoryBytes).sum();
-            flow = new Flow(world,units.values());
+            // An invalid historical line must still be recoverable on site.
+            // Keep the balances and allow giving back individual machines.
+            try {
+                flow = new Flow(world,units.values());
+                mergePause = null;
+            } catch (IllegalArgumentException e) {
+                flow = null;
+                mergePause = e.getMessage();
+            }
             seen.clear();
         }
+        private static long quota(Collection<Unit> all) {
+            int lines = (int)all.stream().filter(Unit::transport).count();
+            check(lines <= 1024 && all.size()-lines <= 128,"托管名额不够：每队最多 128 台设备、1024 格传送带和管道");
+            check(all.stream().flatMap(u -> u.claims.keySet().stream()).distinct().count() <= 512,"托管设备占用超过 512 个区块");
+            long needed = all.stream().mapToLong(Unit::inventoryBytes).sum();
+            check(needed <= 4L<<20,"本队托管的库存数据超过 4 MiB，请减少箱子数量");
+            return needed;
+        }
         void validate(Collection<Unit> adding) {
-            check(!damaged,"本队有待核对的登记记录");
+            check(!damaged,"本队有一条登记记录需要先核对");
             List<Unit> all = new ArrayList<>(units.values());
             all.addAll(adding);
-            int lines = (int)all.stream().filter(Unit::transport).count();
-            check(lines <= 1024 && all.size()-lines <= 128,"托管名额不足，每队 128 台与 1024 格管带");
-            check(all.stream().flatMap(u -> u.claims.keySet().stream()).distinct().count() <= 512,"占地区块超过 512");
-            long needed = all.stream().mapToLong(Unit::inventoryBytes).sum();
-            check(needed <= 4L<<20,"队内库存预留超过 4 MiB，请减少箱体数量");
-            long others = teams.values().stream().filter(f -> f != this).mapToLong(f -> f.inventoryBytes).sum();
-            check(needed + others <= 32L<<20,"全服库存预留超过 32 MiB，暂缓新增");
+            long others = 0;
+            for (var f : teams.values()) if (f != this) {
+                if (IndustryLedger.same(f.team,team)) all.addAll(f.units.values());
+                else others += f.inventoryBytes;
+            }
+            long needed = quota(all);
+            check(needed + others <= 32L<<20,"全服托管的库存数据超过 32 MiB，暂时不能新增");
             new Flow(world,all);
         }
 
@@ -116,10 +137,14 @@ final class Book {
             var checkCells = new HashMap<Long,LevelChunk>();
             for (Unit u : units.values()) {
                 u.ready = false;
-                if (u.page.contains("Fault")) continue;
-                if (u.page.getLong("Epoch") != IndustryLedger.epoch(server,team)) {
-                    freeze(u,"团队代次已变"); continue;
+                String fault = u.page.getString("Fault");
+                // Earlier versions locked a machine as soon as its owner formed a party.
+                if ((fault.startsWith("领地改变") || fault.equals("队伍信息已变化")) && u.claims.keySet().stream()
+                        .allMatch(k -> IndustryLedger.owns(world,new ChunkPos(k).getWorldPosition(),team))) {
+                    u.page.remove("Fault");
+                    IndustryLedger.dirty(server);
                 }
+                if (u.page.contains("Fault")) continue;
                 for (var entry : u.claims.entrySet()) {
                     long chunk = entry.getKey();
                     long epoch = claims.computeIfAbsent(chunk,k -> {
@@ -131,21 +156,21 @@ final class Book {
                             seen.put(k,new java.lang.ref.WeakReference<>(actual));
                             checkCells.put(k,actual);
                         }
-                        return team.equals(IndustryLedger.claim(world,at)) ? IndustryLedger.claimEpoch(world,at) : 0L;
+                        return IndustryLedger.owns(world,at,team) ? IndustryLedger.claimEpoch(world,at) : 0L;
                     });
-                    if (epoch <= 0 || epoch != entry.getValue()) { freeze(u,"领地改变，请原队现场复验"); break; }
+                    if (epoch <= 0) { freeze(u,"领地改变了，请原队到现场重新检查"); break; }
                 }
                 if (u.page.contains("Fault")) continue;
                 if (!checkCells.isEmpty()) for (var cell : u.cells.entrySet()) {
                     var chunk = checkCells.get(ChunkPos.asLong(cell.getKey()));
                     if (chunk == null) continue;
                     if (!Site.signature(chunk.getBlockState(cell.getKey())).equals(cell.getValue())) {
-                        freeze(u,"现场结构变动"); break;
+                        freeze(u,"现场的机器或结构被改动过"); break;
                     }
                     if (cell.getKey().equals(u.pos)) {
                         BlockEntity be = chunk.getBlockEntity(u.pos);
                         if (!Site.matches(Book.this,u,be)) {
-                            freeze(u,"现场外壳或登记号不符"); break;
+                            freeze(u,"现场机身和登记的不一致"); break;
                         }
                     }
                 }
@@ -177,7 +202,7 @@ final class Book {
         void prepare() {
             inspect();
             admitted = true;
-            status = "值守";
+            status = "托管中";
             last = ++order;
             if (units.isEmpty()) return;
             // All native callbacks see one shared input/output budget. Generation
@@ -207,7 +232,7 @@ final class Book {
 
         void fail(RuntimeException ex) {
             admitted = false;
-            status = "结算异常，停止交接";
+            status = "结算出错，已停止交接";
             for (Unit u : units.values()) freeze(u,status);
             damaged = true;
             LogUtils.getLogger().error("Delegated line stopped for {}",team,ex);
@@ -216,9 +241,8 @@ final class Book {
 
     Factory factory(UUID team) {
         var f = teams.get(team);
-        if (f != null && f.data == IndustryLedger.account(server,team,"remote")) return f;
-        // TransferRules allows a detached clock to change accounts. Never write
-        // into the old reference, even for the first tick after a team transfer.
+        if (f != null && f.data == IndustryLedger.pages(server,team,"remote")) return f;
+        // Never write into a reference the ledger no longer saves.
         if (f != null && (!f.pages.isEmpty() || !f.units.isEmpty())) {
             f.damaged = true;
             f.admitted = false;
@@ -229,28 +253,114 @@ final class Book {
         return f;
     }
 
+    /** Every register that belongs to this team now, including those begun before a party formed. */
+    List<Factory> registers(UUID team) {
+        var found = new ArrayList<Factory>();
+        for (var f : teams.values()) if (!f.pages.isEmpty() && IndustryLedger.same(f.team,team)) found.add(f);
+        if (found.isEmpty()) found.add(factory(team));
+        return found;
+    }
+
+    /** New machines join the largest existing register, so old and new lines still connect. */
+    Factory home(UUID team) {
+        return Collections.max(registers(team),Comparator.comparingInt(f -> f.pages.size()));
+    }
+
+    /** Allow a team merge or the return of the original FTB claim after a
+     * member leaves. A new claimant does not inherit off-site inventories. */
+    private void regroup() {
+        if (grouped == IndustryLedger.changes() && tick % 100 != 0) return;
+        grouped = IndustryLedger.changes();
+        var incoming = new LinkedHashMap<Factory,List<Unit>>();
+        for (var f : teams.values()) if (f.flow != null) f.mergePause = null;
+        for (Factory f : List.copyOf(teams.values())) if (!f.damaged) for (Unit u : List.copyOf(f.units.values())) {
+            UUID land = IndustryLedger.claim(world,u.pos);
+            boolean authorized = IndustryLedger.same(land,f.team)
+                    || (u.page.hasUUID("Custodian") && IndustryLedger.same(land,u.page.getUUID("Custodian")));
+            if (!authorized || !u.claims.keySet().stream()
+                    .allMatch(k -> IndustryLedger.owns(world,new ChunkPos(k).getWorldPosition(),land))) {
+                if (!u.page.contains("Fault")) freeze(u,"领地改变了，请原队到现场重新检查");
+                continue;
+            }
+            if (land.equals(f.team)) continue;
+            Factory next = factory(land);
+            String key = Long.toString(u.pos.asLong());
+            if (next.damaged || f.pages.get(key) != u.page || next.pages.contains(key)) continue;
+            incoming.computeIfAbsent(next,ignored -> new ArrayList<>()).add(u);
+        }
+        var touched = new LinkedHashSet<Factory>();
+        for (var entry : incoming.entrySet()) {
+            Factory next = entry.getKey();
+            var all = new ArrayList<>(next.units.values());
+            all.addAll(entry.getValue());
+            try {
+                // The two sides of a loop can each have been valid separately.
+                // Test the entire prospective register before moving any page.
+                Factory.quota(all);
+                new Flow(world,all);
+            } catch (IllegalArgumentException e) {
+                for (var u : entry.getValue()) teams.get(u.team).mergePause = e.getMessage();
+                continue;
+            }
+            for (var u : entry.getValue()) {
+                Factory f = teams.get(u.team);
+                move(f,next,u);
+                touched.add(f);
+                touched.add(next);
+            }
+        }
+        for (Factory f : touched) f.rebuild();
+        if (!touched.isEmpty()) IndustryLedger.dirty(server);
+    }
+
+    private void move(Factory f, Factory next, Unit u) {
+        UUID land = next.team;
+        String key = Long.toString(u.pos.asLong());
+        next.pages.put(key,u.page);
+        f.pages.remove(key);
+        f.units.remove(u.pos);
+        next.units.put(u.pos,u);
+        u.ready = false;
+        // Legacy pages have no custody field. Preserve their original register
+        // once, before changing the current team for the first time.
+        if (!u.page.hasUUID("Custodian")) u.page.putUUID("Custodian",f.team);
+        u.follow(land);
+        owners.putBoolean(land.toString(),true);
+        if (u.page.hasUUID("External")) {
+            if (u.kind == Unit.Kind.BENCH) Research.follow(world,u.pos,land,u.page.getUUID("External"));
+            if (u.kind == Unit.Kind.UPLOAD) Vault.follow(server,u.pos,land,u.page.getUUID("External"));
+        }
+    }
+
     void begin() {
         if (tick == server.getTickCount()) return;
         tick = server.getTickCount();
+        regroup();
         // ServerTickEvent.Pre precedes TickRateManager.tick(). runsNormally()
         // here is last tick's value, including on the first /tick freeze or step.
         var rate = world.tickRateManager();
         open = !rate.isFrozen() || rate.frozenTicksToRun() > 0;
-        for (var f : teams.values()) { f.admitted = false; f.status = "离线或许可暂停"; }
-        if (!open) return;
+        representatives.clear();
+        for (var f : teams.values()) { f.admitted = false; f.status = "暂停：全队离线或缺少许可"; }
+        if (!open) { tickets.update(Set.of(),tick); return; }
         Set<UUID> online = new LinkedHashSet<>();
         for (var p : server.getPlayerList().getPlayers()) {
             UUID team = IndustryLedger.team(p);
-            if (team != null) online.add(team);
+            if (team != null && online.add(team)) representatives.put(team,p);
         }
+        tickets.update(online,tick);
         var queue = new ArrayList<Factory>();
-        for (UUID team : online) if (IndustryLedger.unlocked(server,team,"M4")) queue.add(factory(team));
+        for (UUID team : online) if (IndustryLedger.unlocked(server,team,"M4")) queue.addAll(registers(team));
         queue.sort(Comparator.comparingLong(f -> f.last));
         int machines = 0, lines = 0, chunks = 0;
         for (Factory f : queue) {
-            if (f.damaged) { f.status = "账目封存"; continue; }
+            if (f.damaged) { f.status = "记录异常，已锁定"; continue; }
+            if (f.mergePause != null || f.flow == null && !f.units.isEmpty()) {
+                f.status = "暂停托管 · " + Objects.requireNonNullElse(f.mergePause,"请检查相连设备");
+                continue;
+            }
             if (machines + f.machines > 1024 || lines + f.links > 8192 || chunks + f.chunks > 4096) {
-                f.status = "服务器限流"; continue;
+                f.status = "服务器繁忙，稍后处理"; continue;
             }
             chunks += f.chunks;
             machines += f.machines;
@@ -261,7 +371,7 @@ final class Book {
 
     void end() {
         if (open) {
-            for (Factory f : teams.values()) if (active(f.team)) {
+            for (Factory f : teams.values()) if (f.admitted && active(f.team)) {
                 try { f.commit(); } catch (RuntimeException ex) { f.fail(ex); }
             }
         }
@@ -269,11 +379,26 @@ final class Book {
         control.finish();
     }
 
+    private boolean entitled(UUID team) {
+        if (!open || tick != server.getTickCount() || !IndustryLedger.unlocked(server,team,"M4")) return false;
+        // Revalidate one actual member per port call. Do not cache a boolean
+        // that survives a logout or a team change within the tick.
+        UUID owner = IndustryLedger.holder(team);
+        var known = representatives.get(owner);
+        if (known != null && IndustryLedger.member(known,team)) return true;
+        for (var p : server.getPlayerList().getPlayers()) if (IndustryLedger.member(p,team)) {
+            representatives.put(owner,p);
+            return true;
+        }
+        return false;
+    }
+
     boolean active(UUID team) {
-        var f = teams.get(team);
-        return open && f != null && f.admitted && tick == server.getTickCount()
-                && f.data == IndustryLedger.account(server,team,"remote") && IndustryLedger.online(server,team)
-                && IndustryLedger.unlocked(server,team,"M4");
+        if (!entitled(team)) return false;
+        var exact = teams.get(team);
+        if (exact != null && exact.admitted) return true;
+        for (var f : teams.values()) if (f.admitted && IndustryLedger.same(f.team,team)) return true;
+        return false;
     }
 
     // During a tick only the previous completed step is observable. Between
@@ -291,12 +416,12 @@ final class Book {
     }
 
     boolean live(Unit u) {
-        if (!u.ready || index.get(u.pos) != u || !active(u.team) ||
-                u.page.getLong("Epoch") != IndustryLedger.epoch(server,u.team)) return false;
+        var register = teams.get(u.team);
+        if (!u.ready || index.get(u.pos) != u || register == null || !register.admitted || !entitled(u.team)) return false;
         for (var c : u.claims.entrySet()) {
             var p = new ChunkPos(c.getKey()).getWorldPosition();
-            if (!u.team.equals(IndustryLedger.claim(world,p)) || c.getValue() != IndustryLedger.claimEpoch(world,p)) {
-                freeze(u,"领地改变，请原队现场复验"); return false;
+            if (!IndustryLedger.owns(world,p,u.team)) {
+                freeze(u,"领地改变了，请原队到现场重新检查"); return false;
             }
         }
         return true;
@@ -310,12 +435,15 @@ final class Book {
     }
 
     private void register(Factory f, Unit u) {
-        for (var cell : u.cells.keySet()) check(!index.containsKey(cell),"登记冲突");
+        for (var cell : u.cells.keySet()) check(!index.containsKey(cell),"这个位置已经登记过了");
         f.units.put(u.pos,u);
         for (var cell : u.cells.keySet()) index.put(cell,u);
     }
 
     void take(Factory f, Unit u) {
+        // Only a confirmed, all-cells-claimed handoff changes personal operation
+        // into team custody. Previewing an ordinary machine does not modify it.
+        u.follow(f.team);
         owners.putBoolean(f.team.toString(),true);
         u.page.putLong("Start",f.data.getLong("Clock"));
         if (!u.external()) fences.write(u,false);
@@ -327,7 +455,7 @@ final class Book {
                 var state = Site.local(world,u.pos).getBlockState(u.pos);
                 Site.install(this,u,new Shell(u.pos,state,worldId,u.id));
             } catch (RuntimeException ex) {
-                freeze(u,"接管未闭合"); throw ex;
+                freeze(u,"接手托管时出错，过程没做完"); throw ex;
             }
         }
     }
@@ -342,10 +470,10 @@ final class Book {
      * the entire batch. The chunk stamp and inventory then save in one image.
      * A failed or interrupted handoff must never mint a replacement from evidence. */
     void giveBack(Factory f, List<Unit> units, List<BlockEntity> replacements) {
-        check(!f.damaged && units.size() == replacements.size(),"交还准备不完整");
+        check(!f.damaged && units.size() == replacements.size(),"停止托管的准备没做完");
         for (Unit u : units) {
             check(!u.external() && !u.page.contains("Fault") && fences.confirms(u)
-                    && f.pages.get(Long.toString(u.pos.asLong())) == u.page,"交接凭据已失效");
+                    && f.pages.get(Long.toString(u.pos.asLong())) == u.page,"交接记录已失效");
         }
         boolean committed = false;
         try {
@@ -355,7 +483,7 @@ final class Book {
             }
             for (Unit u : units) f.pages.remove(Long.toString(u.pos.asLong()));
             IndustryLedger.dirty(server);
-            if (IndustryLedger.checkpoint(server) == 0) throw new IllegalStateException("主账未写稳，禁止交还");
+            if (IndustryLedger.checkpoint(server) == 0) throw new IllegalStateException("存档还没保存好，暂时不能停止托管");
             committed = true;
             for (int i=0; i<units.size(); i++) {
                 var u = units.get(i);
@@ -368,7 +496,7 @@ final class Book {
             for (Unit u : units) if (index.get(u.pos) == u) {
                 if (!committed) {
                     f.pages.put(Long.toString(u.pos.asLong()),u.page);
-                    if (!fences.confirms(u)) freeze(u,"交还未写稳");
+                    if (!fences.confirms(u)) freeze(u,"停止托管的记录还没保存好");
                 } else {
                     fences.sealed.addAll(u.cells.keySet());
                     unindex(f,u);
@@ -382,21 +510,21 @@ final class Book {
     void toggle(ServerPlayer player, BlockPos pos, boolean enabled) {
         UUID team = IndustryLedger.team(player);
         Site.authority(player,team,pos);
-        Factory f = factory(team);
         var u = index.get(pos);
+        Factory f = u == null ? home(team) : factory(u.team);
         if (u == null) {
-            check(enabled,"未登记");
-            u = Site.inspect(this,player,team,pos,true);
+            check(enabled,"还没登记托管");
+            u = Site.inspect(this,player,f.team,pos,true);
             f.validate(List.of(u));
             take(f,u);
         } else {
-            check(u.external() && team.equals(u.team) && u.pos.equals(pos),"非本队设备");
+            check(u.external() && IndustryLedger.same(team,u.team) && u.pos.equals(pos),"不是本队设备");
             // A bench or upload port renews through its own on-site panel.
             // Its owner is still responsible for renewing the domain binding.
-            check(!f.damaged && !fences.sealed.contains(pos),"已封存");
+            check(!f.damaged && !fences.sealed.contains(pos),"已锁定");
             Site.verify(this,player,u,true);
             check(!u.page.contains("Fault") || u.page.getString("Fault").startsWith("领地改变")
-                    || Site.NEEDS_BINDING.equals(u.page.getString("Fault")),"已封存");
+                    || Site.NEEDS_BINDING.equals(u.page.getString("Fault")),"已锁定");
             long epoch = Site.editable(player,team,pos);
             if (u.page.contains("Fault") || u.claims.get(ChunkPos.asLong(pos)) != epoch) {
                 u.ready = false;

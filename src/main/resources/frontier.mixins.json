@@ -4,6 +4,7 @@
   "package": "dev.frontier.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["EssentialsArrival", "QuestAssembly", "PacketRegistration"],
-  "client": ["LodReaderShutdown", "MillMapKey", "NewWorldDifficulty", "PendingKey", "PlacementSlot", "WindowHandoff", "WindowTitle"],
+  "server": ["NewServerWorldRules"],
+  "client": ["LodClientReadiness", "LodReaderShutdown", "MillMapKey", "NewWorldDifficulty", "PendingKey", "PlacementSlot", "WindowHandoff", "WindowTitle"],
   "injectors": { "defaultRequire": 0 }
 }

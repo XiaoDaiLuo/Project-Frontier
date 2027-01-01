@@ -71,7 +71,7 @@ public final class StudyClient {
         if(ticket==0){clear();return;}
         if(ticket!=pending)return;
         var p=viewer();
-        if(!valid(p)||!team.equals(owner)||p.tickCount-requested>=StudyState.TTL){clear();return;}
+        if(!valid(p)||p.tickCount-requested>=StudyState.TTL){clear();return;}
         pending=0;received=p.tickCount;snapshot=StudyState.Bill.decode(body);
     }
 }

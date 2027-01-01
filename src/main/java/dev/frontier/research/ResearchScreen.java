@@ -21,26 +21,29 @@ import static dev.frontier.research.ResearchRules.*;
 /** The handbook uses this same screen, with a server-side menu that cannot issue work orders. */
 public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> {
     private static final int INK=0xffe5ecf0,MUTE=0xff9eb2c0,TEAL=0xff7be4c5,AMBER=0xffffbe62;
-    private static final int[] LIMITS={2048,1,8,16,32,64,128,256};
-    private static final String[] SOURCES={"背包","个人仓","公仓"}, STOCKS={"bag","mine","public"};
-    private final int[] sources=new int[5];
     private final List<Hit> hits=new ArrayList<>();
     private record Hit(int x,int y,int w,int h,Runnable action){
         boolean within(double a,double b){return a>=x&&a<x+w&&b>=y&&b<y+h;}
     }
     private record Prompt(String title,String detail,Runnable action){}
     private Prompt prompt;
-    private int mx,my,sequence,group,offset,visible,page,row,limit,body,bw,footer;
+    private int mx,my,sequence,group,offset,visible,body,bw,footer;
     private String tooltip="";
-    private CompoundTag data=new CompoundTag(),station=new CompoundTag();
+    private CompoundTag data=new CompoundTag(),station=new CompoundTag(),quote=new CompoundTag();
     private Node node;
-    private boolean local,manager,ready;
+    private boolean local,manager,ready,settings,dragging,materialDrag;
+    private int entryX=Integer.MIN_VALUE,entryY;
+    private boolean moved;
+    private int dragOffset,materials,materialRows,materialCount,materialStep,materialTop,materialHeight;
+    private final Map<String,ItemStack> icons=new HashMap<>();
     private byte[] flags={};
 
     ResearchScreen(ResearchMenu menu,Inventory inv,Component title){super(menu,inv,title);}
     @Override protected void init(){
         imageWidth=Math.min(466,width-6);
         imageHeight=Math.min(298,height-6);
+        dragging=false;materialDrag=false;
+        moved=false;entryX=Integer.MIN_VALUE;
         super.init();
     }
     @Override protected void renderLabels(GuiGraphics g,int x,int y){}
@@ -52,15 +55,19 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     private boolean done(String code){return code!=null&&state(NODES.get(code))==2;}
     private static int group(Node n){return n.delivery()?0:n.scale()?2:1;}
     private List<Node> entries(){return ALL.stream().filter(n->group(n)==group).toList();}
-    private String name(String key){return key.isEmpty()?"空":Research.item(key).getDescription().getString();}
-    private void issue(Command c,Node n,int r,int amount,int aux,long ceilings){
+    private ItemStack icon(String key){return icons.computeIfAbsent(key,id->new ItemStack(Research.item(id)));}
+    private String name(String key){return key.isEmpty()?"":icon(key).getHoverName().getString();}
+    private void issue(Command c,Node n,int aux,long preview){
         if(n==null||c!=PICK&&!local)return;
         PacketDistributor.sendToServer(new ResearchMenu.Input(menu.containerId,data.getLong("token"),
-                ++sequence,c.ordinal(),ALL.indexOf(n),r,amount,aux,ceilings));
+                ++sequence,c.ordinal(),ALL.indexOf(n),0,0,aux,preview));
     }
-    private void send(Command c,int r,int amount,int aux){issue(c,node,r,amount,aux,0);}
-    private Runnable call(Command c){return ()->send(c,row,LIMITS[limit],0);}
-    private void pick(Node n){issue(PICK,n,0,0,0,0);}
+    private Runnable call(Command c){return ()->issue(c,node,0,0);}
+    private void pick(Node n){
+        if(n==null)return;
+        settings=false;materials=0;prompt=null;
+        issue(PICK,n,0,0);
+    }
     private void ask(String title,String desc,Runnable action){prompt=new Prompt(title,desc,action);}
     private Runnable confirm(String title,String desc,Runnable action){return ()->ask(title,desc,action);}
     private boolean hover(int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
@@ -88,321 +95,364 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     private void scroll(int delta){
         offset=Math.max(0,Math.min(Math.max(0,entries().size()-visible),offset+delta));
     }
+    private int thumb(int size){return Math.max(12,(footer-64)*visible/size);}
+    private void scrollTo(double y){
+        int size=entries().size(),range=size-visible;
+        if(range<=0)return;
+        int travel=Math.max(1,footer-64-thumb(size));
+        offset=Math.clamp((int)Math.round((y-44-dragOffset)*range/travel),0,range);
+    }
     private void navigation(GuiGraphics g){
         int span=body-12;
         for(int i=0;i<3;i++){
             int j=i;
-            button(g,8+span*i/3,24,span*(i+1)/3-span*i/3-1,new String[]{"交付","工艺","规模"}[i],i==group,
-                    ()->{group=j;offset=0;},"");
+            button(g,8+span*i/3,24,span*(i+1)/3-span*i/3-1,new String[]{"主线","工艺","规模"}[i],i==group,
+                    ()->{
+                        if(group==j){settings=false;return;}
+                        group=j;offset=0;
+                        var next=entries();
+                        pick(next.stream().filter(n->state(n)==1).findFirst().orElse(next.getFirst()));
+                    },new String[]{"解锁生产设备和材料仓","研究新功能和提速","选修 · 增加并行能力或节能"}[i]);
         }
         var list=entries();scroll(0);
         FrontierUi.well(g,7,42,span+1,footer-60);
+        int end=span+6;
+        if(list.size()>visible){
+            int size=thumb(list.size()),travel=footer-64-size;
+            int y=44+travel*offset/(list.size()-visible);
+            g.fill(end-6,44,end,footer-20,0xff14242e);
+            g.fill(end-6,y,end,y+size,dragging||hover(end-7,44,8,footer-64)?TEAL:0xff518987);
+            hit(end-7,44,8,footer-64,"拖动或滚轮浏览",()->{
+                dragging=true;dragOffset=my>=y&&my<y+size?my-y:size/2;scrollTo(my);
+            });
+            end-=8;
+        }
         for(int i=0;i<visible&&i+offset<list.size();i++){
             int y=45+16*i;Node n=list.get(i+offset);
             int status=state(n),color=status==2?TEAL:status==1?AMBER:MUTE;
-            if(node==n||hover(9,y,span-3,15))g.fill(9,y,span+6,y+15,node==n?0xff254748:0xff304250);
+            if(node==n||hover(9,y,end-9,15))g.fill(9,y,end,y+15,node==n?0xff254748:0xff304250);
             g.fill(10,y+3,12,y+12,color);
-            label(g,n.code()+" "+n.name(),15,y+3,span-11,node==n?INK:color);
-            hit(9,y,span-3,15,n.code()+" "+n.name()+" · "+(status==2?"已完成":status==1?"可研究":"未开放")+"\n"+n.effect(),()->pick(n));
+            label(g,n.code()+" "+n.name(),15,y+3,end-17,node==n?INK:color);
+            hit(9,y,end-9,15,n.code()+" "+n.name()+" · "+(status==2?"已完成":status==1?"可研究":"未开放")+"\n"+n.effect(),()->pick(n));
         }
         int y=footer-16;
-        button(g,8,y,22,"<",false,offset==0?null:()->scroll(-visible),"上一页");
-        button(g,span-15,y,22,">",false,offset+visible>=list.size()?null:()->scroll(visible),"下一页");
-        String page=(offset+1)+"–"+Math.min(offset+visible,list.size())+"/"+list.size();
-        label(g,page,31+(span-48-font.width(page))/2,y+4,span-46,MUTE);
+        String page="已完成 "+list.stream().filter(n->state(n)==2).count()+" / "+list.size();
+        label(g,page,8+(span-font.width(page))/2,y+4,span,MUTE);
     }
-    private boolean firstSteps(){return node.code().equals("D01")||node.code().equals("M1");}
-    private String requirements(){
-        var required=new StringJoiner("、");
-        for(String code:node.requires())if(!done(code))required.add(code+" "+NODES.get(code).name());
-        if(firstSteps()&&!data.getBoolean("lot"))required.add("第 3 章「放行第一车矿」");
-        return required.toString();
+    private boolean current(){return node.code().equals(station.getString("target"));}
+    private boolean busy(){return station.getInt("batch")>0;}
+    private String ports(){return done("M1")?"左右口":"左口";}
+    private String demand(Sample s){
+        return name(s.first())+" ×"+s.a()+" + "+name(s.second())+" ×"+s.b();
     }
-    private String rows(String title,int paid,int total){
-        if(total<1)return title;
-        String count=title+" "+paid+"/"+total;
-        if(font.width(count)<=bw/4-9)return count;
-        return paid==total?title+"已齐":title;
+    private String activeText(){
+        if(!local)return "团队进度 · 只读";
+        String target=station.getString("target");
+        String status=station.getString("status");
+        if(target.isEmpty()||done(target)&&!current())return ready?"等待接入":"试验台空闲";
+        Sample sample=SAMPLES.get(station.getString("kind"));
+        String name=sample==null?"":sample.name()+" ";
+        return target+"  "+name+status;
     }
-    private String sampleGap(){
-        StringJoiner todo=new StringJoiner("  ");
-        for(String k:node.samples().keySet()){
-            int left=data.getInt("left"+k);
-            if(left>0)todo.add(k+"×"+left);
+    private void titleBar(GuiGraphics g){
+        FrontierUi.header(g,6,5,imageWidth-12,17);
+        label(g,local?"试验台 · 团队科研":"团队科研",16,9,body-19,INK);
+        int room=bw-(local?72:20);
+        String text=activeText();
+        boolean low=busy()&&station.getInt("fe")<station.getInt("inputW");
+        label(g,text,body,9,room,low?AMBER:busy()?TEAL:INK);
+        if(local){
+            Node target=NODES.get(station.getString("target"));
+            String detail=text+"\n储电 "+station.getInt("fe")+" FE · "+station.getInt("inputW")+" FE/t";
+            if(target!=null)detail+="\n点击查看 "+target.code()+" "+target.name();
+            hit(body,6,room,16,detail,target==null?null:()->pick(target));
+            button(g,imageWidth-74,6,47,settings?"返回":"设置",settings,()->settings=!settings,"设备、排队和托管");
         }
-        return todo.toString();
+        button(g,imageWidth-24,6,17,"×",false,this::onClose,"关闭");
     }
-    private void header(GuiGraphics g){
+    private void projectTitle(GuiGraphics g){
         int status=state(node);
-        String missing=data.getString("missing");
-        var prior=NODES.get(missing);
-        String unlock=prior!=null?"需 "+missing:"first_lot".equals(missing)?"需首车":status==2?"已完成":"可研究";
-        label(g,node.code()+"  "+node.name(),body+2,27,bw-64,INK);
-        String req="第 "+node.chapter()+" 章"+(status==0?" · 还需 "+requirements():" · "+unlock);
-        if(prior!=null)req+="\n点击查看 "+prior.name();
-        button(g,body+bw-59,24,59,unlock,status==2,prior==null?null:()->pick(prior),req);
-        label(g,node.effect(),body+2,43,bw-4,TEAL);
-        int finished=0,read=0,i=0;
-        for(int price:node.goods().values())if(data.getInt("paid"+i++)>=price)finished++;
-        for(String key:node.samples().keySet())if(data.getInt("left"+key)==0)read++;
-        cell(g,56,0,4,rows("直交",finished,i),page==0,node.delivery()?()->{page=0;row=0;}:null,
-                "已付齐 "+finished+" 行。每行只用一个来源，超额留在原处。");
-        String todo=sampleGap();
-        String how=node.linked().isEmpty()?"先制样，再自动读数":"与 "+node.linked()+" 共用已读份额";
-        cell(g,56,1,4,rows("制读",read,node.samples().size()),page==1,!node.samples().isEmpty()?()->{page=1;row=0;}:null,
-                todo.isEmpty()?how:how+"\n待读  "+todo);
-        cell(g,56,2,4,"台况",page==2,local?()->page=2:null,"电力、原料、夹具、接续和托管");
-        if(!node.witness().isEmpty()){
-            String detail="主背包登记 "+name(node.witness())+"，保留原件。设备也可在现场潜行空手右击。";
-            boolean seen=data.getBoolean("witness");
-            cell(g,56,3,4,seen?"已见证":"见证",seen,local&&!seen?call(MARK):null,detail);
-        }else{
-            String friend=node.linked().isEmpty()?PARENT.get(node.code()):node.linked();
-            cell(g,56,3,4,friend==null?"独立":friend,done(friend),friend==null?null:()->pick(NODES.get(friend)),
-                    friend==null?"无需额外见证":"跳至共用订单或节点，已交份额沿用");
-        }
+        String badge=status==2?"已完成":status==0?"未解锁":current()?"当前项目":"可研究";
+        int right=body+bw-font.width(badge)-3;
+        label(g,node.code()+"  "+node.name(),body+1,28,right-body-7,INK);
+        label(g,badge,right,28,font.width(badge)+1,status==2||current()?TEAL:status==0?MUTE:AMBER);
+        label(g,node.effect(),body+1,43,bw-3,TEAL);
     }
-    private void line(GuiGraphics g,int index,int h,ItemStack icon,String text,int paid,int price,String desc){
-        int y=75+h*index;
-        boolean selected=index==row;
-        g.fill(body,y,body+bw,y+h-1,selected?0xff254949:hover(body,y,bw,h)?0xff344858:0xff1a2a34);
-        if(!icon.isEmpty()){
-            float scale=Math.min(1f,(h-2)/16f);
-            g.pose().pushPose();g.pose().translate(body+3,y+(h-16*scale)/2,0);g.pose().scale(scale,scale,1);
-            g.renderItem(icon,0,0);g.pose().popPose();
-        }
-        String progress=paid+" / "+price;
-        int right=body+bw-font.width(progress)-5;
-        label(g,text,body+22,y+(h-9)/2,right-body-26,selected?INK:MUTE);
-        label(g,progress,right,y+(h-9)/2,body+bw-right,paid>=price?TEAL:AMBER);
-        g.fill(body,y+h-2,body+bw*paid/price,y+h-1,TEAL);
-        hit(body,y,bw,h,desc,()->row=index);
+    private void right(GuiGraphics g,String value,int x,int y,int color){
+        g.drawString(font,value,x-font.width(value),y,color,false);
     }
-    private void amount(GuiGraphics g,int y,int i,int n,int max){
-        int value=Math.min(max,LIMITS[limit]);
-        cell(g,y,i,n,limit==0?"缺口":"×"+value,false,()->limit=(limit+1)%LIMITS.length,
-                "切换本次上限，当前最多 "+value+" 件。仅支付服务器确认的剩余数量。");
+    private static int amount(CompoundTag row){
+        return row.getInt("bag")+row.getInt("mine")+row.getInt("public");
     }
-    private void note(GuiGraphics g,int y,String badge,String text,boolean met,Node link){
-        boolean highlighted=link!=null&&hover(body+3,y,bw-6,16);
-        int color=met?TEAL:AMBER;
-        g.fill(body+5,y,body+bw-5,y+15,highlighted?0xff325061:0xff192a35);
-        g.fill(body+5,y+1,body+7,y+14,color);
-        label(g,badge,body+11,y+3,37,color);
-        label(g,text,body+50,y+3,bw-60,INK);
-        hit(body+5,y,bw-10,15,text+(link==null?"":"\n点击查看 "+link.code()+" "+link.name()),link==null?null:()->pick(link));
+    private int thumbHeight(){return Math.max(12,materialHeight*materialRows/materialCount);}
+    private void scrollMaterials(int delta){
+        materials=Math.clamp(materials+delta,0,Math.max(0,materialCount-materialRows));
     }
-    private void guidance(GuiGraphics g,int top){
-        int end=footer-(local||page==1?54:2),room=end-top;
-        if(room<39)return;
-        int y=top+4;
-        FrontierUi.well(g,body,top,bw,Math.min(room,115));
-        if(room>=57){
-            label(g,firstSteps()?"开工前 · 两项均需完成":node.delivery()?"交付说明":"工艺说明",body+8,y+2,bw-15,TEAL);
-            y+=16;
-        }
-        if(firstSteps()){
-            boolean m0=done("M0"),lot=data.getBoolean("lot");
-            note(g,y,m0?"M0 已好":"M0","试验台压印 · 圆石 1、导线 2",m0,NODES.get("M0"));
-            note(g,y+17,lot?"已交车":"首车","第 3 章「放行第一车矿」",lot,null);
-            y+=35;
-            if(y+15<=end&&!lot){
-                label(g,"先拿齐 16 粗铁，再交 12 粗铁和 8 粗铜。",body+9,y+3,bw-17,MUTE);
-                y+=15;
+    private void dragMaterials(double y){
+        if(materialCount<=materialRows)return;
+        int range=materialCount-materialRows,travel=Math.max(1,materialHeight-thumbHeight());
+        materials=Math.clamp((int)Math.round((y-materialTop-dragOffset)*range/travel),0,range);
+    }
+    private void materialList(GuiGraphics g,net.minecraft.nbt.ListTag rows){
+        materialTop=73;
+        materialCount=rows.size();
+        int available=imageHeight-85-materialTop;
+        materialStep=materialCount>0&&materialCount*22<=available?22:18;
+        materialRows=Math.max(1,available/materialStep);
+        materialHeight=materialRows*materialStep;
+        scrollMaterials(0);
+        boolean scrolling=materialCount>materialRows;
+        boolean offer=ready&&data.getBoolean("witness")&&(!busy()||current());
+        int right=body+bw-(scrolling?11:2),end=right-4;
+        int gapEnd=end-(offer?Math.min(55,bw/6):0);
+        int paidEnd=gapEnd-Math.min(55,bw/6);
+        int nameWidth=paidEnd-body-77;
+        g.fill(body,56,body+bw,71,0xff243d4b);
+        label(g,"研究材料",body+5,59,paidEnd-body-55,INK);
+        right(g,"已交 / 需",paidEnd,59,MUTE);
+        right(g,"还缺",gapEnd,59,MUTE);
+        if(offer)right(g,"本次",end,59,TEAL);
+        for(int i=0;i<materialRows&&i+materials<materialCount;i++){
+            var row=rows.getCompound(i+materials);
+            String id=row.getString("id");
+            int y=materialTop+i*materialStep,h=materialStep-1,mid=y+(h-9)/2;
+            int need=row.getInt("need"),paid=row.getInt("paid"),left=Math.max(0,need-paid);
+            int count=amount(row);
+            boolean hot=hover(body,y,right-body,h);
+            g.fill(body,y,right,y+h,hot?0xff304858:i%2==0?0xff1a303c:0xff152833);
+            g.fill(body,y+2,body+2,y+h-2,left==0?TEAL:AMBER);
+            g.renderItem(icon(id),body+4,y+(h-16)/2);
+            label(g,name(id),body+23,mid,nameWidth,INK);
+            right(g,paid+" / "+need,paidEnd,mid,left==0?TEAL:INK);
+            right(g,left==0?"齐":Integer.toString(left),gapEnd,mid,left==0?TEAL:AMBER);
+            if(offer)right(g,count==0?"—":Integer.toString(count),end,mid,count==0?MUTE:TEAL);
+            var recipes=dev.frontier.dispatch.DispatchScreen.recipes;
+            if(hot){
+                String detail=name(id)+"  "+paid+" / "+need+"\n还缺 "+left+" 件";
+                if(offer){
+                    detail+="\n本次从背包提交 "+row.getInt("bag")+" 件";
+                    if(row.getInt("mine")>0)detail+="\n另从个人仓提交 "+row.getInt("mine")+" 件";
+                    if(row.getInt("public")>0)detail+="\n另从团队公仓提交 "+row.getInt("public")+" 件";
+                }
+                int goods=node.goods().getOrDefault(id,0);
+                if(goods>0)detail+="\n直接交货 "+goods+" 件";
+                for(var entry:node.samples().entrySet()){
+                    var sample=SAMPLES.get(entry.getKey());
+                    for(int side=0;side<2;side++)if(sample.item(side).equals(id))
+                        detail+="\n"+sample.name()+"用料 "+sample.units(side)*entry.getValue()+" 件";
+                }
+                if(recipes!=null)detail+="\n单击查看配方";
+                tooltip=detail;
             }
-            if(y+15<=end)label(g,node.delivery()?"分批交或接左口。交清后按 J 进材料仓合成。":
-                    "手填 12 粗铁、6 粗铜，后方供 4 FE/t。",body+9,y+3,bw-17,INK);
-        }else if(node.code().equals("M0")){
-            note(g,y,"备料","圆石 1、导线 2，放入主背包",false,null);
-            note(g,y+17,"压印","在试验台点击压印，无需供电",done("M0"),null);
-            if(y+52<=end)note(g,y+34,"下一步","交首车后办 D01 或 M1",done("D01"),NODES.get("D01"));
-        }else if(node.code().equals("D02")){
-            note(g,y,"共用","制读 6 份 B 样即开双口",done("M1"),NODES.get("M1"));
-            note(g,y+17,"直交","100 粗铜可用接带分批补齐",done("D02"),null);
-            if(y+52<=end)note(g,y+34,"配料","手填 12 粗铁、6 粗铜，供 4 FE/t",done("M1"),null);
-        }else if(node.code().equals("D15")&&page==0){
-            String todo=sampleGap();
-            note(g,y,"D11","在复材织造机固定配电舱段工艺",done("D11"),NODES.get("D11"));
-            note(g,y+17,"制读",todo.isEmpty()?"本单样件全部读完":"还缺 "+todo,todo.isEmpty(),null);
-            if(y+52<=end)note(g,y+34,"分批","只收完整舱段，仓中散件不会抵扣",data.getInt("paid0")>=5,null);
-        }else{
-            Node prior=NODES.get(data.getString("missing"));
-            String linked=node.linked().isEmpty()?PARENT.get(node.code()):node.linked();
-            if(prior!=null)note(g,y,"前置","查看 "+prior.code()+" "+prior.name(),false,prior);
-            else if(linked!=null)note(g,y,"共用","与 "+linked+" 合并记账，样件不重复收",done(linked),NODES.get(linked));
-            else if(!node.witness().isEmpty())note(g,y,"见证",name(node.witness())+" · 原件保留",data.getBoolean("witness"),null);
-            else note(g,y,node.scale()?"选修":"队伍",node.scale()?"管理员选定后，队员可分工制样":"队友共享研究进度，随时可续交",true,null);
-            if(node.delivery()&&page==0){
-                String todo=sampleGap();
-                note(g,y+17,"制读",todo.isEmpty()?"本单样件全部读完":"还缺 "+todo,todo.isEmpty(),null);
-            }
-            else note(g,y+17,"装配","在台况页安装夹座和所需读头",false,null);
+            if(recipes!=null)hit(body,y,right-body,h,"",()->recipes.accept(icon(id).copy()));
+        }
+        if(scrolling){
+            int thumb=thumbHeight(),travel=materialHeight-thumb;
+            int top=materialTop+travel*materials/(materialCount-materialRows),x=body+bw-7;
+            g.fill(x,materialTop,x+6,materialTop+materialHeight,0xff0c1a23);
+            g.fill(x,top,x+6,top+thumb,materialDrag||hover(x-2,materialTop,9,materialHeight)?TEAL:0xff518987);
+            hit(x-2,materialTop,9,materialHeight,"滚轮或拖动浏览 "+materialCount+" 项材料",()->{
+                materialDrag=true;dragOffset=my>=top&&my<top+thumb?my-top:thumb/2;dragMaterials(my);
+            });
         }
     }
-    private void goods(GuiGraphics g){
-        int i=0,total=0,mix=0;long limits=0;
-        int h=Math.min(22,(footer-130)/node.goods().size());
-        StringJoiner preview=new StringJoiner("、");
-        for(var e:node.goods().entrySet()){
-            int paid=data.getInt("paid"+i),price=e.getValue(),source=sources[i];
-            int available=data.getInt(STOCKS[source]+i);
-            int q=Math.max(0,Math.min(available,price-paid));
-            int auto=data.getInt("auto"+i);
-            if(q>0)preview.add(name(e.getKey())+"×"+q+" "+SOURCES[source]);
-            total+=q;mix|=source<<(2*i);limits|=(long)q<<(12*i);
-            String label=name(e.getKey());
-            line(g,i,h,new ItemStack(Research.item(e.getKey())),label+(local?" · "+SOURCES[source]+" "+available:""),paid,price,
-                    label+"   缺 "+(price-paid)+(auto>0?"\n本台公仓委托尚余 "+auto+" 件":""));
-            i++;
-        }
-        guidance(g,77+i*h);
-        if(!local)return;
-        int y=footer-52,src=sources[row];
-        String id=node.item(row),label=name(id);
-        int gap=node.goods().get(id)-data.getInt("paid"+row),n=Math.min(gap,LIMITS[limit]);
-        int q=Math.min(n,data.getInt(STOCKS[src]+row));
-        boolean can=ready&&n>0;
-        for(int j=0;j<3;j++){
-            int k=j;
-            int count=data.getInt(STOCKS[k]+row);
-            boolean beforeStorage=k>0&&node.code().equals("D01");
-            cell(g,y,j,3,SOURCES[j]+" "+count,src==k,beforeStorage?null:()->sources[row]=k,beforeStorage?
-                    "首笔请从背包或左口交货":"本行从"+SOURCES[k]+"支付，当前可用 "+count);
-        }
-        amount(g,y+18,0,4,Math.max(0,gap));
-        cell(g,y+18,1,4,"交 "+q,true,can&&q>0?confirm("确认交货 · "+node.code(),
-                SOURCES[src]+"  "+label+" × "+q+"，已交不退。",()->send(PAY,row,q,src)):null,"只交选中行");
-        int packed=mix;long ceilings=limits;
-        cell(g,y+18,2,4,"交多行",false,ready&&total>0?confirm("按各行来源补足 · 已交不退",
-                preview.toString(),()->issue(PAY,node,-1,2048,packed,ceilings)):null,"按各行所选来源补齐，忽略单行数量档。不足可部分提交。");
-        cell(g,y+18,3,4,"接单",false,ready?call(DISCONNECT):null,"切换为本单，清空旧接带规则并撤销公仓委托");
-        boolean dual=done("M1");
-        for(int j=0;j<2;j++){
-            int k=j;
-            boolean connected=id.equals(station.getString("port"+k));
-            String text=k==0?"左口":"右口";
-            cell(g,y+36,j,4,text+(connected?" "+station.getInt("limit"+k):""),connected,
-                    can&&(k==0||dual)?confirm("接入 "+text+" · "+node.code(),label+" 最多 "+n+" 件，进料即交，已交不退。",
-                            ()->send(PORT,row,n,k)):null,"面向台正面，设定该口直交上限。右口需 M1。");
-        }
-        int auto=data.getInt("auto"+row);
-        cell(g,y+36,2,4,"托付",auto>0,can&&done("A1")&&done("D03")?confirm("公仓自动补交",
-                label+" 最多 "+n+" 件，仅限本单本行。",()->send(AUTO,row,n,0)):null,"先接单，需 D03、A1 和公仓交科研、自动化权限，保留仓内保底");
-        cell(g,y+36,3,4,"撤付",false,auto>0?()->send(AUTO,row,0,0):null,"撤销本行未使用额度");
+    private String requirements(){
+        var needed=new StringJoiner("、");
+        for(String code:node.requires())if(!done(code))needed.add(code+" "+NODES.get(code).name());
+        if((node.code().equals("D01")||node.code().equals("M1"))&&!data.getBoolean("lot"))
+            needed.add("第 3 章「交第一批货」");
+        return needed.toString();
     }
-    private String recipe(Sample s){
-        return "左 "+name(s.first())+"×"+s.a()+"  右 "+name(s.second())+"×"+s.b();
+    private String sampleDetails(){
+        var info=new StringJoiner("\n");
+        for(var row:node.samples().entrySet()){
+            String k=row.getKey();
+            var s=SAMPLES.get(k);
+            int total=row.getValue(),left=data.getInt("left"+k),inWork=data.getInt("busy"+k);
+            String linked=node.owner(k)==node?"":" · 与 "+node.owner(k).code()+" 共用";
+            info.add(s.name()+" "+(total-left)+"/"+total+(inWork>0?" · 在制 "+inWork:"")+linked);
+            info.add("每份 "+demand(s)+(s.power()>0?" · "+s.power()+" FE/t":""));
+        }
+        return info.toString();
     }
-    private void samples(GuiGraphics g){
-        int i=0,h=Math.min(22,(footer-130)/node.samples().size());
+    private int missingTool(){
+        if(!local||!ready||!data.getBoolean("witness"))return 0;
+        for(String k:node.samples().keySet())if(data.getInt("left"+k)>0){
+            var s=SAMPLES.get(k);
+            if(s.chuck()&&!station.getBoolean("chuck"))return 1;
+            if(s.head()&&!station.getBoolean("head"))return 2;
+        }
+        return 0;
+    }
+    private void progress(GuiGraphics g,int filled){
+        int inspected=0,total=0;
         for(var e:node.samples().entrySet()){
-            String k=e.getKey();Sample s=SAMPLES.get(k);
-            int left=data.getInt("left"+k),busy=data.getInt("busy"+k);
-            String extra=node.owner(k)!=node?" · "+node.owner(k).code():"";
-            String fixtures=s.head()?"夹座、读头":s.chuck()?"夹座":"无";
-            line(g,i++,h,new ItemStack(Research.item(s.id())),k+" "+s.name()+extra+(busy>0?" 在制"+busy:""),
-                    e.getValue()-left,e.getValue(),recipe(s)+"\n"+s.power()+" FE/t · 制 "+s.make()+" 刻 · 读 "+s.read()+
-                    " 刻 · 夹具 "+fixtures+"\n本台余 "+station.getInt("tray"+k)+" 份，全队未读 "+data.getInt("stock"+k)+" 份");
+            total+=e.getValue();
+            inspected+=e.getValue()-data.getInt("left"+e.getKey());
         }
-        guidance(g,77+i*h);
-        Sample s=SAMPLES.get(node.sample(row));
-        int y=footer-52;
-        String k=s.code();
-        boolean equipped=(!s.chuck()||station.getBoolean("chuck"))&&(!s.head()||station.getBoolean("head"));
-        String detail=recipe(s)+" · "+s.power()+" FE/t";
-        if(!equipped&&local)detail="台况安装"+(!station.getBoolean("chuck")?"夹座":"读头")+" · "+detail;
-        if(local&&!data.getBoolean("witness"))detail="先见证 "+name(node.witness())+" · "+detail;
-        label(g,detail,body+1,y+3,bw-2,equipped?INK:AMBER);
-        if(!local)return;
-        boolean can=ready&&data.getBoolean("witness")&&equipped&&data.getInt("left"+k)>0;
-        cell(g,y+17,0,4,k.equals("X")?"压印":"填料",true,can?call(FILL):null,
-                "从背包填至本台所需，最多每口 64 件。优先读本台已有试样，余料可回收。");
-        cell(g,y+17,1,4,"接带",false,can&&done("M1")?call(RUN):null,"面向台正面接两种配料，后方供电，已读不退");
-        cell(g,y+17,2,4,"接续",false,can&&manager&&done("M1")?call(QUEUE):null,"本台当前行完成后自动切换，原料须清空。全队共 4 项。");
-        cell(g,y+17,3,4,"预制",false,can&&!k.equals("X")?confirm("只制不读 · "+k,
-                "从背包起填，后续可接带，最多 "+Math.min(64,LIMITS[limit])+" 份，完成后暂停。",call(STOCK)):null,
-                "预制上限按左下档位，单台余样合计 64 份。");
-        amount(g,y+35,0,4,64);
-        cell(g,y+35,1,4,"装匣 "+station.getInt("tray"+k),false,call(PACK),"封装本台 "+k+" 样件，装入背包，供本队其他试验台使用");
-        cell(g,y+35,2,4,"收匣",false,call(UNPACK),"打开背包内本队一只 "+k+" 样匣");
-        cell(g,y+35,3,4,"召回",false,manager?confirm("找回一只 "+k+" 样匣","回收后旧样匣将失效。",call(RECALL)):null,
-                "管理员找回遗失样匣，其他人手里的旧匣将作废");
+        int tool=missingTool(),y=imageHeight-83;
+        String summary=total>0?"样品检测 "+inspected+" / "+total:"已交齐 "+filled+" / "+materialCount+" 种";
+        int room=bw-(tool!=0?61:4);
+        label(g,summary,body+2,y+4,room,filled==materialCount&&total==inspected?TEAL:INK);
+        String details=sampleDetails();
+        if(!details.isEmpty())hit(body,y,room,16,details,null);
+        if(tool!=0){
+            String fixture=tool==1?"夹座":"光读头";
+            button(g,body+bw-58,y,58,"装"+fixture,true,busy()?null:call(tool==1?CHUCK:HEAD),
+                    busy()?"本批完成后可以安装":"从背包安装"+fixture+"，已交材料会自动用于检测");
+        }else if(total>0){
+            int min=Integer.MAX_VALUE,max=0;
+            for(String k:node.samples().keySet())if(data.getInt("left"+k)>0){
+                int power=SAMPLES.get(k).power();
+                min=Math.min(min,power);max=Math.max(max,power);
+            }
+            if(min!=Integer.MAX_VALUE){
+                String watts=current()&&busy()?"本批 "+station.getInt("inputW")+" FE/t":
+                        max==0?"无需电力":"单份 "+(min==max?Integer.toString(min):min+"–"+max)+" FE/t";
+                if(font.width(summary)+font.width(watts)+10<bw)right(g,watts,body+bw-2,y+4,MUTE);
+            }
+        }
     }
-    private String progress(){
-        String target=station.getString("target"),sample=station.getString("kind");
-        int count=station.getInt("batch"),rate=station.getInt("inputW");
-        String action=station.getBoolean("pause")?"暂停":target.isEmpty()?"空闲":done(target)?"已完成":
-                count>0&&station.getInt("fe")<rate?"缺电":count>0?(station.getBoolean("read")?"读数":"制样")+"×"+count:
-                sample.isEmpty()?"直交":data.getInt("left"+sample)==0&&node.code().equals(target)?"该行已齐":"待料";
-        return target+" "+sample+" "+action+"  "+station.getInt("fe")+" FE · "+rate+" FE/t";
+    private String sources(int bag,int mine,int shared){
+        if(mine==0&&shared==0)return "本次从背包交 "+bag+" 件";
+        return "本次 · 背包 "+bag+(shared>0?" + 公仓 "+shared:" + 个人仓 "+mine);
     }
-    private void status(GuiGraphics g){
-        int y=75,step=Math.min(23,(footer-75)/7);
-        for(int i=0;i<2;i++){
-            int k=i;
-            String port=station.getString("port"+i);
-            int count=station.getInt("amt"+i);
-            String desc=(i==0?"左 ":"右 ")+(port.isEmpty()?name(station.getString("id"+i))+" × "+count:
-                    "直交 "+name(port)+" 余 "+station.getInt("limit"+i));
-            label(g,desc,body+2,y+4,bw-64,INK);
-            button(g,body+bw-57,y,57,"取回",false,count>0?()->send(RETURN,k,0,0):null,"制样中的原料须先取消本批");
-            y+=step;
+    private String project(GuiGraphics g){
+        projectTitle(g);
+        var rows=quote.getList("rows",Tag.TAG_COMPOUND);
+        materialList(g,rows);
+        int filled=0,bag=0,mine=0,shared=0;
+        for(int i=0;i<rows.size();i++){
+            var item=rows.getCompound(i);
+            if(item.getInt("paid")>=item.getInt("need"))filled++;
+            bag+=item.getInt("bag");mine+=item.getInt("mine");shared+=item.getInt("public");
         }
-        boolean paused=station.getBoolean("pause"),remote=station.getBoolean("remote");
-        boolean head=station.getBoolean("head"),chuck=station.getBoolean("chuck");
-        cell(g,y,0,3,chuck?"卸夹座":"装夹座",chuck,call(CHUCK),"M 样及以上使用试验夹座");
-        cell(g,y,1,3,head?"卸读头":"装读头",head,call(HEAD),"P 样及以上还需精密读头");
-        cell(g,y,2,3,paused?"继续":"暂停",!paused,call(PAUSE),"暂停会撤销仓库委托");
-        y+=step;
-        for(int i=0;i<3;i++){
-            int k=i;
-            boolean access=k==0||done(k==1?"KB1":"B4");
-            cell(g,y,i,3,new String[]{"单模","并模","过励"}[i],station.getInt("mode")==i,access?()->send(MODE,0,0,k):null,
-                    new String[]{"稳定功耗","KB1 至 KB3 解锁 2 至 4 模，按实际批量供电","B4 解锁，单模三倍功率，工时减半"}[i]);
+        progress(g,filled);
+        int y=imageHeight-49;
+        if(state(node)==0){
+            Node prior=NODES.get(data.getString("missing"));
+            String missing=requirements();
+            label(g,"先完成 "+missing,body+2,y-13,bw-4,AMBER);
+            if(prior!=null)button(g,body,y,bw,"查看 "+prior.code()+" "+prior.name(),false,()->pick(prior),missing);
+            return "first_lot".equals(data.getString("missing"))?"在任务书里交第一批货，完成后再来研究":"";
         }
-        y+=step;
+        if(state(node)==2){
+            label(g,"本队已完成此研究",body+2,y+4,bw-4,TEAL);
+            return "";
+        }
+        if(!local){
+            label(g,"右击本队试验台即可提交材料",body+2,y+4,bw-4,MUTE);
+            return "当前仅查看团队进度";
+        }
+        if(!data.getBoolean("witness")){
+            String witness=name(node.witness());
+            boolean flight=node.witness().equals("frontier:flight_record");
+            label(g,"背包需有 "+witness+"，不会收走",body+2,y-13,bw-4,AMBER);
+            Runnable show=flight?confirm("登记飞行记录","同一份飞行记录只能给一个队伍登记，物品保留。",call(MARK)):call(MARK);
+            button(g,body,y,bw,"出示 "+witness,true,show,"出示一次，全队共享");
+            return flight?"飞行记录只能登记给一个队伍":"已安装的机器也可空手潜行右击出示";
+        }
+        if(busy()&&!current()){
+            label(g,"本台正在进行 "+station.getString("target"),body+2,y-13,bw-4,AMBER);
+            button(g,body,y,bw,"本批完成后可切换",false,null,"切换项目不会清除已提交材料");
+            return manager&&done("M1")?"需要自动切换时，可在设置里添加排队":"点顶部的当前项目查看进度";
+        }
+        if(node.scale()&&!manager&&!current()){
+            label(g,"规模项目由队伍管理员发起",body+2,y+4,bw-4,AMBER);
+            return "发起后队员可共同提交";
+        }
+        int amount=bag+mine+shared;
+        boolean complete=filled==rows.size();
+        String via=sources(bag,mine,shared);
+        boolean connected=current()&&station.getBoolean("intake");
+        boolean idle=amount==0&&connected;
+        long id=data.getLong("quoteId");
+        String sourceLine=amount>0?via:complete?"材料已交齐":connected?ports()+"自动收料中":ports()+"自动接收所缺材料";
+        String note=complete?"":font.width(sourceLine)+font.width("提交后不退")+12>bw?"不退":"提交后不退";
+        int reserve=font.width(note)+8;
+        label(g,sourceLine,body+2,y-13,bw-reserve-4,shared>0?AMBER:MUTE);
+        right(g,note,body+bw-2,y-13,AMBER);
+        String action=amount>0?"提交研究材料"+(shared>0?"（含公仓）":""):
+                !connected?"接入研究":complete?busy()?"检测中":"等待检测":"等待材料";
+        String help=amount>0?via+"\n只收本项目还缺的材料。提交后计入团队，不能取回。":
+                "选定本项目，传送带接"+ports()+"。只收还缺的材料，收货后不退。";
+        if(!complete)help+="\n后续不会自动从背包或仓库扣料。";
+        button(g,body,y,bw,action,!idle,idle?null:()->issue(SUBMIT,node,0,id),help);
+        if(missingTool()!=0)return "先装"+(missingTool()==1?"夹座":"光读头")+"才能检测，已交材料会保留";
+        if(node.code().equals("M0"))return "背包备好圆石和导线，提交后自动压印";
+        if(current()&&busy())return station.getInt("fe")<station.getInt("inputW")?"缺电，进度已保留。请从试验台背面接电":"";
+        if(node.code().equals("D02")&&!done("M1"))return "先检测 6 份基础样品，M1 与这里共用检测进度";
+        return node.samples().isEmpty()?"传送带接"+ports()+"，只收还缺的材料":"传送带接"+ports()+"，背面接电，自动检测";
+    }
+    private String settings(GuiGraphics g){
+        int row=Math.min(24,(imageHeight-74)/7),y=26;
+        boolean remote=station.getBoolean("remote");
+        boolean chuck=station.getBoolean("chuck"),head=station.getBoolean("head");
+        label(g,ports()+"自动收料 · 背面接电",body+2,y+4,bw-69,TEAL);
+        right(g,station.getInt("fe")+" FE",body+bw-3,y+4,MUTE);
+        y+=row;
+        cell(g,y,0,2,chuck?"卸下夹座":"安装夹座",chuck,busy()?null:call(CHUCK),busy()?"本批结束后可更换":"机械及更高级的样品需要双轴夹座");
+        cell(g,y,1,2,head?"卸下光读头":"安装光读头",head,busy()?null:call(HEAD),busy()?"本批结束后可更换":"精密、高能和星际样品还需要光读头");
+        y+=row;
+        if(done("KB1")||done("B4")){
+            for(int i=0;i<3;i++){
+                int k=i;
+                if(k>0&&!done(k==1?"KB1":"B4"))continue;
+                cell(g,y,i,3,new String[]{"单份","多份","加速"}[i],station.getInt("mode")==i,busy()?null:()->issue(MODE,node,k,0),
+                        busy()?"本批结束后可切换":new String[]{"一次做一份","按 KB 等级并行检测，耗电按实际份数算","单份用电功率三倍，时间减半"}[i]);
+            }
+            y+=row;
+        }
         var jobs=station.getList("next",Tag.TAG_STRING);
-        StringJoiner list=new StringJoiner(" → ");
-        for(int i=0;i<jobs.size();i++)list.add(jobs.getString(i));
-        label(g,"接续 "+(jobs.isEmpty()?"空":list.toString()),body+2,y+4,bw-63,MUTE);
-        button(g,body+bw-57,y,57,"清队列",false,manager?call(CLEAR_QUEUE):null,"清除此台的后续任务");
-        y+=step;
-        cell(g,y,0,3,"取消本批",false,confirm("解除本批锁定","未消耗原料和未读样件保留，用电不退。",call(CANCEL)),"取消本批并断开接带");
-        cell(g,y,1,3,remote?"停托管":"托管",remote,manager&&(remote||done("M4"))?call(OFFSITE):null,"需 M4、本队领地及登记额度。切换撤销仓库委托。");
-        cell(g,y,2,3,"解绑",false,manager?confirm("解除试验台绑定","清空后才可拆机。电容余电与接续清单丢弃。",call(RELEASE)):null,"先停托管、取回夹具、余料与样匣");
-        y+=step;
-        label(g,station.getBoolean("wild")?"野外现场 · 队员需在 8 格内":remote?"托管 · 按队钟推进":"现场 · 需区块运行及队员在线",body+2,y+3,bw-4,AMBER);
+        if(done("M1")){
+            StringJoiner list=new StringJoiner(" → ");
+            for(int i=0;i<jobs.size();i++)list.add(jobs.getString(i).split("/",2)[0]);
+            label(g,"排队 · "+(jobs.isEmpty()?"空":list),body+2,y+4,bw-4,MUTE);
+            y+=row;
+            if(manager){
+                if(ready&&data.getBoolean("witness")&&!current())cell(g,y,0,2,"排队 "+node.code(),false,call(QUEUE),"处理本台当前项目后自动接收所缺材料，全队最多排 4 项。已投入的材料不退。");
+                if(!jobs.isEmpty())cell(g,y,1,2,"清空排队",false,confirm("清空排队","只清除尚未开始的排队项目。",call(CLEAR_QUEUE)),"保留当前项目");
+                y+=row;
+            }
+        }
+        if(manager&&(remote||done("M4"))){
+            cell(g,y,0,2,remote?"停止托管":"托管试验台",remote,call(OFFSITE),"M4 托管需本队领地且有剩余名额");
+            y+=row;
+        }
+        label(g,remote?"已托管 · 队员在线时运行":"区块加载且有队员在线即可运行",body+2,y+4,bw-4,MUTE);
+        y=imageHeight-49;
+        if(manager&&!busy())cell(g,y,1,2,"解除绑定",false,
+                confirm("解除试验台绑定","解绑后才能拆走。剩余电量和排队会清空。已提交的研究材料不退。",call(RELEASE)),
+                "请先停止托管并卸下夹座和光读头");
+        return busy()?"本批完成后可更换设备和运行模式":"";
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mouseX,int mouseY){
         hits.clear();tooltip="";mx=mouseX-leftPos;my=mouseY-topPos;
         g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
         FrontierUi.panel(g,0,0,imageWidth,imageHeight);
-        FrontierUi.header(g,6,5,imageWidth-12,17);
-        data=menu.snapshot;station=data.getCompound("bench");
+        data=menu.snapshot;station=data.getCompound("bench");quote=data.getCompound("quote");
         local=data.getBoolean("local");manager=data.getBoolean("manager");
-        flags=data.getByteArray("flags");footer=imageHeight-34;
+        flags=data.getByteArray("flags");footer=imageHeight-30;
         body=Math.min(145,Math.max(102,imageWidth/3));bw=imageWidth-body-8;
         visible=Math.max(1,(footer-66)/16);
-        label(g,local?"科研工场":"科研总览",16,9,body-17,INK);
         Node selected=NODES.get(data.getString("focus"));
-        if(selected==null){label(g,"正在读取队伍账户…",body,9,bw,MUTE);g.pose().popPose();return;}
+        if(selected==null){label(g,"正在读取团队科研进度…",body,9,bw,MUTE);g.pose().popPose();return;}
         if(selected!=node){
-            node=selected;group=group(node);row=0;limit=0;prompt=null;
-            offset=Math.max(0,entries().indexOf(node)-visible/2);
-            page=node.delivery()?0:1;Arrays.fill(sources,0);
+            node=selected;group=group(node);materials=0;prompt=null;settings=false;dragging=false;materialDrag=false;
+            var list=entries();
+            int index=list.indexOf(node);
+            if(index<offset||index>=offset+visible)offset=Math.max(0,index-visible/2);
         }
         ready=local&&state(node)==1;
-        label(g,local?progress():"只读 · 右击试验台办理",body,9,bw-20,AMBER);
-        button(g,imageWidth-24,6,17,"×",false,this::onClose,"关闭");
-        navigation(g);header(g);
-        if(page==0)goods(g);else if(page==1)samples(g);else status(g);
-        int duration=station.getInt("duration");
-        FrontierUi.bar(g,9,footer+2,imageWidth-18,5,duration==0?0:(float)station.getInt("elapsed")/duration,0);
+        titleBar(g);
+        navigation(g);
+        String hint=settings?settings(g):project(g);
+        int duration=station.getInt("duration"),elapsed=station.getInt("elapsed");
+        if(busy()&&duration>0){
+            FrontierUi.bar(g,9,footer+2,imageWidth-18,5,(float)elapsed/duration,0);
+            hit(9,footer,imageWidth-18,9,(station.getBoolean("read")?"检测":"制作")+"进度 "+(elapsed*100/duration)+"%",null);
+        }else g.fill(8,footer+4,imageWidth-8,footer+5,0xff395463);
         String notice=data.getString("notice");
-        String witness=!data.getBoolean("witness")?"请先登记见证物 · "+name(node.witness()):"";
-        String hint=state(node)==0?"先完成 "+requirements():
-                !witness.isEmpty()?witness:node.code().equals("D02")&&!done("M1")?"先到制读页读满 6 B 即开双口，粗铜可随后补齐":
-                !local?"在试验台选择项目，查看可用库存并提交":station.getBoolean("pause")?"试验台已暂停，台况页可继续":"面向正面 · 左右进料，后方供电 · 已读已交不退";
         label(g,notice.isEmpty()?hint:notice,11,footer+12,imageWidth-21,notice.isEmpty()?MUTE:AMBER);
         if(prompt!=null){
             hits.clear();tooltip="";
@@ -420,23 +470,39 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         super.render(g,x,y,partial);
-        if(!tooltip.isEmpty())g.renderTooltip(font,font.split(Component.literal(tooltip),Math.min(245,width-40)),x,y);
+        if(entryX==Integer.MIN_VALUE){entryX=x;entryY=y;}
+        if(x!=entryX||y!=entryY)moved=true;
+        if(moved&&!tooltip.isEmpty())g.renderTooltip(font,font.split(Component.literal(tooltip),Math.min(245,width-40)),x,y);
     }
     @Override public boolean mouseClicked(double x,double y,int button){
         if(button!=0)return true;
+        my=(int)y-topPos;
         for(Hit hit:hits)if(hit.within(x-leftPos,y-topPos)){hit.action.run();return true;}
         return true;
     }
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        if(button==0&&dragging)scrollTo(y-topPos);
+        if(button==0&&materialDrag)dragMaterials(y-topPos);
+        return true;
+    }
+    @Override public boolean mouseReleased(double x,double y,int button){
+        if(button==0){dragging=false;materialDrag=false;}
+        return true;
+    }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
-        if(prompt==null&&dy!=0)scroll(dy>0?-3:3);
+        if(prompt==null&&dy!=0){
+            if(x-leftPos<body)scroll(dy>0?-3:3);
+            else if(!settings)scrollMaterials(dy>0?-2:2);
+        }
         return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
         if(prompt!=null&&key==256){prompt=null;return true;}
+        if(settings&&key==256){settings=false;return true;}
         if(prompt==null&&(key==264||key==265)){
             var list=entries();
             int index=list.indexOf(node);
-            pick(list.get(Math.clamp(index+(key==264?1:-1),0,list.size()-1)));
+            if(!list.isEmpty())pick(list.get(Math.clamp(index+(key==264?1:-1),0,list.size()-1)));
             return true;
         }
         return super.keyPressed(key,scan,mods);

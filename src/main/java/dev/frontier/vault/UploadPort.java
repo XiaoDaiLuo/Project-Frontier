@@ -112,7 +112,7 @@ final class UploadPort extends BlockEntity {
         List<UUID> ids=new ArrayList<>();
         for(String key:rows.getAllKeys()){
             var row=rows.getCompound(key);
-            if(row.getBoolean("paused")||!row.hasUUID("serial")||row.getLong("revision")!=a.revision())continue;
+            if(row.getBoolean("paused")||!row.hasUUID("serial"))continue;
             BlockPos pos;
             try{pos=BlockPos.of(Long.parseLong(key));}catch(NumberFormatException invalid){continue;}
             if(row.getBoolean("managed")?RemoteWorks.active(w,a.team(),pos):w.hasChunkAt(pos)&&w.shouldTickBlocksAt(pos))
@@ -151,6 +151,26 @@ final class UploadPort extends BlockEntity {
         serial=n.hasUUID("Serial")?n.getUUID("Serial"):null;
     }
     private static String key(BlockPos p){return Long.toString(p.asLong());}
+    /** A claim is required to operate a port, but does not grant its original
+     * account, receipt or energy to a stranger. A party change may follow the
+     * current owner, including an M4 handoff already verified by the ledger. */
+    private boolean belongs(ServerLevel w,UUID team){
+        if(!IndustryLedger.same(team,IndustryLedger.deviceOwner(w,worldPosition)))return false;
+        if(RemoteWorks.managed(w,worldPosition))
+            return RemoteWorks.ownsExternal(w,team,worldPosition,serial);
+        UUID registered=owner!=null?owner:IndustryLedger.placer(this);
+        return registered==null||IndustryLedger.same(team,registered);
+    }
+    private void adopt(ServerLevel w){
+        if(owner==null||serial==null)return;
+        UUID land=IndustryLedger.claim(w,worldPosition);
+        if(land==null||IndustryLedger.UNKNOWN_CLAIM.equals(land)||!belongs(w,land))return;
+        // Keep the stable private or party ID across joins and captain changes.
+        // Only a verified M4 receipt can justify following a different holder.
+        if(!IndustryLedger.same(owner,land)){owner=land;setChanged();}
+        if(!bound(Vault.publicPage(w.getServer(),owner).getCompound("ports").getCompound(key(worldPosition))))
+            IndustryLedger.fetch(w.getServer(),owner,"vault","ports",key(worldPosition),"serial",serial);
+    }
     private boolean bound(CompoundTag row){
         return serial!=null&&row.hasUUID("serial")&&serial.equals(row.getUUID("serial"));
     }
@@ -166,9 +186,12 @@ final class UploadPort extends BlockEntity {
     }
     static UploadPort at(ServerPlayer player,BlockPos pos){
         var w=player.serverLevel();
-        return Vault.main(player)&&w.hasChunkAt(pos)&&w.shouldTickBlocksAt(pos)&&player.canInteractWithBlock(pos,1)
-            &&ClaimAccess.canEdit(player,pos)&&w.getBlockEntity(pos) instanceof UploadPort port&&!port.isRemoved()
-            &&Objects.equals(IndustryLedger.team(player),IndustryLedger.claim(w,pos))&&IndustryLedger.claimEpoch(w,pos)>0?port:null;
+        if(!Vault.main(player)||!w.hasChunkAt(pos)||!w.shouldTickBlocksAt(pos)||!player.canInteractWithBlock(pos,1)
+            ||!ClaimAccess.canEdit(player,pos)||!(w.getBlockEntity(pos) instanceof UploadPort port)||port.isRemoved()
+            ||!IndustryLedger.owns(w,pos,IndustryLedger.team(player))
+            ||!port.belongs(w,IndustryLedger.team(player)))return null;
+        port.adopt(w);
+        return port;
     }
     static boolean spent(CompoundTag row){
         return row.contains("item")&&row.contains("left")&&row.getInt("left")==0;
@@ -180,7 +203,7 @@ final class UploadPort extends BlockEntity {
         var rows=a.shared().data.getCompound("ports");
         out.putInt("used",rows.size());out.putInt("max",a.stage().ports());
         var row=rows.getCompound(key(pos));
-        if(!port.bound(row)||!a.team().equals(port.owner))return out;
+        if(!port.bound(row)||!IndustryLedger.same(a.team(),port.owner))return out;
         for(String name:List.of("item","target","energy","left","paused","managed","received"))
             if(row.contains(name))out.put(name,row.get(name).copy());
         var active=resolve(a.player().serverLevel(),a.team(),pos,row.getBoolean("managed"));
@@ -197,10 +220,10 @@ final class UploadPort extends BlockEntity {
     static String configure(Vault.Access a,BlockPos pos,VaultSync.Request r){
         var p=a.player();
         var port=at(p,pos);
-        if(port==null||!a.allow(2,AUTO)||a.stage().ports()==0)return TEXT+"denied";
+        if(r.source()!=2||port==null||!a.allow(2,AUTO)||a.stage().ports()==0)return TEXT+"denied";
         var rows=Stock.child(a.shared().data,"ports");
         var row=rows.getCompound(key(pos));
-        boolean bound=a.team().equals(port.owner)&&port.bound(row);
+        boolean bound=IndustryLedger.same(a.team(),port.owner)&&port.bound(row);
         if(r.action()==VaultSync.RELEASE){
             if(!a.manager()||!bound||row.getBoolean("managed")||RemoteWorks.managed(p.serverLevel(),pos))
                 return TEXT+"exit_first";
@@ -212,8 +235,13 @@ final class UploadPort extends BlockEntity {
             return TEXT+"released";
         }
         if(r.action()==VaultSync.MANAGED){
+            if(r.n()!=0&&r.n()!=1)return TEXT+"denied";
             boolean on=r.n()==1;
             if(!a.manager()||!bound||!RemoteWorks.setManaged(p,pos,on))return TEXT+"check_m4";
+            if(on){
+                port.owner=Objects.requireNonNullElse(IndustryLedger.ftbTeam(p),a.team());
+                port.setChanged();
+            }
             row.putBoolean("managed",on);
             row.remove("seen");
             p.serverLevel().invalidateCapabilities(pos);
@@ -224,13 +252,15 @@ final class UploadPort extends BlockEntity {
             row.putBoolean("paused",true);a.dirty();return TEXT+"paused";
         }
         String id=r.item();
+        // A blank destination is unlimited. The current per-item and category
+        // quotas are enforced at delivery as well, even if they change later.
         if(r.action()!=VaultSync.PORT||!IDS.containsKey(id)||!Vault.accepts(Vault.item(id).getDefaultInstance())
-            ||r.n()<=0||r.n()>a.shared().cap(id)||r.extra()<0||r.extra()>8192)return TEXT+"check_limit";
+            ||r.n()<=0||r.n()!=Integer.MAX_VALUE&&r.n()>a.shared().cap(id)||r.extra()<0)return TEXT+"check_limit";
         if(!bound){
             if(rows.contains(key(pos))||rows.size()>=a.stage().ports()||RemoteWorks.managed(p.serverLevel(),pos))
                 return TEXT+"no_slot";
-            if(port.owner!=null&&!a.team().equals(port.owner))return TEXT+"foreign";
-            port.owner=a.team();port.serial=UUID.randomUUID();
+            if(port.owner!=null&&!IndustryLedger.same(a.team(),port.owner))return TEXT+"foreign";
+            port.owner=Objects.requireNonNullElse(IndustryLedger.ftbTeam(p),a.team());port.serial=UUID.randomUUID();
             row.putUUID("serial",port.serial);
             row.putInt("face",port.getBlockState().getValue(FACE).get3DDataValue());
             rows.put(key(pos),row);port.setChanged();
@@ -245,10 +275,12 @@ final class UploadPort extends BlockEntity {
 
     private record Intake(ServerLevel world,UUID team,Stock stock,CompoundTag row,String id,int batch,Direction face){
         int space(){
-            int left=row.getInt("left");
-            return VaultRules.intake(batch,stock.room(id),batch,batch*20,row.getInt("target"),stock.count(id),left==-1?batch:left);
+            int left=row.getInt("left"),target=row.getInt("target"),stored=stock.count(id);
+            if(batch<=0||left==0||left< -1||stored<0||target<=stored)return 0;
+            return VaultRules.intake(batch,stock.room(id),batch,batch*20,target,stored,left==-1?batch:left);
         }
         int charge(int requested,int offered,boolean simulate){
+            if(requested<=0||offered<=0)return 0;
             long now=world.getGameTime();
             int used=row.getLong("powerTime")==now?row.getInt("rate"):0;
             int target=Math.min(space(),offered)*20;
@@ -273,7 +305,8 @@ final class UploadPort extends BlockEntity {
             if(count<=0||payable(count)!=count||!stock.add(id,count))return 0;
             row.putInt("energy",row.getInt("energy")-20*count);
             row.putInt("step",0);row.putLong("time",world.getGameTime());
-            row.putInt("received",Math.min(Integer.MAX_VALUE-count,row.getInt("received"))+count);
+            long delivered=Math.max(0L,row.getLong("received"));
+            row.putLong("received",Math.min(Long.MAX_VALUE-count,delivered)+count);
             int left=row.getInt("left");
             if(left>0){
                 row.putInt("left",left-count);
@@ -287,16 +320,17 @@ final class UploadPort extends BlockEntity {
         if(managed?!RemoteWorks.active(w,team,pos):
             !w.hasChunkAt(pos)||!w.shouldTickBlocksAt(pos)||RemoteWorks.managed(w,pos))return null;
         var s=w.getServer();
-        if(!IndustryLedger.online(s,team)||!team.equals(IndustryLedger.claim(w,pos)))return null;
+        if(!IndustryLedger.online(s,team)||!IndustryLedger.owns(w,pos,team))return null;
         var page=Vault.publicPage(s,team);
         var row=page.getCompound("ports").getCompound(key(pos));
-        if(row.getBoolean("managed")!=managed||row.getBoolean("paused")||row.getLong("claim")<=0
-            ||row.getLong("claim")!=IndustryLedger.claimEpoch(w,pos)||!Vault.authorized(s,team,row,AUTO))return null;
+        if(row.getBoolean("managed")!=managed||row.getBoolean("paused")||!Vault.authorized(s,team,row,AUTO))return null;
+        if(managed&&(!row.hasUUID("serial")||!RemoteWorks.ownsExternal(w,team,pos,row.getUUID("serial"))))return null;
         var stage=Vault.stage(s,team);
         String id=row.getString("item");
         if(stage.batch()==0||!IDS.containsKey(id)||!Vault.accepts(Vault.item(id).getDefaultInstance()))return null;
         Direction face=Direction.from3DDataValue(row.getInt("face"));
-        if(!managed&&(!(w.getBlockEntity(pos) instanceof UploadPort be)||!be.bound(row)||!team.equals(be.owner)
+        if(!managed&&(!(w.getBlockEntity(pos) instanceof UploadPort be)||!be.bound(row)||!IndustryLedger.same(team,be.owner)
+            ||!be.belongs(w,team)
             ||be.getBlockState().getValue(FACE)!=face))return null;
         return new Intake(w,team,new Stock(page,stage.team()),row,id,stage.batch(),face);
     }
@@ -304,7 +338,7 @@ final class UploadPort extends BlockEntity {
     private IItemHandler incoming(Intake in){
         BlockPos src=worldPosition.relative(in.face.getOpposite());
         var world=in.world;
-        if(!world.hasChunkAt(src)||!world.shouldTickBlocksAt(src)||!in.team.equals(IndustryLedger.claim(world,src))
+        if(!world.hasChunkAt(src)||!world.shouldTickBlocksAt(src)||!ClaimAccess.sameClaim(world,worldPosition,src)
             ||RemoteWorks.managed(world,src)||!(world.getBlockEntity(src) instanceof LineEntity be)||be.face()!=in.face
             ||!BELTS.contains(BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).toString()))return null;
         var h=world.getCapability(Capabilities.ItemHandler.BLOCK,src,in.face);
@@ -318,6 +352,7 @@ final class UploadPort extends BlockEntity {
             ?resolve(w,owner,worldPosition,false):null;
     }
     private void step(){
+        if(level instanceof ServerLevel w)adopt(w);
         var in=local();
         if(in==null)return;
         var belt=incoming(in);
@@ -341,7 +376,7 @@ final class UploadPort extends BlockEntity {
         public int getMaxEnergyStored(){var in=local();return in==null?0:in.batch*20;}
         public int receiveEnergy(int n,boolean simulate){
             var in=local();
-            if(in==null||n<=0||!in.team.equals(IndustryLedger.claim(in.world,worldPosition.above())))return 0;
+            if(in==null||n<=0||!ClaimAccess.sameClaim(in.world,worldPosition,worldPosition.above()))return 0;
             var h=incoming(in);
             return h==null?0:in.charge(n,h.getStackInSlot(0).getCount(),simulate);
         }

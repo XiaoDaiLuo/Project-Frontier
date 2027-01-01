@@ -123,7 +123,7 @@ public final class BuildSupply {
                 if (snapshot.containsKey(key)) continue;
                 if (!loaded(pos)) return null;
                 UUID owner = IndustryLedger.claim(level, pos);
-                if (!team.equals(owner) || IndustryLedger.UNKNOWN_CLAIM.equals(owner)) return null;
+                if (!IndustryLedger.same(team, owner)) return null;
                 long epoch = IndustryLedger.claimEpoch(level, pos);
                 if (epoch <= 0) return null;
                 snapshot.put(key, new Claim(owner, epoch));

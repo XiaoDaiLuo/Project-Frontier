@@ -2,12 +2,12 @@
   "block.frontier.trial_bench": "试验台",
   "item.frontier.trial_chuck": "双轴夹座",
   "item.frontier.trial_head": "光读头",
-  "item.frontier.coupon_crimp": "线头压印",
-  "item.frontier.coupon_fracture": "双矿断口",
-  "item.frontier.coupon_armature": "偏心试环",
-  "item.frontier.coupon_travel": "回程标尺",
-  "item.frontier.coupon_seal": "浸封板",
-  "item.frontier.coupon_grating": "对光栅尺",
-  "item.frontier.coupon_quench": "失超试片",
-  "item.frontier.coupon_radiator": "辐射面试块"
+  "item.frontier.coupon_crimp": "手工压印样品",
+  "item.frontier.coupon_fracture": "基础样品",
+  "item.frontier.coupon_armature": "机械样品",
+  "item.frontier.coupon_travel": "自动化样品",
+  "item.frontier.coupon_seal": "化学样品",
+  "item.frontier.coupon_grating": "精密样品",
+  "item.frontier.coupon_quench": "高能样品",
+  "item.frontier.coupon_radiator": "星际样品"
 }

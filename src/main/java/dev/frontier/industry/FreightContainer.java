@@ -63,7 +63,7 @@ public final class FreightContainer extends Block implements EntityBlock {
         return true;
     }
     private static boolean allowed(Level level,BlockPos base,BlockPos pos,Player player){
-        return ClaimAccess.canEdit(player,pos)&&(!(level instanceof ServerLevel server)||ClaimAccess.sameClaim(server,base,pos));
+        return ClaimAccess.canEdit(player,pos)&&ClaimAccess.canLink(player,base,pos);
     }
     public static boolean permits(Player player,BlockPos base,BlockState state){
         for(int i=0;i<12;i++)if(!allowed(player.level(),base,at(base,state,i),player))return false;

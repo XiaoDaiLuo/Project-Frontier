@@ -1,5 +1,6 @@
 package dev.frontier.sky;
 
+import dev.frontier.core.IndustryLedger;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -37,7 +38,7 @@ final class ReceiverLedger extends SavedData {
     boolean handover(UUID project, UUID oldTeam, UUID newTeam) {
         Seat[] entries = projects.get(project);
         if (entries == null) return true;
-        for (Seat s : entries) if (s != null && (s.busy || !s.team.equals(oldTeam))) return false;
+        for (Seat s : entries) if (s != null && (s.busy || !IndustryLedger.same(s.team,oldTeam))) return false;
         for (Seat s : entries) if (s != null) s.team = newTeam;
         setDirty();
         return true;
@@ -61,11 +62,11 @@ final class ReceiverLedger extends SavedData {
             UUID previous=null;
             for (var seat:group) if (seat!=null) { previous=seat.team; break; }
             if (previous==null) continue;
-            if (!previous.equals(destination)) {
+            if (!IndustryLedger.same(previous,destination)) {
                 if (!previous.equals(founder) && !SkySite.dissolved(previous)) continue;
                 if (!handover(row.getKey(),previous,destination)) continue;
             }
-            for (var seat:group) if (seat!=null && seat.team.equals(destination)) {
+            for (var seat:group) if (seat!=null && IndustryLedger.same(seat.team,destination)) {
                 seats++;
                 if (seat.installed()) installed.accept(seat);
             }
@@ -81,7 +82,7 @@ final class ReceiverLedger extends SavedData {
             entries = new Seat[8];
             projects.put(project, entries);
         }
-        for (Seat entry : entries) if (entry != null && !entry.team.equals(team)) return null;
+        for (Seat entry : entries) if (entry != null && !IndustryLedger.same(entry.team,team)) return null;
         Seat old = entries[index];
         if (replace) {
             if (old == null || old.busy || old.installed()) return null;

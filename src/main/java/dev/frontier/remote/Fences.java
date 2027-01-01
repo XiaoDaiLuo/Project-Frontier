@@ -46,17 +46,16 @@ final class Fences {
                 var u = book.index.get(pos);
                 boolean released = fence.getBoolean("Released");
                 boolean matches = released ? u == null || !u.pos.equals(pos) || u.external() :
-                        u != null && u.pos.equals(pos) && u.id.equals(id)
-                        && u.team.equals(fence.getUUID("Team"));
+                        u != null && u.pos.equals(pos) && u.id.equals(id);
                 if (!file.equals(path(pos)) || !world.equals(fence.getUUID("World")) || !matches) {
                     sealed.add(pos);
                     for (long at : fence.getLongArray("Cells")) sealed.add(BlockPos.of(at));
-                    if (u != null) book.freeze(u,"交接凭据与主账冲突");
+                    if (u != null) book.freeze(u,"交接记录和存档对不上");
                 } else if (!released) current.put(pos,id);
                 else retired.put(pos,id);
             }
         } catch (IOException e) {
-            throw new IllegalStateException("无法核对分厂交接凭据，请恢复同代备份",e);
+            throw new IllegalStateException("读不到托管的交接记录，请恢复同一时间点的备份",e);
         }
     }
 
@@ -103,7 +102,7 @@ final class Fences {
                 current.put(u.pos,u.id);
             }
         } catch (IOException e) {
-            throw new IllegalStateException("交接凭据无法写稳，已停止 " + u.pos.toShortString(),e);
+            throw new IllegalStateException("交接记录保存失败，已停止 " + u.pos.toShortString(),e);
         }
     }
 }

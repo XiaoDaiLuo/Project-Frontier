@@ -18,7 +18,8 @@ import net.minecraft.world.level.ChunkPos;
 /** Reconstructible indexes and rules only. The balances are in page, never in a BE mirror. */
 final class Unit {
     enum Kind { MILL, DRILL, SOURCE, STORE, BOX, BELT, PIPE, TANK, PUMP, BENCH, UPLOAD }
-    final UUID team, id;
+    final UUID id;
+    UUID team;
     final BlockPos pos, inlet, outlet;
     final Map<BlockPos, String> cells = new LinkedHashMap<>();
     final Map<BlockPos, Mill.Port> hatches = new HashMap<>();
@@ -56,7 +57,7 @@ final class Unit {
             case "pump" -> Kind.PUMP;
             case "trial_bench" -> Kind.BENCH;
             case "upload_port" -> Kind.UPLOAD;
-            default -> throw new IllegalArgumentException("该设备须在现场运行 " + name);
+            default -> throw new IllegalArgumentException("这种设备只能在现场运行 " + name);
         };
     }
 
@@ -64,51 +65,51 @@ final class Unit {
         this.team = team;
         this.page = page;
         check(page.getInt("Version") == 1 && page.hasUUID("Id") && page.contains("Base",Tag.TAG_LONG)
-                && page.getLong("Epoch") > 0 && page.hasUUID("World"), "登记版本异常");
+                && page.getLong("Epoch") > 0 && page.hasUUID("World"), "登记数据版本不对");
         id = page.getUUID("Id");
         pos = BlockPos.of(page.getLong("Base"));
         name = page.getString("Type");
         kind = kind(name);
         check(external() || page.contains("Native",Tag.TAG_COMPOUND) && page.contains("Slots",Tag.TAG_COMPOUND),
-                "原机或库存页缺失");
+                "找不到设备或库存记录");
         face = Direction.byName(page.getString("Face"));
         check(face != null, "设备方向异常");
         slope = page.getInt("Slope");
         check(slope == 0 || (slope == -1 || slope == 1) && kind == Kind.BELT && face.getAxis().isHorizontal(),
-                "坡度无效");
+                "传送带坡度数据无效");
         inlet = slope < 0 ? pos.above() : pos;
         outlet = slope > 0 ? pos.above() : pos;
         formed = page.getBoolean("Formed");
         mirrored = page.getBoolean("Mirrored");
-        check(formed == Mill.supports(name) && (formed ? face.getAxis().isHorizontal() : !mirrored), "机身方向异常");
+        check(formed == Mill.supports(name) && (formed ? face.getAxis().isHorizontal() : !mirrored), "机器朝向异常");
         var footprint = page.getCompound("Cells");
         var owners = page.getCompound("Claims");
         for (var k : footprint.getAllKeys()) {
             var cell = BlockPos.of(Long.parseLong(k));
-            check(k.equals(Long.toString(cell.asLong())) && !footprint.getString(k).isBlank(),"占格记录异常");
+            check(k.equals(Long.toString(cell.asLong())) && !footprint.getString(k).isBlank(),"占用位置记录异常");
             cells.put(cell, footprint.getString(k));
             long chunk = ChunkPos.asLong(cell);
             var epoch = owners.getLong(Long.toString(chunk));
-            check(epoch > 0, "领地凭证缺失");
+            check(epoch > 0, "缺少领地记录");
             claims.put(chunk, epoch);
         }
-        check(cells.containsKey(pos) && cells.containsKey(inlet) && cells.containsKey(outlet), "占格不完整");
-        check(owners.size() == claims.size(), "领地凭证与占格不符");
+        check(cells.containsKey(pos) && cells.containsKey(inlet) && cells.containsKey(outlet), "占用位置记录不完整");
+        check(owners.size() == claims.size(), "领地记录和占用位置对不上");
         if (formed) {
-            check(cells.containsKey(pos.below()), "基座记录不完整");
+            check(cells.containsKey(pos.below()), "底座记录不完整");
             // Symmetric footprints can have opposite hatches. Validate every
             // recorded cell before the ledger can run with the site unloaded.
             Mill.states(name,pos,face,false,mirrored).forEach((at,state) ->
-                    check(Site.matchesCell(state,cells.get(at)), "机身记录与方向不符"));
+                    check(Site.matchesCell(state,cells.get(at)), "机器记录和朝向对不上"));
         }
         if (name.equals("quench") || kind == Kind.PUMP) {
-            check(cells.containsKey(pos.below()),"源液记录缺失");
+            check(cells.containsKey(pos.below()),"缺少液体源记录");
             for (var side : Direction.values()) if (side != Direction.UP)
                 check(cells.containsKey(pos.below().relative(side)),"井壁记录不完整");
         }
-        if (external()) check(cells.size() == 1,"端口占格不符");
+        if (external()) check(cells.size() == 1,"接口位置对不上");
         if (formed) for (var h : Mill.ports(name,pos,face,mirrored)) {
-            check(cells.containsKey(h.pos()), "机身开口不完整");
+            check(cells.containsKey(h.pos()), "机器开口不完整");
             hatches.put(h.pos(),h);
             if (h.role().equals("power")) sockets.add(h);
         }
@@ -168,11 +169,12 @@ final class Unit {
         process = list.get(i);
         String key = process.presetKey();
         check(key.equals(page.getString("Recipe")) && process.ticks == page.getInt("Time")
-                && process.basePower() == page.getInt("Watts"), "工艺已变，请在现场复验");
-        check(process.inputs.length <= 6 && process.outputs.length <= 2, "工艺超出机组槽位");
-        var in = Arrays.stream(process.inputs).map(Unit::part).toList();
+                && process.basePower() == page.getInt("Watts"), "工艺变了，请到现场重新检查");
+        check(process.inputs.length <= 6 && process.outputs.length <= 2, "这个工艺放不进机器的槽位");
+        var in = Arrays.stream(process.inputs)
+                .map(a -> new Work.Part(a.key,a.count,Goods.max(a.key),process.retains(a))).toList();
         var out = Arrays.stream(process.outputs).map(Unit::part).toList();
-        check(in.stream().map(Work.Part::key).distinct().count() == in.size(), "进料未合并");
+        check(in.stream().map(Work.Part::key).distinct().count() == in.size(), "原料记录重复");
         recipe = new Work.Recipe(key,in,out,fluid(process.consume),fluid(process.produce));
     }
 
@@ -186,7 +188,11 @@ final class Unit {
     // entire fillable capacity, including a margin for maps and typed tags.
     long inventoryBytes() {
         int extra = kind == Kind.MILL ? 2 : wet() || name.equals("meter") || name.equals("sorter") ? 1 : 0;
-        return 128L + 512L * (work.stock.size + extra);
+        // Native receipts can carry item components. Charge their actual NBT
+        // footprint against the same team and server limits as visible slots.
+        long receipts = work.data.contains("TechHeld") ?
+                work.data.getList("TechHeld",Tag.TAG_COMPOUND).sizeInBytes() : 0;
+        return 128L + 512L * (work.stock.size + extra) + receipts;
     }
     boolean matches(BlockPos cell, Direction side, String role) {
         if (!formed) return pos.equals(cell) || kind == Kind.BOX && cells.containsKey(cell);
@@ -208,9 +214,9 @@ final class Unit {
         };
     }
 
-    boolean accepts(String key) {
-        return kind == Kind.BOX || kind == Kind.SOURCE && fuel(key) > 0 || kind == Kind.MILL
-                && recipe.inputs().stream().anyMatch(a -> a.key().equals(key));
+    int inputLimit(String key) {
+        if (kind == Kind.MILL) return recipe.inputLimit(key);
+        return kind == Kind.BOX || kind == Kind.SOURCE && fuel(key) > 0 ? Goods.max(key) : 0;
     }
     boolean acceptsFluid(String key) {
         return recipe != null && recipe.consume() != null && recipe.consume().key().equals(key);
@@ -260,58 +266,88 @@ final class Unit {
     }
 
     void verify() {
-        check(work.energy() >= 0 && work.energy() <= work.capacity, "电量越界");
-        check(work.progress() >= 0, "进度越界");
-        check(batch > 0 && batch <= 64, "定量值无效");
-        check(page.getInt("Wait") >= 0 && page.getInt("Wait") <= speed, "在途时间无效");
+        check(work.energy() >= 0 && work.energy() <= work.capacity, "电量数据超出范围");
+        check(work.progress() >= 0, "进度数据超出范围");
+        check(batch > 0 && batch <= 64, "每批数量要在 1 到 64 之间");
+        check(page.getInt("Wait") >= 0 && page.getInt("Wait") <= speed, "运输时间数据无效");
         CompoundTag slots = page.getCompound("Slots");
         for (var slot : slots.getAllKeys()) {
             int i = Integer.parseInt(slot);
             int n = work.stock.count(i);
             var key = work.stock.key(i);
             check(Integer.toString(i).equals(slot) && n > 0 && n <= Goods.max(key), "物品数量异常");
-            if (kind == Kind.MILL && i < 6) check(accepts(key),"请先取走其他工艺的原料");
-            if (kind == Kind.MILL && i == 8) check(n == 1 && module() > 0,"模块错误");
-            if (kind == Kind.SOURCE) check(fuel(key) > 0,"燃料不支持");
-            if (kind == Kind.DRILL) check(key.equals(ore.key()),"矿物缓存不符");
-            if (kind == Kind.BELT) check(n <= batch,"在途包超额");
+            if (kind == Kind.MILL && i < 6) check(inputLimit(key)>0,"请先取走其他工艺的原料");
+            if (kind == Kind.MILL && i == 8) check(n == 1 && module() > 0,"模块数据错误");
+            if (kind == Kind.SOURCE) check(fuel(key) > 0,"不支持这种燃料");
+            if (kind == Kind.DRILL) check(key.equals(ore.key()),"矿石缓存数据对不上");
+            if (kind == Kind.BELT) check(n <= batch,"运输中的货物超过上限");
         }
         var d = work.data;
         if (transport() || wet()) {
             check(d.getInt("cursor") >= 0 && d.getInt("cursor") < 3 && d.getInt("from") >= 0
-                    && d.getInt("from") < 6,"在途包方向或游标无效");
-            if (kind == Kind.PUMP) check(page.getInt("Water") >= 0 && page.getInt("Water") <= 20,"泵送相位异常");
+                    && d.getInt("from") < 6,"运输中货物的数据无效");
+            if (kind == Kind.PUMP) check(page.getInt("Water") >= 0 && page.getInt("Water") <= 20,"泵送数据异常");
         }
         if (kind == Kind.DRILL) {
-            check(work.progress() < period && page.getInt("Pulse") >= 1 && page.getInt("Pulse") <= 5, "采矿相位无效");
+            check(work.progress() < period && page.getInt("Pulse") >= 1 && page.getInt("Pulse") <= 5, "采矿数据异常");
         }
         if (kind == Kind.MILL) {
             check(d.getInt("TechLimit") >= 0 && d.getLong("batches") >= 0,"批次异常");
+            check(!d.getBoolean("TechBatchTrial") && !d.getBoolean("TechNextLimit") && !d.getBoolean("TechNextTrial"),
+                    "请等本批完成后再托管");
+            check(!d.getBoolean("TechConsumed") || work.progress() > 0 && d.getBoolean("TechBatchFixed"),
+                    "正在加工，请等本批完成后再托管");
             if (work.progress() > 0) {
                 check(d.getInt("current") == d.getInt("locked") && recipe.key().equals(d.getString("TechJob"))
-                        && d.getInt("TechModule") == module(), "未能核对半批工艺，请先完工");
+                        && d.getInt("TechModule") == module(), "已换工艺或模块，请等本批完成后再托管");
                 var r = Technology.rates(process,module(),d.getBoolean("TechBatchImprove"),d.getInt("TechBatchTier"));
                 check(r.ticks() == d.getInt("TechTicks") && r.watts() == d.getInt("TechWatts")
-                        && r.step() == d.getInt("TechStep") && work.progress() < r.ticks(), "半批工时或功率已变");
+                        && r.step() == d.getInt("TechStep") && work.progress() < r.ticks(), "做到一半的这批，时间或功率变了");
             }
         }
         if (kind == Kind.SOURCE) {
             int left = d.getInt("Burning"), total = d.getInt("Batch");
-            check(left >= 0 && left <= total, "燃时无效");
+            check(left >= 0 && left <= total, "燃烧时间数据无效");
             if (left > 0) check(switch(name) {
                 case "hearth_generator" -> total == fuel("minecraft:coal") || total == fuel("minecraft:charcoal");
                 case "fuel_turbine" -> total == 1200;
                 default -> total == 6000;
-            }, "余火热值不明，先在现场烧完");
+            }, "剩余燃料无法计算发电量，请先在现场烧完");
         }
-        if (d.contains("filter")) check(Goods.allowed(d.getString("filter")), "筛选项不支持");
+        if (d.contains("filter")) check(Goods.allowed(d.getString("filter")), "不支持这个筛选物品");
         if (name.equals("meter")) check(d.contains("filter") && (work.stock.count(0) == 0
                 || d.getString("filter").equals(work.stock.key(0))), "请先设定供料目标");
         for (var tank : List.of("In","Out","Tank")) if (page.contains(tank)) {
             int cap = tank.equals("Tank") ? kind == Kind.TANK ? 64000 : kind == Kind.PUMP ? 4000 : 1000 : 16000;
-            check(Goods.liquid(work.liquid(tank)) && work.volume(tank) > 0 && work.volume(tank) <= cap, "液体不支持");
-            if (tank.equals("In")) check(acceptsFluid(work.liquid(tank)), "进液与工艺不符");
+            check(Goods.liquid(work.liquid(tank)) && work.volume(tank) > 0 && work.volume(tank) <= cap, "不支持这种液体");
+            if (tank.equals("In")) check(acceptsFluid(work.liquid(tank)), "进来的液体和工艺对不上");
             if (kind == Kind.PUMP) check("minecraft:water".equals(work.liquid(tank)),"水泵内液体异常");
+        }
+    }
+
+    boolean migrate() {
+        boolean changed = false;
+        if (work.data.hasUUID("TechTeam") && !work.data.contains("TechPersonal")) {
+            work.data.putBoolean("TechPersonal",false);
+            changed = true;
+        }
+        if (kind == Kind.MILL && work.progress() > 0 && !work.data.getBoolean("TechConsumed")
+                && work.supplied(recipe)) {
+            work.charge(recipe);
+            changed = true;
+        }
+        return changed;
+    }
+
+    void follow(UUID holder) {
+        team = holder;
+        if (page.get("Native") instanceof CompoundTag kept) {
+            if (kept.hasUUID("TechTeam")) {
+                kept.putUUID("TechTeam",holder);
+                kept.putBoolean("TechPersonal",false);
+            }
+            var extra = kept.getCompound("NeoForgeData");
+            if (extra.hasUUID("frontier:builder")) extra.putBoolean("frontier:personal",false);
         }
     }
 
@@ -331,8 +367,7 @@ final class Unit {
                 || process == null || !d.contains("locked") || index < 0 || index >= options.size()
                 || process != options.get(index) || !recipe.key().equals(page.getString("Recipe"))
                 || !d.hasUUID("TechTeam")
-                || !d.getUUID("TechTeam").equals(team) || d.getLong("TechEpoch") != page.getLong("Epoch")
-                || !Arrays.equals(bindingEpochs(),d.getLongArray("TechClaims"))) return null;
+                || !IndustryLedger.same(d.getUUID("TechTeam"),team)) return null;
         verify();
         String detail = work.status;
         if (work.missing != null) detail += " "+Goods.stack(work.missing,1).getItem().getDescription().getString();
@@ -340,8 +375,8 @@ final class Unit {
     }
 
     void run(MinecraftServer server) {
-        if (work.data.getBoolean("paused")) { work.status = "已达限批或暂停"; return; }
-        if (!permitted(server)) { work.status = "缺少生产许可"; return; }
+        if (work.data.getBoolean("paused")) { work.status = "批数做满或已暂停"; return; }
+        if (!permitted(server)) { work.status = "还没解锁这个工艺"; return; }
         switch (kind) {
             case SOURCE -> work.generate(work.data.getInt("Burning") > 0 ? 0 : fuel(work.stock.key(0)));
             case PUMP -> work.pump();

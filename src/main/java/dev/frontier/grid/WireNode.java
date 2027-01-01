@@ -1,6 +1,5 @@
 package dev.frontier.grid;
 
-import dev.frontier.core.IndustryLedger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,7 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -86,41 +85,38 @@ final class WireNode extends GridEntity {
         return chunk != null && chunk.getBlockEntity(pos) instanceof WireNode node && !node.isRemoved() ? node : null;
     }
 
-    boolean canModify(Player player) {
+    boolean canRemove(Player player) {
         for (int i = 0; i < kind.height(); i++)
             if (!ClaimAccess.canEdit(player, worldPosition.above(i))) return false;
-        return !kind.terminal() || ClaimAccess.canEdit(player, support);
+        if (!(player instanceof ServerPlayer builder) || !(level instanceof ServerLevel server)) return false;
+        UUID team = Wiring.team(builder);
+        return Wiring.allowed(Wiring.owner(server, worldPosition), team)
+            && (server.dimension() != Level.OVERWORLD || Wiring.get(server).network.mayEdit(this, team));
     }
 
-    boolean owned(ServerLevel server, UUID team) {
-        return team.equals(IndustryLedger.claim(server, worldPosition))
-            && (!kind.terminal() || team.equals(IndustryLedger.claim(server, support)));
+    boolean canModify(Player player) {
+        return canRemove(player) && (!kind.terminal() || ClaimAccess.canEdit(player, support)
+            && player instanceof ServerPlayer builder && Wiring.allowed(Wiring.owner(builder.serverLevel(), support), Wiring.team(builder)));
     }
 
     boolean managed() {
         return binding != null || level instanceof ServerLevel server && Wiring.registered(server, worldPosition);
     }
 
-    @Override public GridMenu createMenu(int id, Inventory inventory, Player player) {
-        GridMenu menu = super.createMenu(id, inventory, player);
-        WirePanel.track(menu, this);
-        return menu;
-    }
-
     private boolean permitted() {
         // Preserve the Dock identity used by neighbours to avoid direct-push
         // loops, but apply the same live guard as any other boundary port.
         return !isRemoved() && level instanceof ServerLevel server && server.getServer().isSameThread()
-            && !managed() && (ClaimAccess.sameChunk(worldPosition, support)
-            || TransferAccess.permitted(this, support));
+            && !managed() && TransferAccess.permitted(this, support);
     }
 
     void cycle(Player player) {
-        if (managed()) {
-            player.displayClientMessage(Wiring.text("locked"), true);
+        int next = (mode + 1) & 3;
+        if (managed() && (!(level instanceof ServerLevel server) || !Wiring.get(server).network.changeMode(this, next))) {
+            player.displayClientMessage(Wiring.text("issue.4"), true);
             return;
         }
-        mode = (mode + 1) & 3;
+        mode = next;
         changed();
         player.displayClientMessage(Component.translatable("grid.frontier.mode." + mode)
             .withStyle(mode == ISOLATE ? ChatFormatting.GOLD : ChatFormatting.AQUA), true);
@@ -144,11 +140,6 @@ final class WireNode extends GridEntity {
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
         }
-    }
-
-    void handedBack(long now) {
-        served = now;
-        changed();
     }
 
     private void invalidate() {
@@ -243,7 +234,9 @@ final class WireNode extends GridEntity {
     @Override void tick(ServerLevel server) {
         if (!checked) {
             checked = true;
-            Wiring.get(server).book.reconcile(this);
+            Wiring wiring = Wiring.get(server);
+            wiring.book.reconcile(this);
+            if (server.dimension() == Level.OVERWORLD) wiring.network.observe(server, this);
         }
         if (managed()) return;
         if (links.isEmpty()) return;
@@ -279,11 +272,6 @@ final class WireNode extends GridEntity {
         circuit.step(server, now);
     }
 
-    @Override public Component status() {
-        if (level instanceof ServerLevel server && managed()) return Wiring.get(server).network.status(this);
-        return super.status();
-    }
-
     @Override int reading(int channel) {
         if (level instanceof ServerLevel server && managed()) return Wiring.get(server).network.read(this, channel);
         LineDispatcher dispatcher = circuit == null ? null : circuit.dispatcher;
@@ -295,9 +283,13 @@ final class WireNode extends GridEntity {
                 : circuit != null && (blocked != null || role == PROTECTED) ? 6 : online == 0 ? 1
                 : dispatcher != null && dispatcher.flow == dispatcher.limit && dispatcher.demand > dispatcher.limit ? 5
                 : dispatcher != null && dispatcher.flow > 0 ? 3 : 2;
-            case FLOW -> dispatcher == null ? 0 : dispatcher.flow;
-            case DEMAND -> dispatcher == null ? 0 : dispatcher.demand;
-            case OFFER -> dispatcher == null ? 0 : dispatcher.supply;
+            case FLOW -> dispatcher == null ? 0 : dispatcher.meanFlow();
+            case DEMAND -> dispatcher == null ? 0 : dispatcher.meanDemand();
+            case OFFER -> dispatcher == null ? 0 : dispatcher.meanSupply();
+            case ISSUE -> blocked != null || role == PROTECTED ? 3 : dispatcher == null ? 0 : dispatcher.issue();
+            case ISSUE_X -> worldPosition.getX();
+            case ISSUE_Y -> worldPosition.getY();
+            case ISSUE_Z -> worldPosition.getZ();
             case LIMIT -> dispatcher == null ? LineDispatcher.BASE : dispatcher.limit;
             case LINKS -> links.size();
             case ACTIVE_LINKS -> online;
@@ -450,6 +442,16 @@ final class WireNode extends GridEntity {
     /** An optional one-tick mailbox for other mods which only push or only pull.
      * Active Frontier generators and stores are handled directly by the circuit. */
     final class Dock implements IEnergyStorage {
+        @Nullable private TowerPort mailbox() {
+            if (isRemoved() || !(level instanceof ServerLevel server) || !server.getServer().isSameThread()
+                    || !managed() || server.dimension() != Level.OVERWORLD) return null;
+            return Wiring.get(server).network.mailbox(server, WireNode.this);
+        }
+
+        private boolean input(int effectiveRole) {
+            return mode == COLLECT || mode == AUTO && effectiveRole != STORAGE && effectiveRole != LOAD;
+        }
+
         boolean takesFromSource() {
             if (isRemoved() || links.isEmpty() || mode != AUTO && mode != COLLECT) return false;
             return !managed() || level instanceof ServerLevel server && Wiring.get(server).network.takes(server, WireNode.this);
@@ -460,27 +462,43 @@ final class WireNode extends GridEntity {
         }
 
         @Override public int receiveEnergy(int offered, boolean simulate) {
-            if (!canReceive() || offered <= 0) return 0;
-            int accepted = Math.min(kind.capacity - pending, offered);
+            if (offered <= 0) return 0;
+            TowerPort port = mailbox();
+            if (port == null ? !permitted() || !input(role) : !input(port.role)) return 0;
+            int accepted = Math.min(kind.capacity - (port == null ? pending : port.pending), offered);
             if (accepted > 0 && !simulate) {
-                pending += accepted;
-                energyChanged();
+                if (port != null) port.set(port.pending + accepted);
+                else {
+                    pending += accepted;
+                    energyChanged();
+                }
             }
             return accepted;
         }
 
         @Override public int extractEnergy(int requested, boolean simulate) {
-            if (!canExtract() || requested <= 0) return 0;
-            int taken = Math.min(requested, pending);
+            if (mode != FEED || requested <= 0) return 0;
+            TowerPort port = mailbox();
+            if (port == null && !permitted()) return 0;
+            int taken = Math.min(requested, port == null ? pending : port.pending);
             if (taken > 0 && !simulate) {
-                pending -= taken;
-                energyChanged();
+                if (port != null) port.set(port.pending - taken);
+                else {
+                    pending -= taken;
+                    energyChanged();
+                }
             }
             return taken;
         }
-        @Override public int getEnergyStored() { return permitted() ? pending : 0; }
-        @Override public int getMaxEnergyStored() { return permitted() ? kind.capacity : 0; }
-        @Override public boolean canExtract() { return mode == FEED && permitted(); }
-        @Override public boolean canReceive() { return (mode == COLLECT || mode == AUTO && role != STORAGE && role != LOAD) && permitted(); }
+        @Override public int getEnergyStored() {
+            TowerPort port = mailbox();
+            return port != null ? port.pending : permitted() ? pending : 0;
+        }
+        @Override public int getMaxEnergyStored() { return mailbox() != null || permitted() ? kind.capacity : 0; }
+        @Override public boolean canExtract() { return mode == FEED && (mailbox() != null || permitted()); }
+        @Override public boolean canReceive() {
+            TowerPort port = mailbox();
+            return port == null ? input(role) && permitted() : input(port.role);
+        }
     }
 }

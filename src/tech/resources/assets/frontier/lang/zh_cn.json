@@ -2,11 +2,11 @@
   "item.frontier.load_frame": "承力框架",
   "item.frontier.wound_bus": "绕组母排",
   "item.frontier.power_bay": "配电舱段",
-  "tech.frontier.gate": "需要 %s · 在本队试验台交付，按 J 查看缺口",
-  "tech.frontier.binding": "请由设备所属队伍到场，检查团队与领地",
-  "tech.frontier.drill": "B3 钻头磨合 · 潜行持工艺卡右击切换，下一批生效",
-  "tech.frontier.version": "工艺版本不符，已保留原料并停机",
-  "tech.frontier.locked": "先在控制面板固定工艺",
-  "tech.frontier.paid": "本批已完成 %s，完工后可换工艺，或由管理员在试制页放弃本批",
-  "tech.frontier.settings": "试制"
+  "tech.frontier.gate": "需要 %s：到本队试验台交材料，按 J 看还差什么",
+  "tech.frontier.binding": "请检查所属队伍是否有人在线、是否有这里的使用权限",
+  "tech.frontier.drill": "B3 钻机省电：潜行拿工艺存储卡右击钻机切换，下一批生效",
+  "tech.frontier.version": "工艺数据已变，请重新选择配方",
+  "tech.frontier.locked": "请先在机器面板固定工艺",
+  "tech.frontier.paid": "本批已完成 %s，换配方从下一批生效",
+  "tech.frontier.settings": "工艺改良"
 }

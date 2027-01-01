@@ -45,7 +45,7 @@ public final class BeltSlope {
     private static void ports(RegisterCapabilitiesEvent event) {
         event.registerBlock(Capabilities.ItemHandler.BLOCK,(level,pos,state,be,side)->{
             var line=owner(level,pos,state);
-            return line==null ? null : TransferAccess.items(line,side,line.items(side,true));
+            return line==null ? null : TransferAccess.items(line,pos,side,line.items(side,true));
         },CAP.get());
     }
 

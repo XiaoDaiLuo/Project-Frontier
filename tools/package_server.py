@@ -158,9 +158,10 @@ def settings(dist, version, pinned, personal):
         raise ValueError('Incorrect EULA default')
     properties = dict(line.split('=', 1) for line in result['server.properties'].splitlines()
                       if '=' in line and not line.startswith('#'))
-    if (any(properties.get(name) != 'true' for name in ('online-mode', 'white-list', 'enforce-whitelist'))
+    if (any(properties.get(name) != 'true' for name in ('online-mode', 'enforce-secure-profile'))
+            or any(properties.get(name) != 'false' for name in ('white-list', 'enforce-whitelist', 'enable-rcon'))
             or properties.get('server-ip') or properties.get('rcon.password')):
-        raise ValueError('Expected online mode and an allowlist, without a private address or RCON password')
+        raise ValueError('Expected online authentication on, whitelist and RCON off, no private address or password')
     return result
 
 
@@ -175,14 +176,13 @@ def build(server, root, version, pinned, core, common, personal):
                 z.write(source, name)
             z.write(setup, setup.name)
             z.write(root / 'src/main/resources/frontier.png', 'server-icon.png')
-            z.write(dist / 'DistantHorizons.toml', 'config/DistantHorizons.toml')
             z.writestr('DEPENDENCIES.tsv', catalog)
             for name, text in files.items():
                 z.writestr(name, text)
 
     with zipfile.ZipFile(server) as z:
         expected = set(common) | set(files) | {
-            'frontier-setup.jar', 'server-icon.png', 'config/DistantHorizons.toml', 'DEPENDENCIES.tsv'}
+            'frontier-setup.jar', 'server-icon.png', 'DEPENDENCIES.tsv'}
         assert z.testzip() is None and set(z.namelist()) == expected
         assert len(expected) == len(z.namelist())
         assert {n for n in expected if n.endswith('.jar')} == {'frontier-setup.jar', 'mods/' + core.name}

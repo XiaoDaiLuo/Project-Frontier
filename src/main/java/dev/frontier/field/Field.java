@@ -61,6 +61,7 @@ public final class Field {
         for (String id : new String[]{"prism_shard", "sulfur", "crude_oil", "bauxite"}) {
             ITEMS.registerSimpleItem(id);
         }
+        FEATURES.register("ground", GroundFeature::new);
         FEATURES.register("seams", SeamFeature::new);
         BLOCKS.registerSimpleBlock("foundation", BlockBehaviour.Properties.of()
             .mapColor(MapColor.STONE).sound(SoundType.STONE).strength(1.8F, 8F));

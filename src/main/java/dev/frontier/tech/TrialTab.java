@@ -1,7 +1,6 @@
 package dev.frontier.tech;
 
 import dev.frontier.client.FrontierUi;
-import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -17,14 +16,10 @@ public final class TrialTab {
         return mx>=x && mx<x+37 && my>=4 && my<23;
     }
 
-    public static void draw(GuiGraphics g, Font font, int left, int mx, int my, int gate) {
+    public static void draw(GuiGraphics g, Font font, int left, int mx, int my) {
         int x=x(left);
-        FrontierUi.button(g,x,4,37,19,hit(left,mx,my)?1:gate==0?2:3);
-        g.drawCenteredString(font,Component.translatable("tech.frontier.settings"),x+18,9,0xfffff7e8);
-        if(gate!=0){
-            FrontierUi.well(g,x,24,37,17);
-            String label=gate>0?String.format(Locale.ROOT,"D%02d",gate):"!";
-            g.drawCenteredString(font,label,x+18,28,0xffffae70);
-        }
+        FrontierUi.button(g,x,4,37,19,hit(left,mx,my)?1:0);
+        var title=Component.translatable("tech.frontier.settings");
+        g.drawCenteredString(font,font.width(title)>30?Component.literal("改良"):title,x+18,9,0xfffff7e8);
     }
 }

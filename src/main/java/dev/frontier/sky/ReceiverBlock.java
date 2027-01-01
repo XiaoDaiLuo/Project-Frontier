@@ -98,7 +98,7 @@ class ReceiverBlock extends Block {
                 boolean active = world.hasChunkAt(output) && world.getBlockState(output).is(SkyReceiver.SOCKET.get())
                     && world.getBlockState(output).getValue(BlockStateProperties.LIT);
                 String msg = active ? "§b轨道受电器 · 南侧与下方合计 2,048 FE/t"
-                                    : "§e受电器离线 · 检查结构、区块与团队领地";
+                                    : "§e受电器离线：请检查结构是否完整、区块是否加载、是否在本队领地";
                 player.displayClientMessage(Component.literal(msg + " §7· 潜行空手右击回收整机"), true);
             }
         }

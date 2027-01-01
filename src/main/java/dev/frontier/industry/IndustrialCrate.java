@@ -55,8 +55,7 @@ final class IndustrialCrate extends ChestBlock {
         BlockState state = super.getStateForPlacement(ctx);
         if (state == null || state.getValue(TYPE) == ChestType.SINGLE) return state;
         BlockPos pos = ctx.getClickedPos(), partner = pos.relative(getConnectedDirection(state));
-        if (!ClaimAccess.canEdit(ctx.getPlayer(), partner) ||
-                ctx.getLevel() instanceof ServerLevel server && !ClaimAccess.sameClaim(server, pos, partner))
+        if (!ClaimAccess.canEdit(ctx.getPlayer(), partner) || !ClaimAccess.canLink(ctx.getPlayer(), pos, partner))
             return state.setValue(TYPE, ChestType.SINGLE);
         return state;
     }
@@ -95,6 +94,7 @@ final class IndustrialCrate extends ChestBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
             Player player, BlockHitResult hit) {
+        if (!ClaimAccess.canEdit(player,pos)) return InteractionResult.FAIL;
         if (level instanceof ServerLevel server && state.getValue(TYPE) != ChestType.SINGLE) {
             BlockPos other = pos.relative(getConnectedDirection(state));
             if (!ClaimAccess.canEdit(player, other) || !ClaimAccess.sameClaim(server, pos, other))
@@ -115,6 +115,9 @@ final class IndustrialCrate extends ChestBlock {
             setItems(NonNullList.withSize(getContainerSize(), ItemStack.EMPTY));
         }
         @Override public int getContainerSize() { return FreightInventory.PAGE; }
+        @Override public boolean stillValid(Player player) {
+            return super.stillValid(player) && ClaimAccess.canEdit(player,worldPosition);
+        }
         @Override protected AbstractContainerMenu createMenu(int id, Inventory bag) {
             return ChestMenu.sixRows(id, bag, this);
         }

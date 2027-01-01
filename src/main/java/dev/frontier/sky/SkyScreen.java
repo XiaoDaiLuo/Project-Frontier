@@ -18,10 +18,10 @@ import static dev.frontier.sky.SkyMenu.*;
 public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
     private static final int NIGHT=0xff081921,FACE=0xff102833,HIGH=0xff193846,EDGE=0xff2f5360,HOVER=0xff285462,
         TEXT=0xffeff6f2,SOFT=0xffaac8d3,TEAL=0xff61e4c0,GOLD=0xffffb55e,RED=0xffff8873,BLUE=0xff78cafe;
-    private static final String[] TABS={"工程","用料","回执","受电"};
-    private static final String[] STAGES={"塔基","闭环","冠冕","联试"};
+    private static final String[] TABS={"工程","用料","回执","受电器"};
+    private static final String[] STAGES={"八塔","轨道","冠冕","试运行"};
     private static final String[] PORT={"西侧最南 · A","西侧中间 · B","西侧最北 · C","东侧最北 · 液口","东侧最南 · 电口"};
-    private static final int CLOSE=100,SECTOR=110,TAB=120,ORDER=130,RECIPE=140,PLAN=150;
+    private static final int CLOSE=100,MAINTENANCE=101,SECTOR=110,TAB=120,ORDER=130,RECIPE=140,PLAN=150;
     private final ItemStack[] seals=new ItemStack[8],gifts=new ItemStack[4];
     private final ItemStack station=Sky.block("sky_console").asItem().getDefaultInstance();
     private final ArrayList<Component> tip=new ArrayList<>();
@@ -32,7 +32,7 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
     private record Piece(Object icon,String name,String unit) {}
     private final Piece[][][] materials=new Piece[8][4][5];
     private int mouseX,mouseY,margin,body,span,foot,selected,page,order,prior=-1;
-    private boolean tracking=true,moved;
+    private boolean tracking=true,moved,maintenance;
     private int entryX=Integer.MIN_VALUE,entryY;
 
     public SkyScreen(SkyMenu menu,Inventory inv,Component title) {
@@ -114,9 +114,9 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         if (tier()==5) return "并网";
         if (tier()==0) return "待建";
         if (!menu.has(STAMPS,i)) return "待签";
-        if (tier()<4 && menu.has(DONE,i)) return "竣工";
+        if (tier()<4 && menu.has(DONE,i)) return "完工";
         if (menu.read(ACTIVE)>0 && ((menu.read(ACTIVE)-1)&7)==i) return "施工";
-        return menu.has(READY,i)?"齐备":"收料";
+        return menu.has(READY,i)?"备齐":"收料";
     }
     private void header(GuiGraphics g) {
         dev.frontier.client.FrontierUi.panel(g,0,0,imageWidth,imageHeight);
@@ -145,7 +145,7 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
             right(g,portStatus(i),margin-5,cy-4,color);
             if(focus) tips("§b"+(i+1)+" · "+SkyOrders.direction(i)+" · "+SkyOrders.name(i)+"港",
                 "坐标  "+menu.center.offset(SkyOrders.anchor(i)).toShortString(),
-                "§7凭证  "+seals[i].getHoverName().getString(),"单击查看进料口、配额与接线方向");
+                "§7纪念章  "+seals[i].getHoverName().getString(),"单击查看进料口、需要数量和接线方向");
         }
     }
     private void badge(GuiGraphics g,int x,int y,int w,String k,String v,int tint) {
@@ -154,17 +154,18 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         label(g,v,x+5,y+17,w-9,tint);
     }
     private String next() {
-        if (menu.flag(8)) return "拆解中 · 请保留工地权限并留在附近";
+        if (menu.flag(8)) return "正在拆 · 保持工地权限并留在附近";
         if (menu.flag(2)) return "已暂停 · 可从中控台恢复";
-        if (menu.flag(16)) return "修复已付区域 · 保留现有地形";
-        if (!menu.flag(1)) return "手持已签发的飞行记录，右击中控台。";
-        if (tier()==0) return menu.flag(128)?"基座施工中 · 请退至空地":"确认施工后请退到空地，避免挡住结构。";
+        if (menu.flag(16)) return "正在补回已付过料的部分，现有地形不动";
+        if (!menu.flag(1)) return "拿着发射得到的飞行记录，右击中控台。";
+        if (tier()==0) return menu.flag(128)?"正在建基座，请退到空地":"确认施工后请退到空地，避免挡住结构。";
         if (tier()==5) return "八港并网 · 每港可供 8,192 FE/t";
-        if (menu.read(STAMPS)!=255) return "在各港正面交付匹配的联运凭证。";
-        if (tier()==4 && !menu.flag(4)) return "备齐八港首轮用量，在中控台启动联试。";
-        if (finalLaunch()) return "末轮发射中 · 全部物料已交齐";
-        if (tier()==4) return "联试进行中 · 最多预存两轮用量";
-        return "一港交齐即施工，同期八港齐备后升级。";
+        if (menu.read(STAMPS)!=255) return "在每个港的正面交上对应的联运纪念章。";
+        if (tier()==4 && !menu.flag(4)) return menu.read(READY)==255?"首轮已备齐，请在中控台启动试运行":
+                "首轮还有 "+(8-Integer.bitCount(menu.read(READY)))+" 座港缺料，点左侧港名查看";
+        if (finalLaunch()) return "最后一轮发射中，货已交齐";
+        if (tier()==4) return "试运行中 · 每港最多预存两轮的货";
+        return "交齐一港就开工，八港完工后进入下一阶段。";
     }
     private String trouble() {
         var pos=new BlockPos(menu.read(X),menu.read(Y),menu.read(Z));
@@ -175,14 +176,14 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         int total=SkySite.ALL.size(),placed=menu.read(PLACED);
         rect(g,body,29,span,26,FACE);
         String n=num(placed)+" / "+num(total);
-        label(g,"现场  "+menu.center.toShortString(),body+5,37,span-font.width(n)-16,TEXT);
+        label(g,"位置  "+menu.center.toShortString(),body+5,37,span-font.width(n)-16,TEXT);
         right(g,n,body+span-5,37,TEAL);
         bar(g,body,53,span,placed,total,TEAL);
         int w=span/3;
         badge(g,body,59,w-2,"联运签约",Integer.bitCount(menu.read(STAMPS))+" / 8",GOLD);
         boolean supply=tier()==4&&!finalLaunch();
-        String label=tier()==5?"竣工港口":finalLaunch()?"末轮发射":tier()<4?"本期竣工":
-            menu.read(WINDOW)>0?"下轮备料":"本轮齐备";
+        String label=tier()==5?"完工港口":finalLaunch()?"末轮发射":tier()<4?"本期完工":
+            menu.read(WINDOW)>0?"下轮备料":"本轮备齐";
         badge(g,body+w,59,w-2,label,Integer.bitCount(menu.read(supply?READY:DONE))+" / 8",TEAL);
         badge(g,body+2*w,59,span-2*w,"在轨集光帆",menu.read(ROUNDS)+" / 24",BLUE);
         int cy=(foot+90)/2, cx=body+Math.min(60,(foot-94)/2), radius=Math.min(37,(foot-114)/2);
@@ -203,10 +204,10 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         int left=cx+radius+14,area=body+span-left;
         int earned=0;
         for (int i=0;i<4;i++) if (tier()>=i+2 && !menu.has(GIFTS,i)) earned++;
-        String top=tier()==5?"终局达成  ·  准点 "+menu.read(PUNCTUAL)+" 轮":
+        String top=tier()==5?"全部完成  ·  准点 "+menu.read(PUNCTUAL)+" 轮":
             tier()==4&&menu.flag(4)?menu.read(WINDOW)>0?"发射倒计时  "+Math.ceilDiv(menu.read(WINDOW),20)+" 秒":
-            menu.read(READY)==255?"八港已齐备":"等待八港补给":"北起顺时针  1–8";
-        String[] lines=tier()==0?new String[]{top,"面板统一朝南","八项合同各需一份","施工占地 69 × 69","高度 57，空域留给帆阵"}:
+            menu.read(READY)==255?"八港已备齐":"等待八个港补货":"北起顺时针  1–8";
+        String[] lines=tier()==0?new String[]{top,"面板统一朝南","八种联运纪念章各一枚","施工占地 69 × 69","高 57 格，上空要空着"}:
             new String[]{top,"西侧三路固体","东侧液口和电口","接口也能从底部接入",earned>0?"回执页可领 "+earned+" 件":"点左侧港名查用料"};
         for(int i=0;i<lines.length;i++)
             label(g,lines[i],left,cy-32+i*14,area,i==0?GOLD:i==4?TEAL:TEXT);
@@ -247,15 +248,15 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
             if(current)bar(g,body,y+height-2,span,paid?need:have,need,tint);
             if(over) {
                 tips("§6"+v.name+"   "+PORT[k],"本期需求  "+num(need)+v.unit+(order==4?" / 轮":""),
-                    paid?"§b末轮已经扣料，无需再补给。":current?(order==4?"港内预存  ":"已交付  ")+num(have)+v.unit+
-                    "   还缺 "+num(Math.max(0,need-have)): "§7预览用量 · 当前阶段无需交付该单",
-                    order==4?"§b24 轮合计  "+num(24L*need)+v.unit:"§7按实际收货扣除，不退回。");
-                if(order==4) tip.add(Component.literal(k==4?"§e准点供电  "+num(need/600)+" FE/t":"§b准点供料  "+num(2L*need)+v.unit+" / 分"));
-                if(k!=4 && DispatchScreen.recipes!=null)tip.add(Component.literal("§7单击查看 JEI 来源"));
+                    paid?"§b最后一轮的货已扣，不用再补。":current?(order==4?"港内预存  ":"已交付  ")+num(have)+v.unit+
+                    "   还缺 "+num(Math.max(0,need-have)): "§7只是预览：现在这个阶段还不用交",
+                    order==4?"§b24 轮合计  "+num(24L*need)+v.unit:"§7按实际收到的扣除，不退还。");
+                if(order==4) tip.add(Component.literal(k==4?"§e按时需要供电  "+num(need/600)+" FE/t":"§b按时需要供料  "+num(2L*need)+v.unit+" / 分"));
+                if(k!=4 && DispatchScreen.recipes!=null)tip.add(Component.literal("§7单击在 JEI 里看做法"));
             }
         }
         String note=!menu.has(STAMPS,selected)?"正面交付  "+seals[selected].getHoverName().getString():
-            order==4?"一轮 30 秒 · 可预存两轮 · 展示单轮配额":"A / B / C 从南至北 · 流体在东北角";
+            order==4?"一轮 30 秒，可预存两轮；这里显示一轮的量":"A / B / C 从南至北 · 流体在东北角";
         label(g,note,body+2,foot-14,span-4,GOLD);
     }
     private void awards(GuiGraphics g) {
@@ -266,14 +267,14 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
             g.renderItem(gifts[i],body+5,cy-8);
             label(g,gifts[i].getHoverName().getString(),body+27,cy-4,span-91,i==3?GOLD:TEXT);
             boolean done=menu.has(GIFTS,i),ready=tier()>=i+2;
-            button(g,4+i,body+span-56,cy-8,52,16,done?"已领取":!ready?"未竣工":main()?"领取":"回中控",
+            button(g,4+i,body+span-56,cy-8,52,16,done?"已领取":!ready?"未完工":main()?"领取":"回中控",
                 TEAL,!done&&ready&&admin()&&menu.flag(64),"§b"+SkyOrders.PHASE.get(i+1)+"后开放",
                 done?"纪念品已发到个人背包。":"中控台领取 · 背包需有一个空格。");
         }
     }
     private void receivers(GuiGraphics g) {
         label(g,"轨道受电器  /  全队共享 8 台",body,32,span,TEXT);
-        label(g,"每台 2,048 FE/t · 异地独立供电",body,46,span,GOLD);
+        label(g,"每台 2,048 FE/t，可装在远处单独供电",body,46,span,GOLD);
         for (int i=0;i<8;i++) {
             int col=i%2,row=i/2;
             int x=body+span*col/2,y=63+(foot-82)*row/4,h=63+(foot-82)*(row+1)/4-y-2,w=span/2-2;
@@ -285,13 +286,12 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
             String name=(i+1)+"  "+SkyOrders.name(i);
             text(g,name,x+5,y+(h-8)/2,TEXT);
             right(g,action,x+w-5,y+(h-8)/2,state==2?TEAL:ready?GOLD:SOFT);
-            if(over) tips("§b第 "+(i+1)+" 号受电器","需要 3×3×3 空间，放置后整机成型。",
-                "所在区块需加载。无须保持中控区块加载。",
-                state==1?"§e补发会让上一件失效。先与队友确认。":state==2?
-                (main()?"§a已安装。点击关闭界面，在聊天栏查看坐标。":"§a请在中控台定位已安装的受电器。"):
-                "§7完成联试后从中控台领取。");
+            if(over) tips("§b第 "+(i+1)+" 号受电器","要 3×3×3 空间，放下后自动成型。",
+                "它所在区块要加载；中控台那边不用。",
+                state==1?"§e补发后上一件作废，请先跟队友确认。":state==2?
+                (main()?"§a已安装。点击会关闭界面，坐标显示在聊天栏。":"§a请在中控台定位已安装的受电器。"):
+                "§7联合试运行完成后到中控台领取。");
         }
-        label(g,"补发会使旧件失效 · 请先核对队友背包",body,foot-14,span,SOFT);
     }
 
     private void controls(GuiGraphics g) {
@@ -304,29 +304,42 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         if(page==1){
             for (int i=0;i<3;i++) {
                 int x=6+wide*i/3;
-                String name=i==0?"本港规划  J":i==1?"本期八港":"全程总量";
+                String name=i==0?"本港规划":i==1?"本期八港":"全程总量";
+                var shortcut=dev.frontier.industry.IndustryClient.PLAN;
+                if(i==0&&!shortcut.isUnbound()){
+                    String withKey=name+"  "+shortcut.getTranslatedKeyMessage().getString();
+                    if(font.width(withKey)<wide/3-9)name=withKey;
+                }
                 button(g,PLAN+i,x,y,6+wide*(i+1)/3-x-2,18,name,i==2?GOLD:TEAL,true,
-                    i==0?"只算当前所选港与阶段":i==1?"合并这一期的八港需求":"合并三期施工和 24 轮联试的原始用量",
-                    i!=2&&order==tier()?"§a按当前收料快照扣减已交部分。":"§7不含八份合同、中控台和外围基建。");
+                    i==0?"只算选中的港和阶段":i==1?"把这一期八个港的需求加在一起":"三期施工加 24 轮试运行的总用量",
+                    i!=2&&order==tier()?"§a已扣掉现在交过的部分。":"§7不含八份联运合同、中控台和周边建设。");
             }
             return;
         }
-        if(page!=0 || !main()){
-            button(g,TAB,6,y,wide/2-1,18,"返回工程",SOFT,true);
-            button(g,TAB+1,7+wide/2,y,wide/2-1,18,"查看用料",TEAL,true);
+        if(page!=0 || !admin()){
+            if(page!=0)button(g,TAB,6,y,wide/2-1,18,"返回工程",SOFT,true);
+            button(g,TAB+1,page==0?6:7+wide/2,y,page==0?wide:wide/2-1,18,"查看用料",TEAL,true);
             return;
         }
-        int col=wide/4;
-        boolean work=admin()&&menu.flag(128);
-        int first=!menu.flag(128)?0:tier()==4&&!menu.flag(4)?2:TAB+1;
-        String label=first==0?"组装基座":first==2?"启动联试":"用料 / 规划";
-        button(g,first,6,y,col-2,18,label,TEAL,first==TAB+1 || admin() && (first!=2 || menu.read(READY)==255 && menu.flag(64)),
-            first==0?"先持飞行记录右击登记，留出施工空间。":first==2?"八座港都备齐一轮后启动。":"选港后可按 J 规划生产。",
-            "§7领地需同属本队，或全部位于未认领区域。");
-        button(g,1,6+col,y,col-2,18,menu.flag(2)?"恢复":"暂停",GOLD,work,"同时控制施工、联试与港口接收。");
-        button(g,3,6+col*2,y,col-2,18,"修复",SOFT,work&&!menu.flag(16),"只补缺失的已付构件，不替换其他方块。","修复将解除暂停。");
-        button(g,24,6+col*3,y,wide-3*col,18,menu.flag(128)?"拆解":"撤销登记",RED,admin()&&menu.flag(32),
-            "§c仅登记人可操作。已交付的物资不退。","需要第二次确认。");
+        boolean work=menu.flag(128),owner=menu.flag(32);
+        int col=wide/3;
+        if(maintenance) {
+            button(g,MAINTENANCE,6,y,col-2,18,"返回",TEAL,true);
+            if(work&&!menu.flag(16))button(g,3,6+col,y,col-2,18,"修复",SOFT,true,
+                    "补回已付过料的部分，不改其他方块。","修复会解除暂停。");
+            if(owner)button(g,24,6+col*2,y,wide-col*2,18,work?"拆解":"撤销登记",RED,true,
+                    "§c仅登记人可操作。已交付的物资不退。","要再确认一次。");
+            return;
+        }
+        boolean start=tier()==4&&!menu.flag(4)&&menu.read(READY)==255&&menu.flag(64);
+        boolean broken=work&&!menu.flag(16)&&(code==SkySite.BROKEN||code==SkySite.MISSING_DOCK||code==SkySite.CHANGED);
+        int first=!work?0:broken?3:start?2:TAB+1;
+        String label=first==0?"组装基座":first==2?"启动试运行":"用料 / 规划";
+        button(g,first,6,y,work?col-2:2*col-2,18,broken?"修复":label,TEAL,true,
+            first==0?"请留出施工空间，并确认工地权限。":first==2?"八座港首轮已备齐。":broken?"补回受损部分，不再扣料。修复会解除暂停。":"选港查看用料，或规划整期生产。");
+        if(work)button(g,1,6+col,y,col-2,18,menu.flag(2)?"恢复":"暂停",GOLD,true,"同时暂停或恢复施工、试运行和港口收货。");
+        if(owner||work&&!menu.flag(16))button(g,MAINTENANCE,6+col*2,y,wide-col*2,18,"维护",SOFT,true,
+                owner?work?"修复或拆解工程":"撤销登记":"检查和修复工程");
     }
     private void dialog(GuiGraphics g) {
         int w=Math.min(270,imageWidth-18),x=(imageWidth-w)/2,y=(imageHeight-92)/2;
@@ -337,8 +350,8 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
         boolean remove=menu.armed()==24;
         String title=remove?(menu.flag(128)?"拆解整座枢纽？":"撤销飞行登记？"):"补发 "+(menu.armed()-15)+" 号受电器？";
         text(g,title,x+10,y+10,RED);
-        label(g,remove?"将清除本次登记及施工进度，无法撤销。":"同编号的旧物品将立即失效。",x+10,y+29,w-20,TEXT);
-        label(g,remove?"已投入物资和凭证不返还。":"只在旧件确实遗失后补发。",x+10,y+43,w-20,SOFT);
+        label(g,remove?"将清除本次登记及施工进度，无法撤销。":"同编号的旧物品立刻作废。",x+10,y+29,w-20,TEXT);
+        label(g,remove?"已投入的物资和纪念章不退。":"只在旧件确实丢了时才补发。",x+10,y+43,w-20,SOFT);
         button(g,CANCEL,x+10,y+61,w/2-13,19,"取消",TEAL,true);
         button(g,CONFIRM,x+w/2+3,y+61,w/2-13,19,"确认",RED,true);
     }
@@ -380,13 +393,14 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
     private void click(int id){
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,1f));
         if (id==CLOSE) onClose();
+        else if (id==MAINTENANCE) maintenance=!maintenance;
         else if (id>=PLAN) plan(id);
         else if (id>=RECIPE) {
             Object ingredient=material(id-RECIPE).icon();
             if(DispatchScreen.recipes!=null)DispatchScreen.recipes.accept(ingredient instanceof ItemStack s?s.copy():((FluidStack)ingredient).copy());
         } else if (id>=ORDER) { order=id-ORDER+1; tracking=order==stage(); }
-        else if (id>=TAB) page=id-TAB;
-        else if (id>=SECTOR) { selected=id-SECTOR; page=1; }
+        else if (id>=TAB) { page=id-TAB; maintenance=false; }
+        else if (id>=SECTOR) { selected=id-SECTOR; page=1; maintenance=false; }
         else if (minecraft.gameMode!=null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId,id);
     }
     @Override public boolean mouseClicked(double x,double y,int button) {
@@ -396,6 +410,7 @@ public final class SkyScreen extends AbstractContainerScreen<SkyMenu> {
     @Override public boolean keyPressed(int key,int scan,int mods) {
         if(menu.armed()>=0 && key==256){click(CANCEL);return true;}
         if(menu.armed()<0){
+            if(maintenance&&key==256){maintenance=false;return true;}
             if(dev.frontier.industry.IndustryClient.PLAN.matches(key,scan)){plan(PLAN);return true;}
             if(key==264 || key==265){selected=Math.floorMod(selected+(key==264?1:-1),8);page=1;return true;}
         }

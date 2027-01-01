@@ -33,8 +33,8 @@ public final class Telemetry extends Item {
         open(ctx.getPlayer());return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
     }
     @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flags){
-        lines.add(Component.literal("§b右击巡检身边 48 格的工厂"));
-        lines.add(Component.literal("§7选择设备标出位置，60 秒后自动消失。"));
-        lines.add(Component.literal("§e潜行右击管带，记录最近 60 秒的发出量。"));
+        lines.add(Component.literal("§b右击检查身边 48 格内的机器"));
+        lines.add(Component.literal("§7点列表里的设备可标出位置，60 秒后消失。"));
+        lines.add(Component.literal("§e潜行右击传送带或管道，记录最近 60 秒的送出量。"));
     }
 }

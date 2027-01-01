@@ -32,19 +32,34 @@ public final class Technology {
     // MillItem places a multi-block snapshot directly, bypassing Block.setPlacedBy.
     private static void placed(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getLevel() instanceof ServerLevel level)) return;
-        var state = level.getBlockState(event.getPos());
-        BlockPos anchor = Mill.anchor(event.getPos(), state);
-        if (level.hasChunkAt(anchor) && level.getBlockEntity(anchor) instanceof Device device
-                && device.binding() != null && device.binding().team() == null)
+        // A drag-built line raises one event for the entire route. Record every controller, not just the first cell.
+        if (event instanceof BlockEvent.EntityMultiPlaceEvent batch) {
+            for (var cell : batch.getReplacedBlockSnapshots()) stampCell(level, player, cell);
+        } else stampCell(level, player, event.getBlockSnapshot());
+    }
+
+    private static void stampCell(ServerLevel level, ServerPlayer player, net.neoforged.neoforge.common.util.BlockSnapshot cell) {
+        var at = cell.getPos();
+        if (cell.getState().hasBlockEntity() || !level.hasChunkAt(at)) return;
+        var state = level.getBlockState(at);
+        if (!state.hasBlockEntity() || !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock())
+                .getNamespace().equals("frontier")) return;
+        var be = level.getBlockEntity(at);
+        if (be == null) return;
+        IndustryLedger.stamp(be, player);
+        if (be instanceof Device device && device.binding() != null && device.binding().team() == null)
             device.binding().contact(player);
     }
 
     private static void breaking(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player) || !(event.getLevel() instanceof ServerLevel level)) return;
         var state = event.getState();
-        if (!Mill.formed(state) && !(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock)) return;
+        if (!Mill.formed(state) && !dev.frontier.industry.BeltSlope.isCap(state)
+                && !(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock)) return;
+        if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("frontier")) return;
         BlockPos anchor = Mill.anchor(event.getPos(), state);
-        if (level.hasChunkAt(anchor) && level.getBlockEntity(anchor) instanceof Device device &&
+        if (!dev.frontier.grid.ClaimAccess.canEdit(player,event.getPos()) ||
+                level.hasChunkAt(anchor) && level.getBlockEntity(anchor) instanceof Device device &&
                 device.binding() != null && !device.binding().canDismantle(player)) {
             event.setCanceled(true);
             player.displayClientMessage(reason("binding"), true);
@@ -83,7 +98,7 @@ public final class Technology {
     public static String machineRequired(String machine) {
         return switch (machine) {
             case "kiln" -> "D01";
-            case "loom" -> "D03";
+            case "loom","greenhouse" -> "D03";
             case "turbo_drill" -> "D04";
             case "refinery" -> "D06";
             case "weaver" -> "D08";

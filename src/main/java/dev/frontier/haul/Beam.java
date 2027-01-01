@@ -185,7 +185,7 @@ final class Beam extends Block {
                 check(player,team,target);
                 var mark = yard.marks.get(target);
                 boolean existing = level.getBlockState(target).is(Haul.BEAM.get());
-                require(!existing || mark!=null && team.equals(mark.team)
+                require(!existing || mark!=null && IndustryLedger.same(team,mark.team)
                         && mark.part==mark.shape.segment(1).blocks()-1,"start");
                 s.along = existing ? mark.exit() : player.getDirection();
                 s.start = target;
@@ -201,8 +201,8 @@ final class Beam extends Block {
             require(!fresh || s.shape()==Shape.STRAIGHT,"start");
             if (!fresh) {
                 var m = yard.marks.get(s.start);
-                require(m!=null && m.team.equals(team) && m.exit()==s.along && !yard.locked(s.start)
-                        && m.part==m.shape.segment(1).blocks()-1 && m.epoch==IndustryLedger.claimEpoch(level,s.start),"stale");
+                require(m!=null && IndustryLedger.same(m.team,team) && m.exit()==s.along && !yard.locked(s.start)
+                        && m.part==m.shape.segment(1).blocks()-1 && IndustryLedger.owns(level,s.start,team),"stale");
             }
             int count = 8<<s.mode;
             if (!projected) {
@@ -274,7 +274,7 @@ final class Beam extends Block {
     static void check(ServerPlayer player, UUID team, BlockPos pos) {
         var level = player.serverLevel();
         require(dev.frontier.sky.ClientChunks.loaded(level,pos) && level.shouldTickBlocksAt(pos) && ClaimAccess.canEdit(player,pos)
-                && team.equals(IndustryLedger.claim(level,pos)) && IndustryLedger.claimEpoch(level,pos)>0,"area",pos.toShortString());
+                && IndustryLedger.owns(level,pos,team) && IndustryLedger.claimEpoch(level,pos)>0,"area",pos.toShortString());
     }
     private static void say(ServerPlayer player, String key, Object... args) {
         player.displayClientMessage(Component.translatable("haul."+key,args),true);

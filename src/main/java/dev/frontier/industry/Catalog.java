@@ -60,6 +60,10 @@ public final class Catalog {
             }catch(java.security.NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}
         }
         public int basePower(){return DATA.machines.get(machine);}
+        /** Greenhouses check the planting stock for each start, but never consume it. */
+        public boolean retains(Amount part){
+            return "greenhouse".equals(machine) && inputs.length>0 && part==inputs[0];
+        }
         public boolean accepts(ItemStack item) {
             for(Amount req : inputs) if(item.is(req.item())) return true;
             return false;

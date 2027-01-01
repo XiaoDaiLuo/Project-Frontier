@@ -50,8 +50,10 @@ public final class VaultCraftMenu extends CraftingMenu {
         }).playToClient(View.ID,View.CODEC,(m,ctx)->{
             if(ctx.player().containerMenu instanceof VaultCraftMenu menu&&menu.containerId==m.window
                     &&menu.opening==m.opening&&m.data!=null){
-                if(menu.responseToken()!=m.data.getLong("token"))menu.waiting=false;
-                menu.view=m.data;
+                var next=VaultSync.applyDelta(menu.view,m.data);
+                if(menu.responseToken()!=next.getLong("token"))menu.waiting=false;
+                if(!menu.view.getCompound("available").equals(next.getCompound("available")))menu.ids=null;
+                menu.view=next;
             }
         });
     }
@@ -61,6 +63,7 @@ public final class VaultCraftMenu extends CraftingMenu {
     private final RecipeManager recipes;
     private final long opening;
     private CompoundTag view;
+    private Set<String> ids;
     private long token;
     private int lastActionTick=-1,actions;
     private boolean waiting,settled;
@@ -69,7 +72,7 @@ public final class VaultCraftMenu extends CraftingMenu {
     @Override public MenuType<VaultCraftMenu> getType(){return type();}
     static VaultCraftMenu client(int id,Inventory inv,RegistryFriendlyByteBuf buf){
         var data=buf!=null&&buf.isReadable()?buf.readNbt():null;
-        return new VaultCraftMenu(id,inv,null,data==null?new CompoundTag():data);
+        return new VaultCraftMenu(id,inv,null,data==null?new CompoundTag():VaultSync.applyDelta(null,data));
     }
     private VaultCraftMenu(int id,Inventory inv,VaultSync.Session session,CompoundTag initial){
         // A live server access keeps vanilla result updates and removed()'s return/drop handling.
@@ -95,8 +98,11 @@ public final class VaultCraftMenu extends CraftingMenu {
     static void open(Vault.Access a,VaultSync.Session session,int src){
         var p=a.player();
         var initial=snapshot(a,src,nextToken(),"");
+        // Bound the opening packet to one dictionary index or int per item
+        // instead of resending the entire catalogue as resource identifiers.
+        var header=VaultSync.delta(null,initial);
         p.openMenu(new SimpleMenuProvider((id,inv,player)->new VaultCraftMenu(id,inv,session,initial),
-            Component.translatable("screen.frontier.vault.craft")),buf->buf.writeNbt(initial));
+            Component.translatable("screen.frontier.vault.craft")),buf->buf.writeNbt(header));
     }
     private boolean valid(Vault.Access a){
         // Data-pack reloads replace the recipe manager. Never pay out a cached old result.
@@ -139,8 +145,13 @@ public final class VaultCraftMenu extends CraftingMenu {
     public int source(){return view.getInt("source");}
     public boolean canUse(int src){return src==1?view.getBoolean("private"):src==2&&view.getBoolean("team");}
     public boolean canStore(){return (view.getInt("rights")&VaultRules.STORE)!=0;}
-    public Set<String> availableIds(){return Set.copyOf(view.getCompound("available").getAllKeys());}
+    public Set<String> availableIds(){
+        if(ids==null)ids=Set.copyOf(view.getCompound("available").getAllKeys());
+        return ids;
+    }
     public int available(String id){return view.getCompound("available").getInt(id);}
+    public long usedItems(){return view.contains("used")?view.getLong("used"):-1L;}
+    public int usedTypes(){return view.contains("types")?view.getInt("types"):-1;}
     public int credit(){return view.getInt("credit");}
     public String feedback(){return view.getString("feedback");}
     long responseToken(){return view.getLong("token");}
@@ -159,9 +170,11 @@ public final class VaultCraftMenu extends CraftingMenu {
         var next=snapshot(a,src,token,message);
         if(next.equals(view))return;
         // Keep the separate construction/research preview current after a material transfer.
-        if(src==source()&&!next.getCompound("available").equals(view.getCompound("available")))session.last=null;
+        if(src==source()&&!next.getCompound("available").equals(view.getCompound("available")))session.dirty=true;
+        var sent=VaultSync.delta(src==source()?view:null,next);
+        ids=null;
         view=next;
-        PacketDistributor.sendToPlayer(a.player(),new View(containerId,opening,next));
+        PacketDistributor.sendToPlayer(a.player(),new View(containerId,opening,sent));
     }
     private void handle(ServerPlayer p,Input m){
         if(settled||p!=owner||p.containerMenu!=this||m.window!=containerId||m.token!=token)return;
@@ -184,7 +197,7 @@ public final class VaultCraftMenu extends CraftingMenu {
                 message=grid.isEmpty()?"":VaultCrafting.apply(this,a,CLEAR,"",false);
                 if(p.containerMenu!=this)return;
                 if(grid.isEmpty()&&getCarried().isEmpty()){VaultSync.back(p,src);return;}
-            }else if(!allowed(a,3-src))message="另一仓尚未解锁或没有取包权限";
+            }else if(!allowed(a,3-src))message="另一个仓还没解锁，或你没有取出权限";
             else{src=3-src;message=src==1?"已切换到我的储备":"已切换到团队公仓";}
         }else if(m.action==STORE&&!a.allow(src,VaultRules.STORE))message="没有存入权限";
         else message=VaultCrafting.apply(this,a,m.action,m.id,m.max);

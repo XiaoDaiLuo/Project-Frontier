@@ -199,17 +199,17 @@ public final class MillPreview {
         if(event.getItemStack().getItem() instanceof BlockItem block && block.getBlock() instanceof BeltBlock) {
             event.getToolTip().add(Component.translatable("frontier.slope.keys",keyName()).withStyle(net.minecraft.ChatFormatting.GRAY));
             event.getToolTip().add(Component.translatable("frontier.slope.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
-            event.getToolTip().add(Component.literal("§7箭头朝下游 · 潜行贴机放置 · 扳手可改已铺方向"));
+            event.getToolTip().add(Component.literal("§7箭头指向运送方向。潜行可贴着机器放，扳手可改已铺的方向"));
         }
         if(!(event.getItemStack().getItem() instanceof MillItem item))return;
         var d=Mill.DESIGNS.get(item.key());
         var tips=event.getToolTip();
-        tips.add(Component.literal("§6整机  §f"+d.w+" × "+d.d+" × "+d.h+" §7宽、深、高  ·  一次装配"));
+        tips.add(Component.literal("§6整机  §f"+d.w+" × "+d.d+" × "+d.h+" §7（宽、深、高），一次放好"));
         tips.add(keysHint().withStyle(net.minecraft.ChatFormatting.GRAY));
         if(net.minecraft.client.gui.screens.Screen.hasShiftDown()){
-            tips.add(Component.literal("§7主手安装距离 +5 格  ·  潜行关闭吸附"));
-            tips.add(Component.literal("§7"+(d.drill()?"正中底座对准资源点":"正面下沿中点对准基座")));
-            if(item.key().equals("quench"))tips.add(Component.literal("§6锚点正下方保留一格熔岩源，接水后工作"));
+            tips.add(Component.literal("§7主手拿着时放置距离 +5 格，潜行可关闭自动对齐"));
+            tips.add(Component.literal("§7"+(d.drill()?"把底座正中对准资源点":"把正面底边中点对准要放的地面")));
+            if(item.key().equals("quench"))tips.add(Component.literal("§6机器对准格的正下方留一格熔岩源，接上水才工作"));
             var row=new LinkedHashMap<String,Integer>();
             for(var port:d.ports)row.merge(port.role,1,Integer::sum);
             var text=Component.empty();
@@ -465,7 +465,7 @@ public final class MillPreview {
             if (grade!=0) joint=gradeName(grade);
             String control=Component.translatable("frontier.slope.keys",keyName()).getString();
             panel(g,mc,belt.state.getBlock().getName().getString()+" · "+joint+" · 出口朝"+Lesson.compass(out),
-                !belt.clear?(grade==0?"位置受阻":Component.translatable("frontier.slope.blocked").getString()):belt.sneak?"潜行右击贴靠放置":MillControls.belt(mc.player)==null?"自动对准 · 箭头朝下游":"方向已锁定",
+                !belt.clear?(grade==0?"位置受阻":Component.translatable("frontier.slope.blocked").getString()):belt.sneak?"潜行右击贴靠放置":MillControls.belt(mc.player)==null?"自动对齐，箭头是运送方向":"方向已锁定",
                 control,!belt.clear?BAD:belt.sneak?WARN:OK);
             return;
         }
@@ -475,7 +475,7 @@ public final class MillPreview {
                 +"  ·  "+Component.translatable(plan.mirrored?"frontier.mill.mirror":"frontier.mill.normal").getString();
             int color=!plan.clear()?BAD:plan.overhang>0||!plan.warning.isEmpty()?WARN:OK;
             String status=!plan.clear()?plan.message()+"  ×"+plan.errors.size():!plan.warning.isEmpty()?"可放置 · "+plan.warning:plan.overhang>0?"可放置 · 悬空 "+plan.overhang+" 格":
-                !plan.mineral.isEmpty()?plan.mineral:view.cursor.hold?"精确放置":plan.snap.isEmpty()?"机位可用":plan.snap;
+                !plan.mineral.isEmpty()?plan.mineral:view.cursor.hold?"精确放置":plan.snap.isEmpty()?"这里放得下":plan.snap;
             if(!plan.clear() && !plan.errors.isEmpty())status+="  "+plan.errors.keySet().iterator().next().toShortString();
             String control=keysHint().getString();
             String hint=FieldPlan.alignment(mc,plan,keyName());
@@ -486,19 +486,19 @@ public final class MillPreview {
             var state=mc.level.getBlockState(pos);
             if(Mill.control(state)&&hit.getDirection()==Mill.facing(state)){
                 panel(g,mc,Mill.design(state).block().getName().getString()+"   红石控制",
-                    "通电停机 · 比较器读"+(Mill.design(state).key.equals("fuel_turbine") || Mill.design(state).key.equals("fusion_core")?"储电":"产物量"),"",0xff725f);
+                    "红石信号停机 · 比较器输出"+(Mill.design(state).key.equals("fuel_turbine") || Mill.design(state).key.equals("fusion_core")?"储电":"产物量"),"",0xff725f);
                 return;
             }
             var port=Mill.port(pos,state);
             if(port==null || port.face()!=hit.getDirection())return;
             Direction travel=port.role().endsWith("in")?port.face().getOpposite():port.face();
             String name=Mill.design(state).block().getName().getString();
-            String desc=port.role().equals("power")?"电力端子贴在外侧":(port.role().startsWith("fluid")?"管道":"输送带")+"箭头朝"+Lesson.compass(travel);
+            String desc=port.role().equals("power")?"配电端子贴在这个接口外":(port.role().startsWith("fluid")?"管道":"输送带")+"箭头朝"+Lesson.compass(travel);
             String choice=mode(mc);
             if(mc.player.getMainHandItem().getItem() instanceof Canister && port.role().startsWith("fluid_"))
                 desc=port.role().equals("fluid_in")?"潜行右击 · 灌入液体":"右击 · 抽取液体";
             boolean conflict=!choice.isEmpty()&&!choice.equals("all")&&!port.role().startsWith(choice);
-            panel(g,mc,name+"   "+Mill.portLabel(port),desc,conflict?"当前物品与接口不匹配":"",conflict?WARN:Lesson.portColor(port));
+            panel(g,mc,name+"   "+Mill.portLabel(port),desc,conflict?"手里的东西接不上这个接口":"",conflict?WARN:Lesson.portColor(port));
         }
     }
     private static void panel(GuiGraphics g,Minecraft mc,String first,String second,String third,int c) {

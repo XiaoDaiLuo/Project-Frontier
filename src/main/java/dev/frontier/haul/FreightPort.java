@@ -33,15 +33,14 @@ final class FreightPort implements IEnergyStorage {
     boolean valid(UUID team, Direction face) {
         Yard yard = road.yard;
         if (!yard.server.isSameThread() || !road.allowed || road.lastAdmission!=yard.server.getTickCount()
-                || !road.home.team.equals(team) || !road.fault.isEmpty() || flow==Train.Port.CLOSED
+                || !IndustryLedger.same(road.home.team,team) || !road.fault.isEmpty() || flow==Train.Port.CLOSED
                 || yard.ports.get(pos)!=this || !yard.inspected(road) || !RemoteWorks.active(yard.server,team)) return false;
         if (road.overhead!=null) {
             if (!service() || face!=Direction.UP || !yard.servicePipe(pos,team)
                     || !RemoteWorks.active(yard.level,team,pos.above())
                     || !RemoteWorks.active(yard.level,team,pos.above(2))) return false;
         } else if (side!=face || road.train.paused()) return false;
-        return road.home.generation==IndustryLedger.epoch(yard.server,team)
-                && road.claimValid(pos) && road.claimValid(pos.relative(face));
+        return road.claimValid(pos) && road.claimValid(pos.relative(face));
     }
     private boolean input() { return flow==Train.Port.INPUT && !road.drain && !service(); }
     int move(String key, int n, boolean input, boolean simulate) {

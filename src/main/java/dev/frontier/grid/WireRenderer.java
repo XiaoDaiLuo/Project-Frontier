@@ -103,13 +103,15 @@ final class WireRenderer implements BlockEntityRenderer<WireNode> {
             if (target != null && target != node) {
                 end = target.anchor().subtract(origin);
                 boolean cut = client.player.isShiftKeyDown();
-                boolean valid = !node.managed() && !target.managed() && (cut
+                // Automatic long-distance routing no longer locks the endpoints.
+                // Show the physical and material checks here. The server checks ownership.
+                boolean valid = cut
                     ? node.links.contains(pos) && target.links.contains(selected) : !node.links.contains(pos)
                     && !target.links.contains(selected)
                     && WireNode.within(node, target) && node.links.size() < node.kind.maxLinks()
                     && target.links.size() < target.kind.maxLinks()
-                    && (client.player.isCreative() || WireBook.available(client.player, WireBook.source(client.player)) > 0));
-                tint = valid && !cut ? VALID : INVALID;
+                    && (client.player.isCreative() || WireBook.available(client.player, WireBook.source(client.player)) > 0);
+                tint = !valid ? INVALID : cut ? HOVER : VALID;
             }
         }
         Vec3 offset = origin.subtract(event.getCamera().getPosition());

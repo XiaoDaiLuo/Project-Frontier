@@ -21,8 +21,8 @@ final class ResearchBook {
     }
     ResearchBook(MinecraftServer server, UUID team) {
         this.server = server;
-        this.team = Objects.requireNonNull(team);
-        root = Objects.requireNonNull(IndustryLedger.account(server, team, "research"));
+        this.team = IndustryLedger.holder(Objects.requireNonNull(team));
+        root = Objects.requireNonNull(IndustryLedger.account(server, this.team, "research"));
     }
     void dirty() { IndustryLedger.dirty(server); }
     boolean has(String key) { return grants.computeIfAbsent(key,k->IndustryLedger.unlocked(server,team,k)); }
@@ -73,7 +73,9 @@ final class ResearchBook {
         return true;
     }
     private void queue(Node n){
-        section(root,"pending").putBoolean(n.code(),true);
+        var pending=section(root,"pending");
+        if(pending.getBoolean(n.code()))return;
+        pending.putBoolean(n.code(),true);
         dirty();
     }
     private void resolve(Node n) {
@@ -81,25 +83,32 @@ final class ResearchBook {
         queue(n);
         settle();
     }
-    /** A completed receipt must survive a restart before its industrial permission is made visible.
-     * If interrupted after the barrier, opening the bench again replays the receipt, never the debit. */
+    /** Joining teams can complete several rows without a final credit() call.
+     * Rebuild missing receipts on open, submit and after a team fold. Every
+     * debit (including a newly reachable child) predates this single barrier.
+     * A restart after the barrier replays only the unlock, never the debit. */
     void settle(){
-        if(!root.contains("pending")||!IndustryLedger.active(server,team)||IndustryLedger.checkpoint(server)==0)return;
+        if(!IndustryLedger.active(server,team))return;
+        releaseDeparted();
+        ResearchInputs.trim(this);
+        for(Node n:ALL)if(complete(n))queue(n);
+        if(root.contains("reconcile")){root.remove("reconcile");dirty();}
+        if(!root.contains("pending")||IndustryLedger.checkpoint(server)==0)return;
         var pending=root.getCompound("pending");
-        for(String id:List.copyOf(pending.getAllKeys())){
-            Node n=NODES.get(id);
-            if(n==null)continue;
-            publish(n);
-            if(has(id)){pending.remove(id);dirty();}
-        }
+        // A merged receipt for a prerequisite may also complete another
+        // already-paid project. Do not depend on map or chapter order.
+        boolean changed;
+        do{
+            changed=false;
+            for(Node n:ALL)if(complete(n)){
+                IndustryLedger.unlock(server,team,n.code());
+                grants.remove(n.code());
+                if(has(n.code()))changed=true;
+            }
+        }while(changed);
+        for(String id:List.copyOf(pending.getAllKeys()))if(has(id)){pending.remove(id);dirty();}
         if(pending.isEmpty())root.remove("pending");
-    }
-    private void publish(Node n){
-        if(!complete(n))return;
-        IndustryLedger.unlock(server,team,n.code());
-        grants.remove(n.code());
-        String next=PARENT.get(n.code());
-        if (next!=null&&has(n.code())) publish(NODES.get(next));
+        ResearchInputs.trim(this);
     }
     int need(Node n, String key) {
         if (n==null || !n.samples().containsKey(key)) return 0;
@@ -107,6 +116,30 @@ final class ResearchBook {
         return has(n.code()) ? 0 : Math.max(0, n.samples().get(key)-paid(n,key));
     }
     CompoundTag benches(){return section(root,"benches");}
+    /** A departed builder's chunk may be unloaded. Check the stored builder
+     * and claim register without loading that chunk or touching the device. */
+    void releaseDeparted(){countStations(false);}
+    boolean atLimit(){return benches().size()>=8&&countStations(true)>=8;}
+    private int countStations(boolean includeIdle){
+        var stations=root.getCompound("benches");
+        int count=stations.size();
+        for(String key:stations.getAllKeys()){
+            var t=stations.getCompound(key);
+            boolean occupied=t.getInt("batch")>0||t.getBoolean("intake")||t.contains("next");
+            if(t.getBoolean("remote")||!t.hasUUID("builder")||!occupied&&!includeIdle)continue;
+            net.minecraft.core.BlockPos pos;
+            try{pos=net.minecraft.core.BlockPos.of(Long.parseLong(key));}
+            catch(NumberFormatException ignored){continue;}
+            UUID current=t.getBoolean("fieldBuilt")?null:IndustryLedger.claim(server.overworld(),pos);
+            if(current==null)current=t.getUUID("builder");
+            if(!IndustryLedger.UNKNOWN_CLAIM.equals(current)&&!IndustryLedger.same(team,current)
+                    &&IndustryLedger.active(server,current)){
+                count--;
+                if(occupied)new BenchWork(this,pos,t).detach();
+            }
+        }
+        return count;
+    }
     // One persistent work lock per bench. It is included even when the level unloads.
     int busy(Node node,String key) {
         int total=0;
@@ -131,8 +164,60 @@ final class ResearchBook {
         }
         return total;
     }
-    int stock(String k){return root.getInt("spare:"+k);}
-    void store(String k,int n){root.putInt("spare:"+k,stock(k)+n);dirty();}
+    int stock(String k){
+        int expected=root.getInt("spare:"+k);
+        if(expected<=0)return 0;
+        // A partially migrated save may still carry a summary after a row
+        // was moved. Never consume more than existing trays and tickets.
+        int total=0;
+        var stations=root.getCompound("benches");
+        for(String id:stations.getAllKeys())total+=Math.max(0,stations.getCompound(id).getInt("tray"+k));
+        if(total>=expected)return expected;
+        var tickets=root.getCompound("cases");
+        for(String id:tickets.getAllKeys()){
+            var row=tickets.getCompound(id);
+            if(k.equals(row.getString("kind")))total+=Math.max(0,row.getInt("n"));
+            if(total>=expected)return expected;
+        }
+        return total;
+    }
+    void store(String k,int n){root.putInt("spare:"+k,root.getInt("spare:"+k)+n);dirty();}
+    /** 1.2.5 trays and ticket rows already contribute to spare:. Redeem a
+     * sample once from the backing row, never from a copied token item. */
+    void takeSamples(String kind,int amount){
+        if(amount<=0||amount>stock(kind))throw new IllegalStateException("Missing research samples");
+        int left=amount;
+        for(String table:List.of("benches","cases")){
+            var rows=root.getCompound(table);
+            boolean boxed=table.equals("cases");
+            String field=boxed?"n":"tray"+kind;
+            for(String id:List.copyOf(rows.getAllKeys())){
+                CompoundTag row=rows.getCompound(id);
+                if(boxed&&!kind.equals(row.getString("kind")))continue;
+                int found=row.getInt(field);
+                if(found<=0)continue;
+                int count=Math.min(found,left);
+                if(found==count){
+                    if(boxed)rows.remove(id);else row.remove(field);
+                }else row.putInt(field,found-count);
+                left-=count;
+                if(left==0){store(kind,-amount);return;}
+            }
+        }
+        throw new IllegalStateException("Research sample ledger mismatch");
+    }
+    /** A retired bench must not strand or duplicate the previous version's stock. */
+    void keepSamples(CompoundTag t){
+        for(String k:SAMPLES.keySet()){
+            int amount=t.getInt("tray"+k);
+            if(amount<=0)continue;
+            var row=new CompoundTag();
+            row.putString("kind",k);row.putInt("n",amount);
+            section(root,"cases").put(UUID.randomUUID().toString(),row);
+            t.remove("tray"+k);
+            dirty();
+        }
+    }
     boolean capacity(CompoundTag local, String code) {
         var held=new HashSet<String>();
         var stations=benches();
@@ -140,7 +225,7 @@ final class ResearchBook {
             var b=stations.getCompound(id);
             if(b==local)continue;
             String task=b.getString("target");
-            if(!task.isEmpty() && !has(task) && (!b.getBoolean("pause") || b.getInt("batch")>0))
+            if(!task.isEmpty() && !has(task) && (b.getBoolean("intake") || b.getInt("batch")>0))
                 held.add(PARENT.getOrDefault(task,task));
         }
         if (!code.isEmpty()) held.add(PARENT.getOrDefault(code,code));

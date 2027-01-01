@@ -3,6 +3,7 @@ package dev.frontier.industry;
 import java.util.Map;
 import java.util.StringJoiner;
 import dev.frontier.tech.BatchReading;
+import dev.frontier.tech.Technology;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -33,13 +34,13 @@ final class StockReadout {
     final int occupied,extra;
     final int[] perLot;
     final int lots,next,batches;
-    final int watts,stored,module,progress,tank;
+    final int watts,stored,module,progress,tank,percent,seconds;
     final long cost,remaining;
     final String liquid;
     final boolean wrongLiquid,blocked;
     final Layout layout;
     final int state;
-    final boolean fixed;
+    final boolean fixed,started,queued;
 
     private static String tankName(ContainerData d,int id,int amount){
         if(amount==0)return "空";
@@ -51,10 +52,16 @@ final class StockReadout {
         var d=menu.data;
         fixed=d.get(0)>=0;
         state=Math.clamp(d.get(2),0,PlantEntity.STATES.length-1);
-        var batch=BatchReading.read(job,d);
+        started=d.get(24)>0;
+        queued=started&&fixed&&d.get(0)!=d.get(1);
+        var batch=queued&&job!=null
+                ?new BatchReading(Technology.rates(job,d.get(14),d.get(16)>0,d.get(17)),0)
+                :BatchReading.read(job,d);
         progress=batch.progress();
+        percent=batch.percent();
+        seconds=Math.ceilDiv(Math.max(0,batch.rate().ticks()-progress),batch.rate().step()*20);
         stored=(d.get(4)&65535)|((d.get(5)&65535)<<16);
-        watts=batch.rate().watts();module=d.get(14);tank=d.get(7);
+        watts=batch.rate().watts();module=d.get(progress>0?BatchReading.MODULE:14);tank=d.get(7);
         liquid=tankName(d,9,tank);
         cost=batch.cost();
         remaining=batch.remaining();
@@ -96,7 +103,9 @@ final class StockReadout {
         }
         lots=BatchStock.lots(needs,perLot,ProductionPlan.ARK_LOTS);
         next=Math.min(lots+1,ProductionPlan.ARK_LOTS);
-        batches=BatchStock.batches(needs);
+        // Keep the real starter count visible, but a present starter can serve every batch.
+        boolean planted=job!=null&&job.inputs.length>0&&job.retains(job.inputs[0])&&needs[0].missing()==0;
+        batches=BatchStock.batches(planted?java.util.Arrays.copyOfRange(needs,1,needs.length):needs);
 
         int m=job==null?0:job.outputs.length+job.produce.length;
         products=new Part[m];outlets=new Outlet[m];occupiedBy=new String[m];
@@ -106,7 +115,7 @@ final class StockReadout {
             products[k]=Part.of(a,false);
             occupiedBy[k]=slot.isEmpty()?"空":slot.getHoverName().getString();
             outlets[k]=new Outlet(slot.getCount(),slot.isEmpty()?products[k].icon().getMaxStackSize():slot.getMaxStackSize(),
-                    a.count,!slot.isEmpty()&&!slot.is(a.item()));
+                    a.count,!slot.isEmpty()&&(!slot.is(a.item())||!slot.getComponentsPatch().isEmpty()));
             k++;
         }
         if(job!=null)for(var a:job.produce){
@@ -131,6 +140,6 @@ final class StockReadout {
         var part=parts[row];
         var names=new StringJoiner("  ");
         for(int i=0;i<SLOTS;i++)if(slots[i].is(part.icon.getItem()))names.add((i+1)+"号×"+slots[i].getCount());
-        return names.length()==0?"尚未入槽":names.toString();
+        return names.length()==0?"还没放进来":names.toString();
     }
 }

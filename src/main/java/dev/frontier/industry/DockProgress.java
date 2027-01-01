@@ -12,8 +12,8 @@ import static dev.frontier.industry.Dashboard.*;
 import static dev.frontier.industry.ProductionPlan.ARK_LOTS;
 
 /**
- * A projection of the open menu. The four marks are existing stock, not four
- * transfers: PlantEntity leaves the inputs intact until the one final commit.
+ * A projection of the open menu. The four marks measure unspent stock.
+ * The current ship has already consumed its parts at the first powered step.
  * Nothing here reserves items, changes a recipe or looks through an unloaded hatch.
  */
 final class DockProgress {
@@ -76,11 +76,8 @@ final class DockProgress {
     int missing(int row){return view.needs[row].missingAt(view.perLot[row]*view.next);}
     int waterDeficit(){return view.needs[view.perLot.length].missing();}
     int productCount(){return view.outlets[0].mismatch()?0:view.outlets[0].occupied();}
-    int percent(){return Math.clamp(100*view.progress/recipe.ticks,0,100);}
-    int seconds(){
-        int rate=view.module==1?2:1;
-        return Math.ceilDiv(Math.max(0,recipe.ticks-view.progress),rate*20);
-    }
+    int percent(){return view.percent;}
+    int seconds(){return view.seconds;}
     boolean inFlight(){return !preview&&view.progress>0;}
     boolean completed(){return completeFor>0&&!inFlight();}
     /** Number of solid types short of the next shared threshold, not units. */
@@ -98,31 +95,32 @@ final class DockProgress {
     String headline(){
         if(completed())return "方舟完工";
         if(inFlight())return "总装 "+percent()+"%";
-        if(changedFor>0&&oldLots<view.lots)return "第 "+view.lots+" 轮齐套";
-        if(changedFor>0&&view.lots<oldLots)return "余料 "+view.lots+"/"+ARK_LOTS;
-        if(productCount()>0&&view.lots<ARK_LOTS)return "方舟在槽 ×"+productCount();
-        if(preview)return "船坞预览";
-        if(view.lots==ARK_LOTS)return "四轮齐套";
+        if(changedFor>0&&oldLots<view.lots)return "第 "+view.lots+" 轮备齐";
+        if(changedFor>0&&view.lots<oldLots)return "剩料 "+view.lots+"/"+ARK_LOTS;
+        if(productCount()>0&&view.lots<ARK_LOTS)return "方舟待取 ×"+productCount();
+        if(preview)return "方舟预览";
+        if(view.lots==ARK_LOTS)return "四轮备齐";
         return "备件 "+view.lots+"/"+ARK_LOTS;
     }
     String activity(){
-        if(completed())return productCount()>0?"完工 · 成品在槽":"完工 · 出口已空";
-        if(inFlight())return "在制 "+percent()+"% · 余 "+seconds()+" 秒";
+        if(completed())return productCount()>0?"完工，请取成品":"完工，成品已取走";
+        if(inFlight())return "总装 "+percent()+"%"+(view.state==1?" · 还剩 "+seconds()+" 秒":"");
         if(changedFor>0||view.lots==ARK_LOTS)return headline();
-        return "至 "+view.next+"/"+ARK_LOTS+" 缺 "+missingTypes()+" 种";
+        return "第 "+view.next+"/"+ARK_LOTS+" 轮缺 "+missingTypes()+" 种零件";
     }
     String state(){
+        if(inFlight())return PlantEntity.STATES[view.state];
         if(view.state==4||view.state==5||view.state==8)return PlantEntity.STATES[view.state];
-        if(jammed())return view.extra>0?"清理无关物料":"合并同类堆";
-        if(view.blocked)return "请腾空产物槽";
-        if(completed())return "余料 "+view.lots+"/"+ARK_LOTS;
-        if(preview)return "未匹配 · 仅预览";
-        if(view.wrongLiquid)return "请先排错液";
+        if(jammed())return view.extra>0?"清掉多余材料":"把同类叠一起";
+        if(view.blocked)return "请取走产物";
+        if(completed())return "剩料 "+view.lots+"/"+ARK_LOTS;
+        if(preview)return "没选工艺，仅预览";
+        if(view.wrongLiquid)return "请放掉错误液体";
         if(view.lots==ARK_LOTS&&waterDeficit()>0)return "缺水 "+waterDeficit()+" mB";
         return PlantEntity.STATES[view.state];
     }
     int stateColor(){
-        if(jammed()||view.blocked||view.wrongLiquid||view.state>=2)return ALERT;
+        if(view.state>=2||!inFlight()&&(jammed()||view.blocked||view.wrongLiquid))return ALERT;
         if(completed()||view.state==1)return MINT;
         return preview?GOLD:SUB;
     }
@@ -136,17 +134,17 @@ final class DockProgress {
     }
     List<Component> hints(){
         var lines=new ArrayList<Component>();
-        lines.add(Component.literal("§6船坞备料 · "+activity()));
-        if(preview)lines.add(Component.literal("§e仅预览。请在左上角固定方舟工艺。"));
-        lines.add(Component.literal("六种备件齐套 "+view.lots+"/"+ARK_LOTS+"  ·  "+state()));
+        lines.add(Component.literal("§6方舟备料 · "+activity()));
+        if(preview)lines.add(Component.literal("§e现在只是预览。请点左上角选方舟工艺。"));
+        lines.add(Component.literal((inFlight()?"下批备件 ":"备件 ")+view.lots+"/"+ARK_LOTS+"  ·  "+state()));
         if(view.lots<ARK_LOTS){
             for(int r=0;r<view.perLot.length;r++)if(missing(r)>0)
                 lines.add(Component.literal("  "+view.parts[r].name()+"  §e+"+missing(r)));
         }
-        lines.add(Component.literal("§b尚缺水 "+waterDeficit()+" mB  ·  "+view.watts+" FE/t"));
-        lines.add(Component.literal("§7四轮按机内现存量计算，完工才扣料。"));
+        lines.add(Component.literal("§b还缺水 "+waterDeficit()+" mB  ·  "+view.watts+" FE/t"));
+        lines.add(Component.literal("§7开工时扣除零件和水，余料随时可取。"));
         lines.add(Component.literal("§7本机全部工艺共完成 "+Integer.toUnsignedString(batches)+" 批"));
-        lines.add(Component.literal("§a点击查看六路明细"));
+        lines.add(Component.literal("§a点击查看六种零件明细"));
         return lines;
     }
 }

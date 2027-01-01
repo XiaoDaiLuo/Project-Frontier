@@ -1,5 +1,6 @@
 package dev.frontier.sky;
 
+import dev.frontier.core.IndustryLedger;
 import dev.frontier.grid.ClaimAccess;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
@@ -23,14 +24,14 @@ final class SkySite {
     static final int RADIUS=34, HEIGHT=57, BATCH=32;
     static final int OK=0,NO_WORLD=1,NO_SUPPORT=2,UNLOADED=3,NO_RIGHTS=4,OCCUPIED=5,ENTITY=6,
         DENIED=7,NO_CREW=8,BROKEN=9,MISSING_DOCK=10,CHANGED=11,DELIVERY=12,BAD_HEIGHT=13,BAD_BORDER=14;
-    static final String[] FAULT={"施工区域可用","请选择主世界的天空","中控台下方需要实心支撑","区块尚未全部加载",
-        "检查领地归属与团队权限","有方块挡住结构","有人或生物挡住施工","放置被其他模组拦截","请队员回到工地",
-        "结构受损，请点修复","操作港未就绪","交互期间现场发生变化","请补齐下一组物资","顶部超出世界高度","超出世界边界"};
+    static final String[] FAULT={"施工区域可用","请在主世界露天处建造","中控台下方需要实心支撑","区块尚未全部加载",
+        "请检查领地归属和队伍权限","有方块挡住结构","有人或生物挡住施工","放置被其他模组拦截","请队员回到工地",
+        "结构受损，请点修复","操作港还没准备好","操作时现场发生了变化","请补齐下一组物资","顶部超出世界高度","超出世界边界"};
     static final boolean HAS_CLAIMS=ModList.get().isLoaded("ftbchunks"),HAS_TEAMS=ModList.get().isLoaded("ftbteams");
     record Problem(int code,BlockPos pos,int count) {
         boolean good(){return code==OK;}
         String text(){
-            if(good())return "§a净空通过 · 建筑宽 69 格，高 57 格，八座港的面板朝南。";
+            if(good())return "§a空间够用。建筑宽 69 格、高 57 格，八座港的面板朝南。";
             return "§e"+reason(code)+" · "+pos.toShortString()+(count>1?" 等 "+count+" 处":"");
         }
     }
@@ -76,7 +77,7 @@ final class SkySite {
             var api=FTBTeamsAPI.api();
             if(!api.isManagerLoaded())return null;
             var t=api.getManager().getTeamForPlayer(p);
-            return t.filter(x->!x.isPlayerTeam()).map(x->x.getId()).orElse(p.getUUID());
+            return IndustryLedger.holder(t.map(x->x.getId()).orElse(p.getUUID()));
         }
         static boolean owns(ServerLevel w,BlockPos at,UUID id){
             var api=FTBChunksAPI.api();
@@ -84,7 +85,7 @@ final class SkySite {
             var c=api.getManager().getChunk(new ChunkDimPos(w,at));
             if(c==null)return true;
             var t=c.getTeamData().getTeam();
-            return t!=null&&id.equals(t.getId());
+            return t!=null&&IndustryLedger.same(id,t.getId());
         }
     }
     static List<BlockPos> region(BlockPos center){

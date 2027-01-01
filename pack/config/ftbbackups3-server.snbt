@@ -1,0 +1,20 @@
+{
+	# 有人游玩时每小时保存世界。备份轮换与停服时的手动备份分开。
+	auto: true
+	backup_timer: 60
+	only_if_players_online: true
+	force_on_shutdown: false
+	backups_to_keep: 8
+	max_total_size: "20 GB"
+	compression_level: 1
+	notify_admins_only: true
+	display_file_size: false
+
+	# 保留 FTB 的锁文件排除规则，跳过可重建的单人远景数据库。
+	excluded_files: [
+		"glob:*.neoforge-tmp"
+		"glob:session.lock"
+		"glob:DistantHorizons.sqlite"
+		"glob:DistantHorizons.sqlite-*"
+	]
+}

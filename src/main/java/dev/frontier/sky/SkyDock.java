@@ -44,6 +44,20 @@ public final class SkyDock extends BlockEntity {
     }
 
     @Nullable BlockPos center() { return center; }
+    /** Address-only view for the ticket allocator. No call here may wake the controller. */
+    public java.util.List<BlockPos> powerFootprint() {
+        if (center == null || project == null || !matches(center, sector) || !attached()) return java.util.List.of();
+        var world = (ServerLevel)level;
+        if (world.hasChunkAt(center) && SkyCore.live(world, center, project) == null) return java.util.List.of();
+        return SkySite.region(center);
+    }
+    @Nullable public UUID powerOwner() {
+        if (center == null || project == null || !matches(center, sector) || !attached()) return null;
+        var world = (ServerLevel)level;
+        if (!world.hasChunkAt(center)) return null;
+        var core = SkyCore.live(world, center, project);
+        return core == null ? dev.frontier.core.IndustryLedger.UNKNOWN_CLAIM : core.gridTeam();
+    }
     @Nullable UUID projectId() { return project; }
     int sector() { return sector; }
     int tier() { return tier; }

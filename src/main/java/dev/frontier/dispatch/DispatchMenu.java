@@ -14,7 +14,8 @@ import org.jetbrains.annotations.Nullable;
 public final class DispatchMenu extends AbstractContainerMenu {
     private static final int CONTRACT = 0, PHASE = 1, DONE = 2, ON_TIME = 3, TICKS = 4;
     private static final int A = 5, B = 6, FLUID = 7, LOW = 8, HIGH = 9, CONFIRM = 10, RECORDS = 11;
-    private final SimpleContainerData data = new SimpleContainerData(RECORDS + Charter.ALL.size());
+    private static final int WAITING_CHUNKS = RECORDS + Charter.ALL.size();
+    private final SimpleContainerData data = new SimpleContainerData(WAITING_CHUNKS + 1);
     @Nullable private final DispatchBoard board;
     private final Player viewer;
     private final BlockPos pos;
@@ -42,6 +43,8 @@ public final class DispatchMenu extends AbstractContainerMenu {
     public BlockPos pos() { return pos; }
     public int contract() { return board == null ? data.get(CONTRACT) - 1 : board.contract(); }
     public int phase() { return board == null ? data.get(PHASE) : board.phase(); }
+    // sampleSignal() leaves signalDirty set when its two-block probe crosses an unloaded chunk.
+    public boolean waitingChunks() { return board == null ? data.get(WAITING_CHUNKS)!=0 : phase()==3 && board.signalDirty; }
     public int rounds() { return board == null ? data.get(DONE) : board.rounds(); }
     public int punctual() { return board == null ? data.get(ON_TIME) : board.punctual(); }
     public int ticks() { return board == null ? data.get(TICKS) : board.ticks(); }
@@ -63,6 +66,7 @@ public final class DispatchMenu extends AbstractContainerMenu {
         viewedEpoch = board.epoch();
         data.set(CONTRACT, contract() + 1);
         data.set(PHASE, phase());
+        data.set(WAITING_CHUNKS, waitingChunks()?1:0);
         data.set(DONE, rounds());
         data.set(ON_TIME, punctual());
         data.set(TICKS, ticks());

@@ -1,5 +1,6 @@
 package dev.frontier.rail;
 
+import dev.frontier.core.IndustryLedger;
 import com.mojang.logging.LogUtils;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
@@ -66,9 +67,10 @@ final class FreightPass {
         var data = cart.getPersistentData();
         if (!data.contains(KEY)) return false;
         var pass = data.getCompound(KEY);
+        var here = owner(world, dock);
         return pass.hasUUID("Team") && pass.contains("Origin")
             && world.dimension().location().toString().equals(pass.getString("Dimension"))
-            && pass.getUUID("Team").equals(owner(world, dock))
+            && (pass.getUUID("Team").equals(here) || IndustryLedger.same(pass.getUUID("Team"), here))
             && ClaimAccess.sameClaim(world, dock, BlockPos.of(pass.getLong("Origin")));
     }
 

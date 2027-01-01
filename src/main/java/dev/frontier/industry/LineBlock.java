@@ -98,7 +98,7 @@ public class LineBlock extends Block implements EntityBlock {
                 }
                 Direction face=player.isShiftKeyDown()?s.getValue(FACE).getOpposite():hit.getDirection();
                 if(pump&&face==Direction.DOWN){
-                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§e泵底用于取水，出水口请朝侧面或上方。"),true);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("§e取水泵从底部抽水，出水管请接侧面或顶部。"),true);
                     return ItemInteractionResult.sidedSuccess(false);
                 }
                 w.setBlock(p,s.setValue(FACE,face),3);

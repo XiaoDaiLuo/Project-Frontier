@@ -70,7 +70,7 @@ public final class DispatchBlock extends Block implements EntityBlock {
             var ticket = DispatchArchive.ticket(ctx.getItemInHand());
             if (ticket != null && (player == null || !DispatchArchive.get(world).contains(ticket))) {
                 if (player != null) player.displayClientMessage(
-                    Component.literal("§e本存档中没有这份封存记录，或它已经恢复。"), true);
+                    Component.literal("§e这个存档里没有这份保存的进度，或者已经恢复过了。"), true);
                 return null;
             }
         }
@@ -112,8 +112,8 @@ public final class DispatchBlock extends Block implements EntityBlock {
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context,
             List<Component> lines, TooltipFlag flag) {
         if (DispatchArchive.ticket(stack) != null)
-            lines.add(Component.literal("§6已封存 · 在原存档放置一次，恢复进度与纪录。"));
-        lines.add(Component.literal("§b右击选择合同。确认后六面收货，每轮 30 秒。"));
-        lines.add(Component.literal("§7红石暂停计时和收货。用镐拆下可封存进度。"));
+            lines.add(Component.literal("§6带有保存的进度：在原来的存档里放下一次即可恢复进度和纪录。"));
+        lines.add(Component.literal("§b右击选择合同。确认后从六个面自动收货，每轮 30 秒。"));
+        lines.add(Component.literal("§7红石信号会暂停计时和收货。用镐拆下可保留进度。"));
     }
 }

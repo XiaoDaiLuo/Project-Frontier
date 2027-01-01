@@ -77,7 +77,7 @@ final class Construction {
     private static final String MIRRORED = "mirrored";
     static final int VOLUME = 5 * 5 * 3;
     private static final Set<String> PROCESS_PLANTS = Set.of("roller","kiln","loom","retort","refinery",
-            "weaver","collider","uplink","quench");
+            "weaver","collider","uplink","quench","greenhouse");
     private static final java.util.regex.Pattern PROCESS_FORMAT = java.util.regex.Pattern.compile("[0-9a-f]{64}");
 
     private static boolean supportsProcess(Block block) {
@@ -342,7 +342,7 @@ final class Construction {
                 if (staircase && (i&1)==1) facing=Direction.UP;
                 if (track && (staircase || mode==Mode.LINE) && !cells.isEmpty() &&
                         level instanceof net.minecraft.server.level.ServerLevel server &&
-                        !ClaimAccess.sameClaim(server,cells.getLast().pos(),p)) crossesBoundary=true;
+                        !ClaimAccess.canLink(player,cells.getLast().pos(),p)) crossesBoundary=true;
                 Cell cell = new Cell(p, material, facing, test(player, p, material, facing, false, available, source));
                 if (mode == Mode.PIER) {
                     if (cell.flag()==Flag.OCCUPIED || cell.flag()==Flag.MATCHED && (!resuming || extending)) break outer;
@@ -391,7 +391,7 @@ final class Construction {
         if (!p.hasInfiniteMaterials()) {
             if (source == 2 && p instanceof ServerPlayer sp) {
                 var team = IndustryLedger.team(sp);
-                if (team == null || !team.equals(IndustryLedger.claim(sp.serverLevel(),pos)))
+                if (team == null || !IndustryLedger.owns(sp.serverLevel(),pos,team))
                     return Flag.OCCUPIED;
             }
             int left = available.getOrDefault(block.asItem(), 0);

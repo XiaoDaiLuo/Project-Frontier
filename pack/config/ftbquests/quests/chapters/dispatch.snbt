@@ -70,7 +70,7 @@
 			text_on_image: true
 			text_shadow: false
 			text_inset: 5
-			click_action: "open_quest:15425D76A725E901"
+			click_action: "open_quest:36804DA69367ADE3"
 		}
 		{
 			id: "5F2589922E3B1602"
@@ -83,7 +83,7 @@
 			text_on_image: true
 			text_shadow: false
 			text_inset: 18
-			click_action: "open_quest:15425D76A725E901"
+			click_action: "open_quest:36804DA69367ADE3"
 		}
 	]
 	quests: [
@@ -439,92 +439,6 @@
 					0.0d
 					3.2d
 					0.0d
-				]
-			}
-		}
-		{
-			id: "15425D76A725E901"
-			x: 4.8d
-			y: 0.0d
-			size: 1.24d
-			shape: "gear"
-			icon: { id: "frontier:seal_orbit" }
-			dependencies: [
-				"3BEA3E55F2ECAFF6"
-				"609521B129EB2385"
-				"6A984E57363188D6"
-				"06AD5685B3F394A9"
-				"6398154F74115B08"
-				"3DE7F6AC1BD46A73"
-				"0EE91D04B7660F1F"
-				"13FCE58349431516"
-			]
-			progression_mode: "linear"
-			tasks: [
-				{
-					id: "7FAF7146DBAA30BE"
-					disable_toast: true
-					type: "checkmark"
-				}
-			]
-			rewards: [
-				{
-					id: "4F4A44631C54AFA8"
-					type: "xp"
-					xp: 100
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-			dep_control_pts: {
-				3BEA3E55F2ECAFF6: [
-					-1.6d
-					-3.45d
-					4.8d
-					-3.45d
-				]
-				609521B129EB2385: [
-					-1.6d
-					3.45d
-					4.8d
-					3.45d
-				]
-				6A984E57363188D6: [
-					0.0d
-					-3.19d
-					4.8d
-					-3.19d
-				]
-				06AD5685B3F394A9: [
-					0.0d
-					3.19d
-					4.8d
-					3.19d
-				]
-				6398154F74115B08: [
-					1.6d
-					-2.93d
-					4.8d
-					-2.93d
-				]
-				3DE7F6AC1BD46A73: [
-					1.6d
-					2.93d
-					4.8d
-					2.93d
-				]
-				0EE91D04B7660F1F: [
-					3.2d
-					-2.67d
-					4.8d
-					-2.67d
-				]
-				13FCE58349431516: [
-					3.2d
-					2.67d
-					4.8d
-					2.67d
 				]
 			}
 		}

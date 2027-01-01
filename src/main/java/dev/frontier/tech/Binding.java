@@ -15,16 +15,19 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A land change needs an on-site renewal. Changing team also needs a durable transfer receipt. */
+/**
+ * Machines installed on team land belong to that land. Wilderness installations follow their builder
+ * through changes of party. Enclosing one with another team's claim blocks it without transferring it.
+ */
 public final class Binding {
     private final BlockEntity owner;
     private final List<BlockPos> offsets;
     private UUID team;
-    private UUID operator;
     private long epoch;
     private BlockPos[] chunks;
     private BlockState footprint;
     private long[] claims = new long[0];
+    private boolean personal;
     private boolean invalid;
 
     public Binding(BlockEntity owner) { this(owner, List.of()); }
@@ -35,6 +38,7 @@ public final class Binding {
     public UUID team() { return team; }
     public long epoch() { return epoch; }
     public boolean claimed() { return claims.length > 0 && claims[0] > 0; }
+    public boolean personal() { return personal; }
     private Iterable<BlockPos> parts(BlockState state) {
         return Mill.states(Mill.key(state), owner.getBlockPos(), Mill.facing(state), false, Mill.mirrored(state)).keySet();
     }
@@ -57,14 +61,55 @@ public final class Binding {
     }
 
     private boolean identity(ServerLevel level) {
-        return !owner.isRemoved() && team != null && !invalid && IndustryLedger.active(level.getServer(), team)
-                && epoch > 0 && IndustryLedger.epoch(level.getServer(), team) == epoch;
+        return !owner.isRemoved() && team != null && !invalid && IndustryLedger.active(level.getServer(), team);
+    }
+
+    /** Take the current land into account. False while a part is unloaded, unverifiable or on foreign ground. */
+    private boolean adopt(ServerLevel level) {
+        if (team == null || invalid || owner.isRemoved()) return false;
+        var positions = occupied();
+        long[] current = new long[positions.length];
+        UUID land = null;
+        for (int i = 0; i < positions.length; ++i) {
+            if (!level.hasChunkAt(positions[i])) return false;
+            UUID claim = IndustryLedger.claim(level, positions[i]);
+            if (claim == null) continue;
+            if (IndustryLedger.UNKNOWN_CLAIM.equals(claim) || land != null && !IndustryLedger.same(land,claim)) return false;
+            land = claim;
+            if ((current[i] = IndustryLedger.claimEpoch(level, positions[i])) <= 0) return false;
+        }
+        if (!personal && current[0] == 0) {
+            // A released claim no longer speaks for the builder. Legacy records without a builder
+            // keep their existing registration. Never let a claimed corner take the unclaimed core.
+            UUID builder = IndustryLedger.placer(owner);
+            if (builder != null && !builder.equals(team)) register(level, builder);
+        }
+        if (land != null && !IndustryLedger.same(team, land)) {
+            // Claiming a corner stops a machine that reaches into it. It does not hand the machine over.
+            if (personal || current[0] == 0) return false;
+            register(level, land);
+        }
+        if (!java.util.Arrays.equals(current, claims)) {
+            claims = current;
+            owner.setChanged();
+        }
+        return true;
+    }
+
+    private void register(ServerLevel level, UUID who) {
+        team = who;
+        epoch = IndustryLedger.epoch(level.getServer(), who);
+        owner.setChanged();
     }
 
     /** For a base machine, absence of a team system must not disable pre-research gameplay. */
     public boolean canManageInventory(ServerPlayer player) {
-        return owner.getLevel() == player.serverLevel() && !invalid && !owner.isRemoved()
-                && (team == null || identity(player.serverLevel()) && IndustryLedger.member(player, team));
+        if (owner.getLevel() != player.serverLevel() || invalid || owner.isRemoved()) return false;
+        if (team == null) {
+            UUID builder = IndustryLedger.placer(owner);
+            return builder == null || IndustryLedger.member(player, IndustryLedger.deviceOwner(player.serverLevel(), owner.getBlockPos()));
+        }
+        return adopt(player.serverLevel()) && identity(player.serverLevel()) && IndustryLedger.member(player, team);
     }
 
     boolean canDismantle(ServerPlayer player) {
@@ -77,7 +122,7 @@ public final class Binding {
         for (BlockPos cell : offsets.isEmpty() ? occupied() : new BlockPos[]{pos}) {
             if (!level.hasChunkAt(cell)) return false;
             UUID claim = IndustryLedger.claim(level, cell);
-            if (claim != null && !team.equals(claim)) return false;
+            if (claim != null && !IndustryLedger.same(team, claim)) return false;
         }
         return true;
     }
@@ -90,10 +135,8 @@ public final class Binding {
                 || level.getBlockEntity(pos) != owner || !Mill.permits(player, pos, state)
                 || RemoteWorks.managed(level, pos)) return false;
         UUID who = IndustryLedger.team(player);
-        if (who == null) return team == null;
-        boolean transferred = team != null && (!team.equals(who) || epoch != IndustryLedger.epoch(level.getServer(), who));
-        if (transferred && (!Mill.near(player, pos, state, 2) || !IndustryLedger.successor(player, team, epoch)))
-            return false;
+        if (who == null) return team == null && IndustryLedger.placer(owner) == null;
+        boolean transferred = team != null && !IndustryLedger.same(team, who);
         for (BlockPos offset : offsets) {
             BlockPos cell = pos.offset(offset);
             if (!ClaimAccess.canEdit(player, cell) || RemoteWorks.managed(level, cell)) return false;
@@ -103,45 +146,26 @@ public final class Binding {
             if (transferred) for (var cell : parts(state))
                 if (RemoteWorks.managed(level, cell)) return false;
         }
-        var positions = occupied();
-        long[] current = new long[positions.length];
-        boolean wild = false;
-        for (int i = 0; i < positions.length; ++i) {
-            UUID claim = IndustryLedger.claim(level, positions[i]);
-            if (claim != null && !claim.equals(who)) return false;
-            if (i == 0) wild = claim == null;
-            if (wild != (claim == null)) return false;
-            if (!wild && (current[i] = IndustryLedger.claimEpoch(level, positions[i])) <= 0) return false;
+        boolean wild = IndustryLedger.claim(level, pos) == null;
+        for (BlockPos cell : occupied()) {
+            UUID claim = IndustryLedger.claim(level, cell);
+            if (claim != null && !IndustryLedger.same(who, claim)) return false;
         }
-        if (team == null || transferred || !java.util.Arrays.equals(current, claims)) {
-            boolean renewed = team != null;
-            long generation = IndustryLedger.epoch(level.getServer(), who);
-            if (generation <= 0) return false;
-            team = who;
-            epoch = generation;
-            claims = current;
-            owner.setChanged();
-            if (renewed) player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    transferred ? "已核实整账迁入凭据，设备由本队继受" : "已按当前机身占地重新授权"), true);
+        // Nobody may walk off with another player's machine in the wilderness.
+        if (transferred && (personal || wild && !IndustryLedger.same(IndustryLedger.placer(owner), who))) return false;
+        if (team == null) {
+            IndustryLedger.stamp(owner, player);
+            personal = IndustryLedger.personal(owner);
+            UUID registration = personal || wild ? IndustryLedger.placer(owner) : who;
+            if (!IndustryLedger.same(registration, who)) return false;
+            register(level, registration);
         }
-        operator = wild ? player.getUUID() : null;
-        return true;
+        return adopt(level) && IndustryLedger.same(team, who);
     }
 
     /** Called again inside the server's accounting path. Never load a neighbouring chunk. */
     public boolean territory() {
-        if (!(owner.getLevel() instanceof ServerLevel level) || !identity(level)) return false;
-        BlockPos[] positions = occupied();
-        if (claims.length != positions.length) return false;
-        for (int i = 0; i < positions.length; ++i) {
-            BlockPos pos = positions[i];
-            if (!level.hasChunkAt(pos)) return false;
-            UUID claim = IndustryLedger.claim(level, pos);
-            if (claimed()) {
-                if (!team.equals(claim) || claims[i] <= 0 || claims[i] != IndustryLedger.claimEpoch(level, pos)) return false;
-            } else if (claim != null || claims[i] != 0) return false;
-        }
-        return true;
+        return owner.getLevel() instanceof ServerLevel level && adopt(level) && identity(level);
     }
 
     public boolean running() {
@@ -150,19 +174,8 @@ public final class Binding {
         return IndustryLedger.online(level.getServer(), team);
     }
 
-    /** Wilderness trials require a local operator. Ordinary production follows real block ticking. */
-    public boolean attended() {
-        if (claimed()) return true;
-        if (operator == null) return false;
-        ServerLevel level = (ServerLevel) owner.getLevel();
-        BlockPos pos = owner.getBlockPos();
-        var p = level.getServer().getPlayerList().getPlayer(operator);
-        if (p != null && p.serverLevel() == level && pos.distToCenterSqr(p.position()) <= 64 && p.isAlive()
-                && IndustryLedger.member(p, team) && ClaimAccess.canEdit(p, pos)) return true;
-        // A wilderness trial must be explicitly resumed on site after leaving or reloading.
-        operator = null;
-        return false;
-    }
+    /** Kept for older integrations. Running an unlocked machine never requires a nearby operator. */
+    public boolean attended() { return running(); }
 
     public boolean transfer() {
         return !owner.isRemoved() && !invalid && (team == null || running());
@@ -173,15 +186,17 @@ public final class Binding {
             data.putUUID("TechTeam", team);
             data.putLong("TechEpoch", epoch);
             data.putLongArray("TechClaims", claims);
+            data.putBoolean("TechPersonal", personal);
         }
         if (invalid) data.putBoolean("TechInvalid", true);
     }
 
     public void load(CompoundTag data) {
-        operator = null;
         team = data.hasUUID("TechTeam") ? data.getUUID("TechTeam") : null;
         epoch = data.getLong("TechEpoch");
         claims = data.getLongArray("TechClaims");
+        personal = data.contains("TechPersonal") ? data.getBoolean("TechPersonal")
+                : team != null && claims.length > 0 && claims[0] == 0;
         chunks = null;
         invalid = data.getBoolean("TechInvalid") || team == null && (data.contains("TechTeam") || epoch != 0)
                 || team != null && epoch <= 0;

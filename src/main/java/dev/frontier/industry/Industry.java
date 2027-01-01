@@ -112,7 +112,8 @@ public final class Industry {
         int n=be instanceof PlantEntity machine?machine.storedLiquid():be instanceof LineEntity line?line.storedLiquid():0;
         if(n<=0)return;
         event.setCanceled(true);
-        sp.displayClientMessage(Component.literal("§e还剩 "+n+" mB 液体。请先用便携液罐回收，或潜行拆除并丢弃余液。"),true);
+        sp.displayClientMessage(be instanceof PlantEntity machine ? machine.liquidWarning() :
+                Component.literal("§e机器里还剩 "+n+" mB 液体。请先用便携液罐抽走，或潜行拆除（液体会丢掉）。"),true);
     }
     private static void validate(FMLCommonSetupEvent event) {
         event.enqueueWork(()->Catalog.DATA.recipes.forEach(Catalog.Process::validate));
@@ -135,12 +136,16 @@ public final class Industry {
         BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("ftbquests:book")).ifPresent(book->{
             var stack=new ItemStack(book);
             if(!p.getInventory().contains(stack)&&!p.addItem(stack))p.drop(stack,false);
+            p.sendSystemMessage(Component.literal("§6拓境工业 §f右击任务书或按 ")
+                .append(Component.keybind("key.ftbquests.quests").withColor(0xffdd55))
+                .append("§f，点「开局必读」的勾，领取面包、火把和树苗。"));
         });
-        p.sendSystemMessage(Component.literal("§6◆ 拓境工业 §f第一班次  §7/  §b打开任务书 §7· §f先领报到奖励。用 2 块石料、木棍和煤炭或木炭做勘探仪。圆石、安山岩、花岗岩、闪长岩可混用。"));
-        p.sendSystemMessage(Component.literal("§7组队后再提交团队工程。空手按 ").append(Component.keybind("key.ftbchunks.map").withColor(0xffdd55))
-            .append(" §7查看地图，手持整机按 ").append(Component.keybind("key.frontier.mirror").withColor(0xffdd55))
-            .append(" §7左右镜像。§e/ftbteams party create 队名 §7创建队伍。"));
-        p.sendSystemMessage(Component.literal("§7按 §eH §7看图解（第 4 节双点铺带），§eJ §7规划产线，§e/frontier site §7预选厂区。确认后使用 §e/frontier site travel §7迁入。"));
+        p.sendSystemMessage(Component.literal("§7先做工作台和石镐，再做勘探仪找矿。按 ")
+            .append(Component.keybind("key.frontier.guide").withColor(0xffdd55))
+            .append(" §7看装配，按 ").append(Component.keybind("key.frontier.plan").withColor(0xffdd55))
+            .append(" §7查用料和科研。"));
+        if(p.serverLevel().getServer().isDedicatedServer()||p.serverLevel().getServer().getPlayerCount()>1)
+            p.sendSystemMessage(Component.literal("§7一起建厂可先组队，再用 §e/frontier site §7查看营地。详见任务书「联机先选营地」。"));
         tag.putBoolean("frontier:intro",true);p.getPersistentData().put(Player.PERSISTED_NBT_TAG,tag);
     }
 }

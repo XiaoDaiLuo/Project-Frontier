@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,7 +50,7 @@ final class Control {
     private static void breaking(BlockEvent.BreakEvent e) {
         if (e.getLevel() instanceof ServerLevel level && RemoteWorks.managed(level,e.getPos())) {
             e.setCanceled(true);
-            e.getPlayer().displayClientMessage(Component.literal("§e分厂已锁定，先在现场停机交还"),true);
+            e.getPlayer().displayClientMessage(Component.literal("§e这台设备正在托管，要先到现场停止托管"),true);
         }
     }
     private static void blast(ExplosionEvent.Detonate e) {
@@ -84,7 +85,7 @@ final class Control {
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
         try {
             if (unit != null) {
-                check(IndustryLedger.member(player,unit.team) && b.control.mayView(unit),"已封存");
+                check(IndustryLedger.member(player,unit.team) && b.control.mayView(unit),"已锁定");
                 info(player,unit);
                 if (!IndustryLedger.manager(player,unit.team)) return;
             }
@@ -93,16 +94,15 @@ final class Control {
     }
 
     private boolean mayView(Unit u) {
-        if (u.page.getLong("Epoch") != IndustryLedger.epoch(book.server,u.team)) return false;
         for (var chunk : u.claims.keySet()) {
-            if (!u.team.equals(IndustryLedger.claim(book.world,new ChunkPos(chunk).getWorldPosition()))) return false;
+            if (!IndustryLedger.owns(book.world,new ChunkPos(chunk).getWorldPosition(),u.team)) return false;
         }
         return true;
     }
 
     private static void commands(RegisterCommandsEvent e) {
         var root = Commands.literal("factory");
-        root.executes(ctx -> command(ctx.getSource().getPlayerOrException(),"status",null));
+        root.executes(ctx -> command(ctx.getSource().getPlayerOrException(),"overview",null));
         for (String name : List.of("status","stop")) root.then(Commands.literal(name)
                 .executes(ctx -> command(ctx.getSource().getPlayerOrException(),name,null)));
         for (String name : List.of("preview","take","return","pause","resume","renew"))
@@ -117,18 +117,18 @@ final class Control {
         if (b == null) return 0;
         try {
             UUID team = IndustryLedger.team(p);
-            check(team != null && IndustryLedger.active(b.server,team),"无法核对队伍");
+            check(team != null && IndustryLedger.active(b.server,team),"无法确认你的队伍");
             if (nonce == null) {
-                b.control.overview(p,team,op.equals("stop")); return 1;
+                b.control.overview(p,team,op); return 1;
             }
             Selection selection = b.control.selections.get(p.getUUID());
-            check(selection != null && selection.nonce.equals(nonce) && selection.team.equals(team),
-                    "预览过期，请在现场重新点选");
+            check(selection != null && selection.nonce.equals(nonce) && IndustryLedger.same(selection.team,team),
+                    "检查结果过期了，请到现场重新点选");
             b.control.selections.remove(p.getUUID());
             b.control.current(p,selection);
             if (op.equals("preview")) b.control.preview(p,selection.click,true);
             else {
-                check(selection.managed != op.equals("take"),"登记状态不符");
+                check(selection.managed != op.equals("take"),"设备的登记状态对不上");
                 b.control.pending.add(new Action(p,selection,op));
             }
             return 1;
@@ -138,48 +138,62 @@ final class Control {
     private void current(ServerPlayer player, Selection s) {
         check(player.serverLevel() == book.world && book.server.getTickCount() <= s.expires
                 && IndustryLedger.epoch(book.server,s.team) == s.generation
-                && IndustryLedger.revision(book.server,s.team) == s.revision,"队伍或预览已变，请重新点选");
+                && IndustryLedger.revision(book.server,s.team) == s.revision,"队伍或设备有变化，请重新点选");
         Site.authority(player,s.team,s.click);
         for (var c : s.claims.entrySet()) {
             var at = new ChunkPos(c.getKey()).getWorldPosition();
-            check(s.team.equals(IndustryLedger.claim(book.world,at))
-                    && c.getValue() == IndustryLedger.claimEpoch(book.world,at),"预览后领地有变化，请重新点选");
+            check(IndustryLedger.owns(book.world,at,s.team)
+                    && c.getValue() == IndustryLedger.claimEpoch(book.world,at),"检查之后领地有变化，请重新点选");
         }
     }
 
-    private void overview(ServerPlayer p, UUID team, boolean stop) {
-        var f = book.factory(team);
-        if (stop) {
-            for (var u : f.units.values()) {
+    private void overview(ServerPlayer p, UUID team, String op) {
+        var registers = book.registers(team);
+        if (op.equals("stop")) {
+            check(IndustryLedger.manager(p,team),"需要本队管理员权限");
+            for (var f : registers) for (var u : f.units.values()) {
                 u.page.putBoolean("Paused",true);
                 u.ready = false;
             }
-            pending.removeIf(a -> team.equals(a.selection.team));
-            selections.values().removeIf(s -> team.equals(s.team));
+            pending.removeIf(a -> IndustryLedger.same(team,a.selection.team));
+            selections.values().removeIf(s -> IndustryLedger.same(team,s.team));
             IndustryLedger.dirty(book.server);
-            p.sendSystemMessage(Component.literal("§e已急停本队值守设备，保留货物和进度。请到现场逐段恢复。"));
+            p.sendSystemMessage(Component.literal("§e已紧急停止本队的托管设备，货物和进度都保留。请到现场逐段恢复。"));
             return;
         }
-        p.sendSystemMessage(Component.literal("§b分厂 · " + f.status + "  队钟 " + f.data.getLong("Clock")
-                + "  设备 " + f.machines + "/128  管带 " + f.links + "/1024  占地 " + f.chunks
-                + "/512 区块  库存预留 " + Math.ceilDiv(f.inventoryBytes,1024L) + "/4096 KiB"));
-        int shown = 0;
-        for (var u : f.units.values()) {
-            if (u.transport() && !u.page.contains("Fault")) continue;
-            if (++shown > 64) break;
-            if (mayView(u)) info(p,u);
-            else p.sendSystemMessage(Component.literal("§e已封存"));
+        boolean details = op.equals("status");
+        if (!details && registers.stream().allMatch(f -> f.units.isEmpty() && !f.damaged)) {
+            p.sendSystemMessage(Component.literal("§b普通机器接线即可跨区供电。§7需要额外托管时，研究 M4 后拿联控板潜行右击机器。"));
+            return;
         }
-        p.sendSystemMessage(Component.literal("§7主手持联控板潜行右击预验，空手右击托管设备交还。试验台与上传口使用各自面板。")
-                .append(button("全队急停","stop",null)));
+        int shown = 0;
+        for (var f : registers) {
+            long faults = f.units.values().stream().filter(u -> u.page.contains("Fault")).count();
+            long paused = f.units.values().stream().filter(u -> u.page.getBoolean("Paused")).count();
+            p.sendSystemMessage(Component.literal("§b托管工厂 · " + f.status + "  设备 " + f.machines + "/128"
+                    + (paused>0 ? "  §e暂停 "+paused : "") + (faults>0 ? "  §c异常 "+faults : "")));
+            if (details) p.sendSystemMessage(Component.literal("§7队伍时钟 " + f.data.getLong("Clock")
+                    + "  传送带和管道 " + f.links + "/1024  占地 " + f.chunks
+                    + "/512 区块  库存数据 " + Math.ceilDiv(f.inventoryBytes,1024L) + "/4096 KiB"));
+            for (var u : f.units.values()) {
+                if (!u.page.contains("Fault") && (!details || u.transport())) continue;
+                if (++shown > (details ? 64 : 3)) break;
+                if (mayView(u)) info(p,u);
+                else p.sendSystemMessage(Component.literal("§e已锁定"));
+            }
+        }
+        var actions = Component.literal("§7右击托管中的机器可查看或停止托管。");
+        if (!details) actions.append(button("详情","status",null));
+        if (IndustryLedger.manager(p,team)) actions.append(button("暂停全队托管","stop",null));
+        p.sendSystemMessage(actions);
     }
     private static void info(ServerPlayer p, Unit u) {
-        var state = u.page.contains("Fault") ? "封存 · "+u.page.getString("Fault") :
-                u.page.getBoolean("Paused") ? "停机保管" : u.work.status;
+        var state = u.page.contains("Fault") ? "已锁定 · "+u.page.getString("Fault") :
+                u.page.getBoolean("Paused") ? "已停机，货物保留" : u.work.status;
         var msg = Component.translatable("block.frontier."+u.name).withStyle(net.minecraft.ChatFormatting.AQUA)
                 .append(" §7" + u.pos.toShortString());
         if (u.mirrored) msg.append(" · 镜像");
-        if (u.page.contains("Start")) msg.append(Site.loaded(p.serverLevel(),u.pos) == null ? " · 托管离屏" : " · 托管在场");
+        if (u.page.contains("Start")) msg.append(" · 托管中");
         if (u.external() && !u.page.contains("Fault") && !u.page.getBoolean("Paused")) state = "请在设备面板查看";
         msg.append("  §f" + state);
         if (u.work.missing != null && state.equals("等待原料"))
@@ -189,7 +203,7 @@ final class Control {
         int mb = u.work.volume("In")+u.work.volume("Out")+u.work.volume("Tank");
         if (mb>0 || u.wet()) msg.append("  " + mb + " mB");
         if (u.work.progress()>0) msg.append("  进度 " + u.work.progress());
-        if (u.kind == Unit.Kind.SOURCE) msg.append("  余火 "+u.work.data.getInt("Burning")+" 刻");
+        if (u.kind == Unit.Kind.SOURCE) msg.append("  燃料还能烧 "+u.work.data.getInt("Burning")+" 刻");
         if (u.transport() && u.page.getInt("Wait")>0) msg.append("  剩余 "+u.page.getInt("Wait")+" 刻");
         p.sendSystemMessage(msg);
     }
@@ -198,13 +212,16 @@ final class Control {
                 new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/factory "+op+(request == null ? "" : " "+request))));
     }
     private static void error(ServerPlayer p, RuntimeException ex) {
-        p.sendSystemMessage(Component.literal("§e分厂 · " + ex.getMessage()));
+        p.sendSystemMessage(Component.literal("§e托管工厂 · " + ex.getMessage()));
     }
 
     UUID preview(ServerPlayer p, BlockPos at, boolean branch) {
-        UUID team = IndustryLedger.team(p);
-        Site.authority(p,team,at);
-        boolean managed = book.index.containsKey(at);
+        UUID who = IndustryLedger.team(p);
+        Site.authority(p,who,at);
+        var clicked = book.index.get(at);
+        boolean managed = clicked != null;
+        // One preview covers one register. Its units are saved and released together.
+        UUID team = managed && IndustryLedger.same(clicked.team,who) ? clicked.team : book.home(who).team;
         ArrayList<Unit> selection = new ArrayList<>();
         ArrayList<BlockEntity> originals = new ArrayList<>();
         var todo = new ArrayDeque<Edge>();
@@ -220,10 +237,10 @@ final class Control {
             try {
                 if (candidates.containsKey(cell)) u = candidates.get(cell);
                 else if (managed) {
-                    check(u != null && !u.external() && u.team.equals(team),"现场交接边界");
+                    check(u != null && !u.external() && u.team.equals(team),"这里不是本队托管中的设备");
                     Site.verify(book,p,u,true);
                 } else {
-                    check(u == null,"已登记边界");
+                    check(u == null,"这里已经登记过了");
                     u = Site.inspect(book,p,team,cell,false);
                 }
             } catch (IllegalArgumentException ex) {
@@ -255,7 +272,7 @@ final class Control {
                     todo.add(new Edge(c.relative(side),u));
             } else for (Direction side : Direction.values()) todo.add(new Edge(u.pos.relative(side),u));
         }
-        check(!selection.isEmpty(),"没有就绪的设备");
+        check(!selection.isEmpty(),"没有能登记的设备");
         if (!managed) book.factory(team).validate(selection);
         UUID token = UUID.randomUUID();
         Map<Long,Long> claims = new HashMap<>();
@@ -264,19 +281,30 @@ final class Control {
         }
         selections.put(p.getUUID(),new Selection(token,team,at,book.server.getTickCount()+600,selection,originals,
                 managed,IndustryLedger.epoch(book.server,team),IndustryLedger.revision(book.server,team),claims));
-        p.sendSystemMessage(Component.literal("§b分厂预验 · " + selection.size()+" 个单元  "+size+" 格  "
-                +selection.stream().mapToInt(u -> u.work.production).sum()+" FE/t 额定发电"
-                +(edges > 0 ? "  §e未接入的邻格 "+edges : "")));
-        if (branch || !managed) for (var u : selection) info(p,u);
+        if (branch) {
+            var names = Component.empty();
+            for (var unit : selection) {
+                if (unit != selection.getFirst()) names.append("\n");
+                names.append(Component.translatable("block.frontier."+unit.name)).append("  "+unit.pos.toShortString());
+            }
+            p.sendSystemMessage(Component.literal("§b已选 " + selection.size()+" 台设备 §7（悬停查看）"
+                    +(edges > 0 ? "  §e未接入的相邻格 "+edges : ""))
+                    .withStyle(s -> s.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,names))));
+        } else if (!managed) info(p,selection.getFirst());
         var line = Component.literal("§7");
-        if (!branch) line.append(button("预验相连段","preview",token));
         if (managed) {
-            line.append(button("暂停","pause",token)).append(button("恢复","resume",token))
-                    .append(button("复验领地","renew",token)).append(button("停机交还","return",token));
+            if (selection.stream().anyMatch(u -> u.page.getString("Fault").startsWith("领地改变"))) {
+                line.append(button("重查领地","renew",token));
+            } else {
+                line.append(button("停止托管","return",token));
+                if (selection.stream().anyMatch(u -> u.page.getBoolean("Paused"))) line.append(button("恢复","resume",token));
+                if (selection.stream().anyMatch(u -> !u.page.getBoolean("Paused"))) line.append(button("暂停","pause",token));
+            }
         } else {
-            p.sendSystemMessage(Component.literal("§e确认后仅由分厂控制，关闭红石、普通自动化、原箱和机组菜单。未登记端点不转运。"));
-            line.append(button("确认登记","take",token));
+            p.sendSystemMessage(Component.literal("§b跨区供电无需托管。§e托管后只与托管设备传货，暂停红石控制和普通界面。"));
+            line.append(button("确认托管","take",token));
         }
+        if (!branch) line.append(button("选中相连设备","preview",token));
         p.sendSystemMessage(line);
         return token;
     }
@@ -295,7 +323,7 @@ final class Control {
             catch (IllegalArgumentException ex) { error(a.player,ex); }
             catch (RuntimeException ex) {
                 com.mojang.logging.LogUtils.getLogger().error("M4 exchange stopped",ex);
-                a.player.sendSystemMessage(Component.literal("§c交接异常，请核对现场和分厂交接记录。"));
+                a.player.sendSystemMessage(Component.literal("§c交接出错，请检查现场设备和托管记录。"));
             }
         }
     }
@@ -305,31 +333,31 @@ final class Control {
         var s = action.selection;
         current(p,s);
         var f = book.factory(s.team);
-        check(!f.damaged,"账目封存");
+        check(!f.damaged,"记录异常，已锁定");
         List<Unit> units = new ArrayList<>();
         List<BlockEntity> returned = new ArrayList<>();
         boolean renew = action.op.equals("renew");
         for (int i=0; i<s.units.size(); i++) {
             var old = s.units.get(i);
             var chunk = Site.local(book.world,old.pos);
-            check(chunk.getBlockEntity(old.pos) == s.originals.get(i),"设备已更换，请重新预验");
+            check(chunk.getBlockEntity(old.pos) == s.originals.get(i),"设备被换过了，请重新检查");
             // Old menus may carry live references to the native handler.
             for (var other : book.world.players())
                 if (other.containerMenu != other.inventoryMenu && old.pos.distToCenterSqr(other.position()) < 24*24)
-                    throw new IllegalArgumentException("请先关闭设备附近的容器菜单");
+                    throw new IllegalArgumentException("请先关掉附近箱子和机器的界面");
             if (s.managed) {
                 check(book.index.get(old.pos) == old,"登记号已失效");
                 Site.verify(book,p,old,renew);
                 check(book.fences.confirms(old) && old.cells.keySet().stream().noneMatch(book.fences.sealed::contains),
-                        "交接凭据与现场不符");
+                        "交接记录和现场设备对不上");
                 check(!old.page.contains("Fault") || renew && old.page.getString("Fault").startsWith("领地改变"),
-                        "设备封存中，请核对停机原因");
+                        "设备已锁定。输入 /factory 查看停机原因");
                 if (action.op.equals("return")) returned.add(NativeImage.restore(old,book.world,chunk.getBlockState(old.pos)));
                 units.add(old);
             } else {
                 var fresh = Site.inspect(book,p,s.team,old.pos,false);
                 check(fresh.cells.equals(old.cells) && fresh.claims.equals(old.claims)
-                        && fresh.page.getString("Recipe").equals(old.page.getString("Recipe")), "预验后结构、领地或工艺有变化");
+                        && fresh.page.getString("Recipe").equals(old.page.getString("Recipe")), "检查之后结构、领地或工艺变了，请重新检查");
                 units.add(fresh);
             }
         }
@@ -347,12 +375,12 @@ final class Control {
                     }
                 }
                 IndustryLedger.dirty(book.server);
-                if (IndustryLedger.checkpoint(book.server) == 0) throw new IllegalStateException("主账未写稳");
+                if (IndustryLedger.checkpoint(book.server) == 0) throw new IllegalStateException("存档记录还没保存好，请稍后再试");
             }
-            p.sendSystemMessage(Component.literal("§a分厂已更新 "+units.size()+" 个单元。/factory 查看队钟与状态"));
+            p.sendSystemMessage(Component.literal("§a已更新 "+units.size()+" 台设备，输入 /factory 查看托管状态。"));
         } catch (RuntimeException error) {
             if (!action.op.equals("return")) {
-                for (Unit u : units) if (book.index.get(u.pos) == u) book.freeze(u,"交接未写稳");
+                for (Unit u : units) if (book.index.get(u.pos) == u) book.freeze(u,"交接记录没保存好");
             }
             throw error;
         } finally {

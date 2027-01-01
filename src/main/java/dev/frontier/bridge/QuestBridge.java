@@ -40,7 +40,7 @@ public final class QuestBridge {
     static Session session(ServerPlayer player) throws ReflectiveOperationException {
         if (player == null || player instanceof FakePlayer || !player.serverLevel().getServer().isSameThread()
                 || !ModList.get().isLoaded("ftbquests")) return null;
-        UUID team = IndustryLedger.team(player);
+        UUID team = IndustryLedger.ftbTeam(player);
         var api = Api.INSTANCE;
         if (api == null || team == null) return null;
         Object file = ((Optional<?>) api.instance.invoke(null)).orElse(null);

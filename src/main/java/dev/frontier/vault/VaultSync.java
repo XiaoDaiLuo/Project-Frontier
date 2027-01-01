@@ -29,7 +29,8 @@ import static dev.frontier.vault.VaultRules.*;
 
 final class VaultSync {
     static final int OPEN=0, CLOSE=1, BUILD_FROM=2, DEPOSIT=3, BOX=4, WITHDRAW=5, DONATE=6,
-        LIMITS=7, CATEGORY=8, GRANT=9, PORT=10, MANAGED=11, PAUSE=12, RELEASE=13, OPEN_CRAFT=14;
+        LIMITS=7, CATEGORY=8, GRANT=9, PORT=10, MANAGED=11, PAUSE=12, RELEASE=13, OPEN_CRAFT=14, STUDY_FROM=15,
+        DEPOSIT_ALL=16;
     record Request(long token,int action,int source,String item,int n,int extra) implements CustomPacketPayload {
         static final Type<Request> ID=new Type<>(ResourceLocation.fromNamespaceAndPath("frontier","vault_use"));
         static final StreamCodec<RegistryFriendlyByteBuf,Request> CODEC=StreamCodec.of(
@@ -49,12 +50,13 @@ final class VaultSync {
         NeoForge.EVENT_BUS.addListener(VaultSync::tick);
         NeoForge.EVENT_BUS.addListener(VaultSync::logout);
         NeoForge.EVENT_BUS.addListener(VaultSync::dimension);
+        NeoForge.EVENT_BUS.addListener(VaultSync::respawn);
         NeoForge.EVENT_BUS.addListener(VaultSync::stopping);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->users.clear());
         NeoForge.EVENT_BUS.addListener(VaultMoves::touched);
     }
     private static void register(RegisterPayloadHandlersEvent event){
-        var registrar=event.registrar("2");
+        var registrar=event.registrar("3");
         VaultCraftMenu.register(registrar);
         registrar.playToServer(Request.ID,Request.CODEC,(r,ctx)->{
             if(ctx.player() instanceof ServerPlayer p)request(p,r);
@@ -64,7 +66,13 @@ final class VaultSync {
     static BiConsumer<Player,CompoundTag> clientReceiver=VaultSync::receive;
     private static Player viewer;
     private static CompoundTag view=new CompoundTag();
-    static void receive(Player player,CompoundTag data){viewer=player;view=data;}
+    static CompoundTag delta(CompoundTag previous,CompoundTag next){return VaultWire.delta(previous,next);}
+    static CompoundTag applyDelta(CompoundTag previous,CompoundTag sent){return VaultWire.apply(previous,sent);}
+    static CompoundTag receive(Player player,CompoundTag data){
+        view=applyDelta(viewer==player?view:null,data);
+        viewer=player;
+        return view;
+    }
     static boolean loaded(Player p){
         return p!=null&&p==viewer&&view.getBoolean("ready")&&p.level().dimension().location().toString().equals(view.getString("dimension"));
     }
@@ -73,14 +81,29 @@ final class VaultSync {
         var data=view.getCompound("s"+source);
         if((data.getInt("rights")&right)!=right)return 0;
         int n=data.getCompound("available").getInt(Vault.key(item));
-        return right==CONSTRUCT?Math.min(data.getInt("credit"),n):n;
+        return n;
     }
     static int source(Player p){
-        if(!(p instanceof ServerPlayer sp))return loaded(p)?view.getInt("selected"):0;
+        if(!(p instanceof ServerPlayer sp)){
+            int src=loaded(p)?view.getInt("selected"):0;
+            return (view.getCompound("s"+src).getInt("rights")&CONSTRUCT)!=0?src:0;
+        }
         var state=users.get(sp);
         if(state==null||state.selected==0)return 0;
         var a=Vault.access(sp);
         return state.valid(a)&&a.allow(state.selected,CONSTRUCT)?state.selected:0;
+    }
+    // A shared selection is not a grant. Resolve each use independently against the live ACL.
+    private static int researchSource(Vault.Access a,int src){
+        if(src==0||!Vault.main(a.player())||!a.allow(src,STUDY))return 0;
+        // Public research supply unlocks at A1 after D03.
+        return src==2&&a.stage().pay()==0?0:src;
+    }
+    static int researchSource(ServerPlayer player){
+        var state=users.get(player);
+        if(state==null||state.selected==0)return 0;
+        var a=Vault.access(player);
+        return state.valid(a)?researchSource(a,state.selected):0;
     }
 
     private static final Map<ServerPlayer,Session> users=new WeakHashMap<>();
@@ -93,6 +116,7 @@ final class VaultSync {
         BlockPos pos;
         UploadPort port;
         long token;
+        boolean dirty;
         int selected,expires,state,craftSource,opened=-1;
         CompoundTag last;
         Session(Vault.Access a){
@@ -109,7 +133,7 @@ final class VaultSync {
             return menu==p.containerMenu&&expires>p.getServer().getTickCount()&&menu.stillValid(p)
                 &&menu.getCarried().isEmpty()&&(pos==null||port!=null&&UploadPort.at(p,pos)==port);
         }
-        void close(){pos=null;port=null;menu=null;token=0;}
+        void close(){pos=null;port=null;menu=null;token=0;dirty=true;}
         void renew(ServerPlayer p){
             token=ThreadLocalRandom.current().nextLong(1,Long.MAX_VALUE);
             expires=p.getServer().getTickCount()+1200;
@@ -129,6 +153,10 @@ final class VaultSync {
         if(p.containerMenu instanceof VaultCraftMenu menu)menu.beforeLogout(p);
     }
     private static void dimension(PlayerEvent.PlayerChangedDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p)invalidate(p);}
+    private static void respawn(PlayerEvent.PlayerRespawnEvent e){
+        // Vanilla may reuse the old entity id. The client's new player has no patch baseline.
+        if(e.getEntity() instanceof ServerPlayer p)invalidate(p);
+    }
     private static void invalidate(ServerPlayer p){
         if(users.remove(p)!=null)PacketDistributor.sendToPlayer(p,new Snapshot(new CompoundTag()));
     }
@@ -136,13 +164,6 @@ final class VaultSync {
         var s=users.get(a.player());
         if(s==null||!s.valid(a)){s=new Session(a);users.put(a.player(),s);}
         return s;
-    }
-    private static boolean credit(CompoundTag data){
-        if(Stock.credit(data)>=BURST)return false;
-        int t=data.getInt("refill")+1;
-        if(t>=5){Stock.restore(data,1);t=0;}
-        data.putInt("refill",t);
-        return true;
     }
     private static void tick(ServerTickEvent.Pre event){
         var server=event.getServer();
@@ -152,43 +173,41 @@ final class VaultSync {
             var a=Vault.access(p);
             if(a==null){invalidate(p);continue;}
             var s=session(a);
-            var mine=a.mine().data;
-            var shared=a.shared().data;
-            boolean changed=credit(mine);
-            if(mine.getInt("cool")>0){mine.putInt("cool",mine.getInt("cool")-1);changed=true;}
             if(teams.add(a.team())){
-                changed|=credit(shared);
                 Vault.checkRevision(a);
                 UploadPort.register(a);
             }
-            if(changed)a.dirty();
             boolean force=s.last==null;
-            if(s.selected!=0&&!a.allow(s.selected,CONSTRUCT)){s.selected=0;force=true;}
+            if(s.selected!=0&&!a.allow(s.selected,CONSTRUCT)&&researchSource(a,s.selected)==0){
+                s.selected=0;force=true;
+            }
             if(s.menu!=null&&!s.usable(p)){s.close();force=true;}
             if(p.containerMenu instanceof VaultCraftMenu craft&&server.getTickCount()%5==0)craft.refresh(a);
-            if(force||server.getTickCount()%20==0)send(a,s,false,"",force);
+            if(force||s.dirty||server.getTickCount()%20==0)send(a,s,false,"",force);
         }
         UploadPort.admit(server);
     }
     static CompoundTag page(Vault.Access a,int src,boolean detail){
+        return page(a,src,detail,false);
+    }
+    /** Outside a terminal only build, research and quest previews read this channel.
+     * The crafting menu requests a separate non-detail page with the full available catalog. */
+    private static CompoundTag page(Vault.Access a,int src,boolean detail,boolean preview){
         var out=new CompoundTag();
         var stock=a.stock(src);
         int rights=src==1?(stock.size.total()>0?ALL:VIEW|TAKE):Vault.main(a.player())&&stock.size.total()>0?a.rights():0;
         if(!Vault.main(a.player()))rights&=~(STUDY|QUEST);
         out.putInt("rights",rights);
         if((rights&(TAKE|CONSTRUCT))!=0)out.putInt("credit",a.burst(src));
-        if((rights&(TAKE|CONSTRUCT|STUDY|QUEST|VIEW))!=0){
-            var available=new CompoundTag();
-            for(String key:stock.data.getCompound("stock").getAllKeys())if(applicable(rights,key)){
-                int n=stock.spendable(key);
-                if(n>0)available.putInt(key,n);
-            }
-            out.put("available",available);
+        int allowed=preview?rights&(CONSTRUCT|STUDY|QUEST):rights;
+        if((allowed&(TAKE|CONSTRUCT|STUDY|QUEST|VIEW))!=0)out.put("available",stock.available(allowed));
+        if(!preview&&(rights&VIEW)!=0){
+            out.putLong("used",stock.totalLong(-1));
+            out.putInt("types",stock.data.getCompound("stock").size());
         }
         if(detail&&(rights&VIEW)!=0){
             for(String type:List.of("stock","keep","held","cap"))out.put(type,stock.data.getCompound(type).copy());
             for(int i=0;i<3;i++)out.putInt("limit"+i,stock.groupLimit(i));
-            out.putInt("used",stock.total(-1));
         }
         return out;
     }
@@ -196,9 +215,11 @@ final class VaultSync {
         var p=a.player();
         var tag=new CompoundTag();
         tag.putBoolean("ready",true);tag.putString("dimension",p.level().dimension().location().toString());
-        tag.putInt("selected",session.selected);
+        tag.putInt("selected",a.allow(session.selected,CONSTRUCT)?session.selected:0);
+        tag.putInt("studySelected",researchSource(a,session.selected));
         tag.putString("tier",a.stage().name());
-        tag.put("s1",page(a,1,session.menu!=null));tag.put("s2",page(a,2,session.menu!=null));
+        boolean detail=session.menu!=null;
+        tag.put("s1",page(a,1,detail,!detail));tag.put("s2",page(a,2,detail,!detail));
         if(session.menu!=null){
             tag.putLong("token",session.token);
             tag.putBoolean("main",Vault.main(p));
@@ -233,12 +254,20 @@ final class VaultSync {
             }
             if(session.pos!=null)tag.put("port",UploadPort.describe(a,session.pos));
         }
-        if(!force&&tag.equals(session.last))return;
+        if(open)tag.putBoolean("open",true);
+        if(open&&session.craftSource!=0)tag.putInt("craftSource",session.craftSource);
+        if(!message.isEmpty())tag.putString("message",message);
+        session.dirty=false;
+        var previous=session.last;
+        if(!force&&tag.equals(previous))return;
+        // A changed ACL/team/dimension always gets a new Session. Switching views
+        // also starts a clean baseline so an old public warehouse never leaks into it.
+        boolean reset=open||previous==null||detail!=previous.contains("token")
+            ||!tag.getString("tier").equals(previous.getString("tier"))
+            ||tag.getInt("selected")!=previous.getInt("selected")
+            ||tag.getInt("studySelected")!=previous.getInt("studySelected");
+        var packet=delta(reset?null:previous,tag);
         session.last=tag;
-        var packet=tag.copy();
-        if(open)packet.putBoolean("open",true);
-        if(open&&session.craftSource!=0)packet.putInt("craftSource",session.craftSource);
-        if(!message.isEmpty())packet.putString("message",message);
         PacketDistributor.sendToPlayer(p,new Snapshot(packet));
     }
     static void open(ServerPlayer p,BlockPos pos){open(p,pos,0);}
@@ -249,7 +278,7 @@ final class VaultSync {
     }
     private static void open(ServerPlayer p,BlockPos pos,int craftSource){
         var a=Vault.access(p);
-        if(a==null){p.displayClientMessage(Component.literal("材料仓需要可核验的生存玩家和团队"),true);return;}
+        if(a==null){p.displayClientMessage(Component.literal("用材料仓要处于生存模式并加入 FTB 队伍"),true);return;}
         var s=session(a);
         if((craftSource==0&&s.opened==p.getServer().getTickCount())||!p.containerMenu.getCarried().isEmpty())return;
         if(pos!=null&&(UploadPort.at(p,pos)==null||!a.allow(2,AUTO)||a.stage().ports()==0)){
@@ -273,29 +302,38 @@ final class VaultSync {
         s.renew(p); // consume before any external mutation
         String message;
         if(r.action==OPEN_CRAFT){
-            if(a.mine().size.total()==0)message="交清 D01 后解锁仓内合成";
-            else if(!VaultCraftMenu.allowed(a,r.source))message="该仓尚未解锁或没有取包权限";
-            else if(p.containerMenu!=p.inventoryMenu&&VaultMoves.box(p)==null)message="箱页已失效，请重新开仓";
-            else if(!VaultCraftMenu.leaveInventory(p))message="背包空间不足，请先清空背包中的合成格";
+            if(a.mine().size.total()==0)message="完成 D01 后解锁仓内合成";
+            else if(!VaultCraftMenu.allowed(a,r.source))message="这个仓还没解锁，或你没有取出权限";
+            else if(p.containerMenu!=p.inventoryMenu&&VaultMoves.box(p)==null)message="箱子界面已失效，请重新打开材料仓";
+            else if(!VaultCraftMenu.leaveInventory(p))message="背包空间不足，请先清空背包界面的合成格";
             else{
                 s.close();
                 VaultCraftMenu.open(a,s,r.source);
                 return;
             }
         }else if(r.action==BUILD_FROM){
-            if(r.source==0||a.allow(r.source,CONSTRUCT)){s.selected=r.source;message="已选择施工来源";}
-            else message="没有该来源的施工权限";
+            if(r.source==0){s.selected=0;message="已改用背包";}
+            else if(a.allow(r.source,CONSTRUCT)){
+                s.selected=r.source;
+                message=researchSource(a,s.selected)>0?"施工和科研都用此仓":"已选定施工用的仓";
+            }
+            else message="你没有这个仓的施工权限";
+        }else if(r.action==STUDY_FROM){
+            if(r.source==2&&researchSource(a,2)==2&&!a.allow(2,CONSTRUCT)){
+                s.selected=2;
+                message="科研可用公仓，施工仍用背包";
+            }else message="未解锁或没有公仓科研权限";
         }else if(r.action==GRANT){
             UUID who;
             try{who=UUID.fromString(r.item);}catch(IllegalArgumentException e){who=null;}
-            message=Vault.grant(a,who,r.n)?"已更新权限，旧委托停用":"不可授权";
+            message=Vault.grant(a,who,r.n)?"权限已更新，原来的代交已停用":"不能授权给这个人";
             if(!s.valid(a)){
                 var next=session(a);
                 next.menu=s.menu;next.renew(p);s=next;
             }
-        }else if(r.action>=PORT){
+        }else if(r.action>=PORT&&r.action<=RELEASE){
             message=s.pos!=null?UploadPort.configure(a,s.pos,r):UploadPort.TEXT+"on_site";
-        }else if(r.action==BOX&&r.extra!=s.state)message="箱页已更新，请再次确认";
+        }else if(r.action==BOX&&r.extra!=s.state)message="箱子内容变了，请再确认一次";
         else message=VaultMoves.apply(a,r,s.state);
         send(a,s,false,message,true);
     }

@@ -24,8 +24,9 @@ final class StationScreen extends Screen {
     private int x,y,tab,car=1,group,slot,reviewCar;
     private final EditBox[] fields = new EditBox[6];
     private EditBox name;
-    private Button pending;
+    private Button pending,saveGroup;
     private Component original;
+    private int confirmTicks,noticeTicks;
 
     private StationScreen(Panel.Page page) {
         super(tr("title"));
@@ -45,15 +46,80 @@ final class StationScreen extends Screen {
         boolean reviewChanged = !Objects.equals(board.view.getCompound("Review").get("Ticket"),
                 packet.state().getCompound("Review").get("Ticket"));
         if (reviewChanged) { board.tab=1; board.reviewCar=0; }
+        if (board.view.getInt("Seq")!=packet.state().getInt("Seq")) board.noticeTicks=120;
         boolean changes = reviewChanged || board.view.getLong("Version")!=packet.state().getLong("Version")
+                || board.view.getInt("Presets")!=packet.state().getInt("Presets")
+                || !Objects.equals(board.view.get("Line"),packet.state().get("Line"))
                 || board.view.getBoolean("Paused")!=packet.state().getBoolean("Paused")
                 || board.view.getBoolean("Running")!=packet.state().getBoolean("Running")
                 || board.view.getBoolean("Manager")!=packet.state().getBoolean("Manager");
+        if (board.tab==0 || board.tab==3) {
+            for (String key : List.of("Drain","Active","Sealed","Repair","CanRelease","CanResume","CanRepair"))
+                changes |= board.view.getBoolean(key)!=packet.state().getBoolean(key);
+            changes |= board.view.getString("Fault").isEmpty()!=packet.state().getString("Fault").isEmpty();
+            if (board.tab==3) changes |= board.service()!=packet.state().getString("Phase").equals("SERVICE");
+        }
         board.page = packet;
         board.view = packet.state();
         if (changes) board.rebuild();
     }
     @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean keyPressed(int key,int scan,int mods) {
+        if (!(getFocused() instanceof EditBox box && box.canConsumeInput())) {
+            if (minecraft.options.keyInventory.matches(key,scan)) { onClose(); return true; }
+            if (canSample()) for (int i=0;i<9;i++) if(minecraft.options.keyHotbarSlots[i].matches(key,scan)){
+                selectSample(i); return true;
+            }
+        }
+        return super.keyPressed(key,scan,mods);
+    }
+    @Override public void tick() {
+        super.tick();
+        if (noticeTicks>0) noticeTicks--;
+        if (pending!=null && --confirmTicks<=0) cancelConfirm();
+    }
+    private void cancelConfirm() {
+        if (pending!=null) pending.setMessage(original);
+        pending=null;
+    }
+    @Override public boolean mouseClicked(double mx,double my,int button) {
+        if (pending!=null && !pending.isMouseOver(mx,my)) cancelConfirm();
+        if(button==0&&canSample()&&mx>=x+8&&mx<x+188&&my>=y+166&&my<y+186){
+            selectSample((int)(mx-x-8)/20); return true;
+        }
+        return super.mouseClicked(mx,my,button);
+    }
+    private boolean canSample(){
+        return tab==2&&draft()&&manage()&&car>0&&"DRY".equals(wagon().getString("Kind"))
+                &&!view.contains("Review")&&minecraft.player!=null;
+    }
+    private void selectSample(int index){
+        cancelConfirm();
+        setFocused(null);
+        fields[0].setValue("#"+(index+1));
+    }
+    private void sampleBar(GuiGraphics g,int mx,int my){
+        String raw=fields[0].getValue().strip();
+        int selected=raw.length()==2&&raw.charAt(0)=='#'&&raw.charAt(1)>='1'&&raw.charAt(1)<='9'?raw.charAt(1)-'1':-1;
+        var inventory=minecraft.player.getInventory();
+        boolean valid=!raw.isBlank()&&!raw.startsWith("#");
+        Component summary=tr("sample_pick");
+        for(int i=0;i<9;i++){
+            int sx=x+8+20*i,sy=y+166;
+            var item=inventory.getItem(i);
+            boolean hot=mx>=sx&&mx<sx+20&&my>=sy&&my<sy+20;
+            boolean plain=!item.isEmpty()&&item.getComponentsPatch().isEmpty();
+            Component desc=item.isEmpty()?tr("sample_empty"):!plain?tr("sample_custom"):item.getHoverName();
+            if(i==selected){summary=desc;valid=plain;}
+            g.fill(sx,sy,sx+19,sy+19,i==selected?plain?CYAN:ALERT:hot?GOLD:EDGE);
+            g.fill(sx+1,sy+1,sx+18,sy+18,BG);
+            if(!item.isEmpty())g.renderItem(item,sx+2,sy+2);
+            else g.drawString(font,Integer.toString(i+1),sx+7,sy+6,FAINT,false);
+            if(hot)setTooltipForNextRenderPass(desc);
+        }
+        if(saveGroup!=null)saveGroup.active=valid;
+        line(g,192,171,summary,valid?CYAN:GOLD,114);
+    }
     @Override public void onClose() {
         if (minecraft!=null && minecraft.getConnection()!=null) send("close","");
         super.onClose();
@@ -70,13 +136,18 @@ final class StationScreen extends Screen {
     private boolean home() { return view.getBoolean("Home"); }
     private boolean draft() { return home() && !linked() && view.hasUUID("Motor"); }
     private boolean manage() { return view.getBoolean("Manager"); }
-    private void rebuild() { clearWidgets(); pending=null; init(); }
+    private boolean service() { return "SERVICE".equals(view.getString("Phase")); }
+    private boolean dispatchable() { return linked() && home() && view.getBoolean("Active") &&
+            !view.getBoolean("Drain") && !view.getBoolean("Repair") && view.getString("Fault").isEmpty(); }
+    private void rebuild() { setFocused(null); clearWidgets(); pending=null; init(); }
     private FrontierWidgets.Action button(int dx,int dy,int width,Component title,boolean enabled,Runnable run) {
-        var b = FrontierWidgets.button(x+dx,y+dy,width,17,title,z->run.run());
+        var b = FrontierWidgets.button(x+dx,y+dy,width,17,title,z->{cancelConfirm();run.run();});
         b.active = enabled;
         return addRenderableWidget(b);
     }
     private void command(int dx,int dy,int width,String op,boolean enabled) {
+        if (!enabled || !manage()) return;
+        if (linked()&&!view.getString("Fault").isBlank()&&!op.equals("pause")&&!op.equals("resign")) return;
         boolean doubleClick = Set.of("detach","release","remove","drain","register").contains(op);
         int style = switch (op) {
             case "register","start","resume" -> FrontierWidgets.PRIMARY;
@@ -84,18 +155,26 @@ final class StationScreen extends Screen {
             case "detach","release","remove","pause" -> FrontierWidgets.DANGER;
             default -> FrontierWidgets.NORMAL;
         };
-        var b = FrontierWidgets.button(x+dx,y+dy,width,17,tr("btn."+op),clicked->{
+        String key=switch(op){
+            case "drain" -> view.getBoolean("Drain")?"end_drain":op;
+            case "repair" -> view.getBoolean("Repair")?"end_repair":op;
+            case "detach" -> car==0?"detach_motor":op;
+            default -> op;
+        };
+        var b = FrontierWidgets.button(x+dx,y+dy,width,17,tr("btn."+key),clicked->{
             boolean confirmed = pending==clicked;
             if (pending!=null) pending.setMessage(original);
             pending = null;
             if (doubleClick && !confirmed) {
                 pending = clicked;
+                confirmTicks=80;
                 original = clicked.getMessage();
                 clicked.setMessage(tr("confirm"));
             } else send(op,"");
         }).style(style);
-        b.active = enabled && manage();
         if (doubleClick) b.setTooltip(Tooltip.create(tr("double")));
+        if ("resign".equals(op)) b.setTooltip(Tooltip.create(tr("resign_help")));
+        if ("detach_motor".equals(key)) b.setTooltip(Tooltip.create(tr("motor_help")));
         if ("ks".equals(op)) b.setTooltip(Tooltip.create(tr("coast")));
         addRenderableWidget(b);
     }
@@ -111,36 +190,54 @@ final class StationScreen extends Screen {
         x=(width-W)/2;
         y=(height-H)/2;
         if (view.contains("Review")) { reviewButtons(view.getCompound("Review")); return; }
+        if (tab==3 && !linked()) tab=0;
+        int presets=view.getInt("Presets");
+        slot=Math.clamp(slot,0,Math.max(0,presets-1));
         car = Math.clamp(car,cars().isEmpty()?0:1,cars().size());
         group = Math.clamp(group,0,Math.min(3,groups().size()));
         for (int i=0;i<4;i++) {
             int dest = i;
-            button(7+i*75,23,74,tr("tab."+i),tab!=i,()->{tab=dest; group=0; rebuild();})
+            if (i==3 && !linked()) continue;
+            button(7+i*75,23,74,tr("tab."+i),tab!=i,()->{tab=dest; group=0; noticeTicks=0; rebuild();})
                     .style(tab==i ? FrontierWidgets.SELECTED : FrontierWidgets.NORMAL);
         }
         if (tab==0) {
-            name = field(9,126,144,"",18);
-            name.setHint(tr("namehint"));
-            name.setEditable(view.getBoolean("Head") && manage());
-            button(157,125,70,tr("btn.rename"),view.getBoolean("Head") && manage(),()->send("rename",name.getValue()));
+            if (view.getBoolean("Head") && manage()) {
+                name = field(9,126,144,"",18);
+                name.setHint(tr("namehint"));
+                name.setEditable(true);
+                button(157,125,70,tr("btn.rename"),true,()->send("rename",name.getValue()));
+            }
             command(231,125,75,"resign",true);
-            command(8,148,95,"preview",draft());
-            command(107,148,95,"register",draft());
-            command(206,148,100,"release",home() && linked());
-            command(8,170,73,"deadline",draft());
-            command(84,170,71,"ks",draft());
-            command(158,170,71,"boost",draft());
-            command(232,170,74,"empty",draft());
+            if (linked()) {
+                boolean running=view.getBoolean("Running");
+                command(8,148,95,"single",!running&&dispatchable());
+                command(107,148,95,"start",!running&&dispatchable());
+                command(8,148,95,"pause",running&&!view.getBoolean("Paused"));
+                command(8,148,95,"resume",running&&view.getBoolean("Paused")&&view.getBoolean("CanResume"));
+                command(107,148,95,"end",running&&home());
+                command(206,148,100,"release",home()&&view.getBoolean("CanRelease"));
+                command(8,148,95,"drain",home()&&view.getBoolean("Drain")&&view.getBoolean("CanRelease"));
+                command(206,148,100,"drain",home()&&!running&&!view.getBoolean("CanRelease"));
+            } else if (draft()&&!cars().isEmpty()) {
+                command(8,148,95,"preview",true);
+                command(107,148,95,"register",true);
+                command(8,170,73,"deadline",true);
+                command(84,170,71,"ks",presets>0);
+                command(158,170,71,"boost",view.getInt("KS")>0);
+                command(232,170,74,"empty",true);
+            }
         } else if (tab==1) {
             carButtons();
             command(8,111,96,"left",draft() && car>1);
             command(108,111,96,"right",draft() && car!=0 && car<cars().size());
             command(208,111,98,"detach",draft());
+            if (!draft()||!manage()||presets==0||car==0) return;
             name = field(9,151,103,view.getString("Plan"+(slot+1)),18);
             name.setHint(tr("preset"));
-            button(116,150,49,Component.literal("KS "+(slot+1)),true,()->{slot=(slot+1)%3; rebuild();});
+            button(116,150,49,Component.literal("KS "+(slot+1)),presets>1,()->{slot=(slot+1)%presets; rebuild();});
             button(169,150,66,tr("btn.save"),draft() && manage(),()->send("reviewSave",name.getValue()));
-            button(239,150,67,tr("btn.apply"),draft() && manage() && view.contains("Plan"+(slot+1)),
+            if (view.contains("Plan"+(slot+1))) button(239,150,67,tr("btn.apply"),true,
                     ()->send("reviewApply","")).style(FrontierWidgets.PRIMARY);
         } else if (tab==2) {
             carButtons();
@@ -150,21 +247,18 @@ final class StationScreen extends Screen {
             for (int j=0;j<4;j++) {
                 int dest = j;
                 String label = j<groups().size() ? String.valueOf(j+1) : "+";
-                boolean available = j<groups().size() || j==groups().size() && draft() && dry;
+                boolean available = j<groups().size() || j==groups().size() && draft() && manage() && dry;
+                if (!available) continue;
                 button(8+27*j,71,25,Component.literal(label),j!=group && available,()->{group=dest; rebuild();})
                         .style(j==group && available ? FrontierWidgets.SELECTED : FrontierWidgets.NORMAL);
             }
             String key = groupData.getString("Key");
             fields[0] = field(9,94,208,key,72);
             fields[0].setEditable(draft() && manage() && dry);
-            if (dry) {
+            if (dry && draft() && manage()) {
                 fields[0].setHint(tr("sample"));
-                button(221,93,85,tr("btn.sample"),draft() && manage(),()->{
-                    String value = fields[0].getValue();
-                    int index = value.matches("#[1-9]") ? Integer.parseInt(value.substring(1))%9 : 0;
-                    fields[0].setValue("#"+(index+1));
-                });
-            } else if ("TANK".equals(wagon().getString("Kind"))) {
+                button(221,93,85,tr("btn.sample"),true,()->selectSample(minecraft.player.getInventory().selected));
+            } else if (draft() && manage() && "TANK".equals(wagon().getString("Kind"))) {
                 button(221,93,85,tr("btn.liquid"),draft() && manage(),()->{
                     int next = (Consist.FLUIDS.indexOf(fields[0].getValue())+1)%Consist.FLUIDS.size();
                     fields[0].setValue(Consist.FLUIDS.get(next));
@@ -180,8 +274,8 @@ final class StationScreen extends Screen {
                 if (!dry && i==4) fields[i+1].setEditable(false);
                 dx+=widths[i]+4;
             }
-            if (!linked()) {
-                button(8,146,147,tr("btn.group"),draft() && manage(),()->{
+            if (draft() && manage()) {
+                saveGroup=button(8,146,147,tr("btn.group"),true,()->{
                     var values = new StringJoiner(",");
                     for (var f : fields) values.add(f.getValue().strip());
                     send("group",values.toString());
@@ -191,18 +285,18 @@ final class StationScreen extends Screen {
         } else {
             boolean running = view.getBoolean("Running");
             boolean local = linked() && home();
-            command(8,128,96,"single",local && !running);
-            command(108,128,96,"start",local && !running);
+            command(8,128,96,"single",dispatchable() && !running);
+            command(108,128,96,"start",dispatchable() && !running);
             command(208,128,98,"end",local && running);
             command(8,149,96,"next",local && running);
-            command(108,149,96,"seal",local && running);
-            command(208,149,98,view.getBoolean("Paused")?"resume":"pause",linked() && running);
+            command(108,149,96,"seal",local && running && service() && !view.getBoolean("Paused") && !view.getBoolean("Sealed"));
+            command(208,149,98,view.getBoolean("Paused")?"resume":"pause",linked()&&running&&(!view.getBoolean("Paused")||view.getBoolean("CanResume")));
             command(8,170,147,"drain",local && !running);
-            command(159,170,147,"repair",linked() && !view.getBoolean("Head") && view.getString("Port").equals("tank"));
+            command(159,170,147,"repair",linked()&&view.getBoolean("CanRepair"));
         }
     }
     private void carButtons() {
-        for (int i=1;i<=6;i++) {
+        for (int i=1;i<=cars().size();i++) {
             int choice=i;
             String type = cars().getCompound(i-1).getString("Kind").toLowerCase(Locale.ROOT);
             var label = Component.literal(i+" ");
@@ -282,6 +376,23 @@ final class StationScreen extends Screen {
     private String yes(String key) { return tr(view.getBoolean(key)?"yes":"no").getString(); }
     private static String stop(int i) { return Character.toString((char)('A'+i)); }
     private String id(CompoundTag n,String key) { return n.hasUUID(key)?n.getUUID(key).toString().substring(0,8):"—"; }
+    private void status(GuiGraphics g,int dy) {
+        if (!view.getString("Fault").isBlank()) line(g,9,dy,Component.literal(view.getString("Fault")),ALERT,W-18);
+        else if (view.getBoolean("Repair")) row(g,dy,GOLD,"repairing");
+        else if (view.getBoolean("Paused")) row(g,dy,GOLD,view.getBoolean("CanResume")?"paused":"resume_home");
+        else if (view.getInt("Blocked")>0) row(g,dy,ALERT,"blocked",view.getInt("Blocked"),view.getInt("Wait"));
+        else if (view.getBoolean("Drain")) row(g,dy,GOLD,view.getBoolean("CanRelease")?"drained":"draining");
+        else if (!view.getBoolean("Active")) row(g,dy,GOLD,"inactive");
+        else if (view.getInt("Station")==0 && !view.getString("Phase").equals("MOVING")
+                && view.getInt("FE")+view.getInt("Reserve")<view.getInt("Cost")) {
+            int need=view.getInt("Cost")-view.getInt("FE")-view.getInt("Reserve");
+            if (!view.getBoolean("Running") && view.getLong("Loops")>0 && view.getString("Phase").equals("IDLE"))
+                row(g,dy,CYAN,"finished",need);
+            else row(g,dy,GOLD,"supply",need);
+        } else if (view.getBoolean("Running")&&view.getString("Phase").equals("IDLE")) row(g,dy,GOLD,"hold");
+        else if (view.getBoolean("Sealed")) row(g,dy,GOLD,"sealed");
+        else row(g,dy,CYAN,view.getBoolean("Running")?"running":"parked");
+    }
 
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float tick) {
         g.fill(0,0,width,height,0x80061116);
@@ -306,7 +417,9 @@ final class StationScreen extends Screen {
                 row(g,79,FAINT,"build2");
                 row(g,93,FAINT,"build3");
             }
-            row(g,110,GOLD,"settings",view.getInt("Deadline"),view.getInt("KS"),yes("Boost"),yes("Empty"));
+            if (linked()) status(g,110);
+            else if (draft()&&!cars().isEmpty()) row(g,110,GOLD,"settings",view.getInt("Deadline"),view.getInt("KS"),yes("Boost"),yes("Empty"));
+            else if (home()) row(g,110,GOLD,view.hasUUID("Motor")?"addcar":"addmotor");
         } else if (tab==1) {
             if (car!=0) {
                 var type = wagon().getString("Kind").toLowerCase(Locale.ROOT);
@@ -316,8 +429,8 @@ final class StationScreen extends Screen {
                 line(g,175,74,Component.literal("#"+id(wagon(),"Id")),GOLD,127);
                 row(g,94,TEXT,"position",car,6*car,groups().size());
             } else row(g,77,GOLD,view.hasUUID("Motor")?"addcar":"addmotor");
-            row(g,135,FAINT,"reform");
-            row(g,175,FAINT,"presethelp");
+            if (linked()) row(g,135,FAINT,"reform");
+            if (draft()&&manage()&&view.getInt("Presets")>0&&car>0) row(g,175,FAINT,"presethelp");
         } else if (tab==2) {
             if (car==0) row(g,79,GOLD,"addcar");
             else {
@@ -335,6 +448,8 @@ final class StationScreen extends Screen {
                     for (int i=0;i<buffer.length;i++) labels.add(stop(i)+"  "+buffer[i]);
                     line(g,9,162,Component.literal(labels.toString()),GOLD,W-18);
                     row(g,177,FAINT,"bound");
+                } else if(canSample()) {
+                    sampleBar(g,mx,my);
                 } else {
                     row(g,168,GOLD,"samplehelp");
                     row(g,180,FAINT,"routehelp");
@@ -347,30 +462,18 @@ final class StationScreen extends Screen {
             g.fill(x+9,y+62,x+9+296*view.getInt("Mile")/Math.max(1,view.getInt("Length")),y+65,CYAN);
             row(g,70,TEXT,"power",view.getInt("FE"),view.getInt("Reserve"),view.getInt("Cost"));
             row(g,84,TEXT,"report",view.getLong("Loops"),view.getLong("Used"),view.getInt("Time"),view.getInt("Deadline"));
-            if (!view.getString("Fault").isBlank()) line(g,9,99,Component.literal(view.getString("Fault")),ALERT,W-18);
-            else if (view.getInt("Blocked")>0) row(g,99,ALERT,"blocked",view.getInt("Blocked"),view.getInt("Wait"));
-            else if (view.getBoolean("Repair")) row(g,99,GOLD,"repairing");
-            else if (view.getBoolean("Paused")) row(g,99,GOLD,"paused");
-            else if (!view.getBoolean("Active")) row(g,99,GOLD,"inactive");
-            else if (view.getBoolean("Drain")) row(g,99,GOLD,"draining");
-            else if (view.getInt("Station")==0 && !view.getString("Phase").equals("MOVING")
-                    && view.getInt("FE")+view.getInt("Reserve")<view.getInt("Cost")) {
-                int need = view.getInt("Cost")-view.getInt("FE")-view.getInt("Reserve");
-                if (!view.getBoolean("Running") && view.getLong("Loops")>0 && view.getString("Phase").equals("IDLE"))
-                    row(g,99,CYAN,"finished",need);
-                else row(g,99,GOLD,"supply",need);
-            }
-            else if (view.getBoolean("Running") && view.getString("Phase").equals("IDLE")) row(g,99,GOLD,"hold");
-            else if (view.getBoolean("Sealed")) row(g,99,GOLD,"sealed");
-            else row(g,99,FAINT,view.getBoolean("Running")?"running":"parked");
-            row(g,113,FAINT,"terminal");
+            status(g,99);
+            if (!home()) row(g,113,FAINT,"home");
+            else if (!view.getBoolean("Running")&&!view.getBoolean("Drain")) row(g,113,FAINT,"terminal");
         } else row(g,76,GOLD,"first");
         g.fill(x+7,y+192,x+W-7,y+193,EDGE);
-        var message = page.hint().getString().isEmpty()?tr("help."+tab):page.hint();
+        boolean notice=noticeTicks>0&&!page.hint().getString().isEmpty();
+        var message=notice?page.hint():linked()&&!view.getString("Fault").isBlank()?tr("resolve_fault"):
+                linked()&&tab==0?tr("overview"):tr("help."+tab);
         int h=199;
         for (var piece : font.split(message,W-18)) {
             if (h>218) break;
-            g.drawString(font,piece,x+9,y+h,page.hint().getString().isEmpty()?FAINT:GOLD,false);
+            g.drawString(font,piece,x+9,y+h,notice?GOLD:FAINT,false);
             h+=10;
         }
     }

@@ -112,11 +112,11 @@ abstract class Station extends Block implements EntityBlock {
         try {
             UUID team = IndustryLedger.team(player);
             Yard.require(team!=null && IndustryLedger.member(player,team)
-                    && team.equals(IndustryLedger.claim(level,pos)),"claim");
+                    && IndustryLedger.owns(level,pos,team),"claim");
             Yard.require(IndustryLedger.unlocked(level.getServer(),team,"M5"),"m5");
             yard.sign(player,shell);
             var site = yard.sites.get(pos);
-            Yard.require(site!=null && site.team.equals(team) && site.stamp.equals(shell.stamp),"stale");
+            Yard.require(site!=null && IndustryLedger.same(site.team,team) && site.stamp.equals(shell.stamp),"stale");
             if (this instanceof Bay && (held.is(Kind.TANK.insert()) || held.is(Kind.POWER.insert())
                     || held.isEmpty() && player.isShiftKeyDown())) yard.fit(player,site,held);
             else if (this instanceof Head && !held.isEmpty() && Consist.vehicle(held)!=null)

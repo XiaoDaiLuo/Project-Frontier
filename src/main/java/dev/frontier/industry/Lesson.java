@@ -14,6 +14,7 @@ final class Lesson {
     record Part(int x,int y,int z,String key,BlockState state,int step,BlockPos anchor,
                 Map<BlockPos,BlockState> body,List<Mill.Port> ports,AABB hull,String stock) {
         boolean large(){return !ports.isEmpty();}
+        int rise(){return BeltSlope.rise(state);}
         boolean horizontal(){
             return key.startsWith("rail_dock")||key.startsWith("haul_")||key.equals("trial_bench");
         }
@@ -49,6 +50,7 @@ final class Lesson {
     final List<Part> blocks;
     final List<GuideLayout.Step> steps;
     final List<GuideLayout.Cable> cables;
+    final List<Map<BlockPos,BlockState>> routes;
     final boolean mirrored,hasMills;
     private final GuideLayout original;
     private Lesson other;
@@ -66,6 +68,17 @@ final class Lesson {
         cables=List.copyOf(design.cables);
         blocks=design.parts.stream().map(n->bake(n,design,mirrored)).toList();
         hasMills=blocks.stream().anyMatch(Part::large);
+        routes=steps.getFirst().cue()==GuideLayout.Cue.LOW
+            ?List.of(route(design,0),route(design,1),route(design,2)):List.of();
+    }
+    private static Map<BlockPos,BlockState> route(GuideLayout design,int frame){
+        var cells=new LinkedHashMap<BlockPos,BlockState>();
+        for(var n:design.hillRoute(frame)){
+            var state=Industry.LINES.get(n.key()).get().defaultBlockState().setValue(LineBlock.FACE,n.side());
+            cells.put(n.pos(),BeltSlope.withRise(state,n.rise()));
+        }
+        cells.replaceAll((pos,state)->BeltBlock.joints(state,d->cells.getOrDefault(pos.relative(d),Blocks.AIR.defaultBlockState())));
+        return cells;
     }
     Lesson version(boolean reflect){
         if(!hasMills||reflect==mirrored)return this;
@@ -86,7 +99,13 @@ final class Lesson {
         String key=node.key();
         BlockPos p=node.pos();
         boolean large=Mill.supports(key);
-        var body=large?Mill.states(key,p,node.side(),true,mirrored):Map.of(p,single(node,scene));
+        Map<BlockPos,BlockState> body;
+        if(large)body=Mill.states(key,p,node.side(),true,mirrored);
+        else {
+            var state=single(node,scene);
+            // The hidden upper cell occupies space, but still belongs to one belt item.
+            body=node.rise()==0?Map.of(p,state):Map.of(p,state,p.above(),BeltSlope.cap(state));
+        }
         var ports=large?Mill.ports(key,p,node.side(),mirrored):List.<Mill.Port>of();
         AABB hull=new AABB(p);
         for(BlockPos cell:body.keySet())hull=hull.minmax(new AABB(cell));
@@ -116,7 +135,7 @@ final class Lesson {
             state=state.setValue(mode,true);
         if(key.equals("pylon_column"))state=state.setValue((IntegerProperty)block.getStateDefinition().getProperty("section"),node.pos().getY());
         if(block instanceof BeltBlock) {
-            state=BeltBlock.joints(state, dir -> {
+            state=BeltBlock.joints(BeltSlope.withRise(state,node.rise()), dir -> {
                 var n=scene.cells.get(node.pos().relative(dir));
                 if(n==null||!Industry.LINES.containsKey(n.key()))return Blocks.AIR.defaultBlockState();
                 return Industry.LINES.get(n.key()).get().defaultBlockState().setValue(LineBlock.FACE,n.side());

@@ -55,10 +55,10 @@ public final class MillPlan {
     private void check(Player player,boolean enforce,boolean quick) {
         Level w=player.level();
         BlockPos base=origin.below();
-        if(!known(w,base))errors.put(origin,"基座超出已加载范围");
+        if(!known(w,base))errors.put(origin,"下方区块还没加载");
         else {
             var floor=w.getBlockState(base);
-            if(design.key.equals("quench")&&!molten(floor))warning="锚点下方缺少熔岩源";
+            if(design.key.equals("quench")&&!molten(floor))warning="对准格的下方要有熔岩源";
             if(design.drill()){
                 if(floor.getBlock() instanceof DepositBlock deposit){
                     int per=deposit.seam.ticks(design.key.equals("turbo_drill"),floor.getValue(DepositBlock.GRADE));
@@ -72,27 +72,27 @@ public final class MillPlan {
             }
             if(design.drill() && !seam(floor) && !player.isCreative())errors.put(origin,"钻头下方需要露天资源点");
             else if(!firm(w,base,floor)&&!(design.key.equals("quench")&&molten(floor)))
-                errors.put(origin,"请把锚点放在坚固地面上");
+                errors.put(origin,"请把机器放在坚固的地面上");
         }
         var ctx=CollisionContext.of(player);
         for(var entry:states.entrySet()) {
             if(quick&&!errors.isEmpty())return;
             BlockPos p=entry.getKey();
-            if(!known(w,p)) {errors.put(p,"超出建造范围或区块未加载");continue;}
+            if(!known(w,p)) {errors.put(p,"超出建造高度或区块未加载");continue;}
             var before=w.getBlockState(p);
             if(enforce) {
-                if(!ClaimAccess.canEdit(player,p)){errors.put(p,"机身超出可建造区域");continue;}
-                if(w instanceof ServerLevel server && !ClaimAccess.sameClaim(server,origin,p)) {
-                    errors.put(p,"请将整机放在同一队伍的领地内");continue;
+                if(!ClaimAccess.canEdit(player,p)){errors.put(p,"有些位置你没权限，请换到本队领地或无人地区");continue;}
+                if(w instanceof ServerLevel && !ClaimAccess.canLink(player,origin,p)) {
+                    errors.put(p,"机器只能放在本队领地或无人地区");continue;
                 }
             }
             boolean water=design.drill()&&before.getFluidState().is(Fluids.WATER)&&before.getFluidState().isSource();
             if(before.hasBlockEntity()||!before.canBeReplaced()||(!water&&!before.getFluidState().isEmpty())){
-                errors.put(p,"机身与已有方块重叠");continue;
+                errors.put(p,"机器和已有方块重叠，请清掉或换个位置");continue;
             }
             if(water)entry.setValue(entry.getValue().setValue(Mill.WET,true));
             if(!w.isUnobstructed(entry.getValue(),p,ctx)) {
-                errors.put(p,"人员或生物挡住机位");continue;
+                errors.put(p,"有玩家或生物挡住了位置");continue;
             }
             if(!quick && p.getY()==origin.getY()&&!p.equals(origin)) {
                 BlockPos under=p.below();
@@ -186,9 +186,9 @@ public final class MillPlan {
         var floor=w.getBlockState(below);
         if(d.drill()) {
             if(!seam(floor))return null;
-            score=2000;note="对准矿心";
+            score=2000;note="已对准资源点";
         }
-        if(d.key.equals("quench")&&molten(floor)){score=1900;note="对准熔岩";}
+        if(d.key.equals("quench")&&molten(floor)){score=1900;note="已对准熔岩";}
         if(score==0&&!firm(w,below,floor))return null;
         for(var c:d.ports) {
             Direction dir=Mill.turn(c.face,Mill.rotation(f,mirrored));
@@ -200,7 +200,7 @@ public final class MillPlan {
                 if(near.isAir())continue;
                 var id=BuiltInRegistries.BLOCK.getKey(near.getBlock());
                 if(!id.getNamespace().equals("frontier"))continue;
-                if(powerContact(d.key,id.getPath(),near,dir)){score+=110;if(note.isEmpty())note="对齐电口";}
+                if(powerContact(d.key,id.getPath(),near,dir)){score+=110;if(note.isEmpty())note="电力接口已对上";}
                 continue;
             }
             boolean liquid=c.role.startsWith("fluid");
@@ -213,7 +213,7 @@ public final class MillPlan {
             }
             if(lineContact(near,mate,dir.getOpposite(),c.role)) {
                 score+=c.lane==0?160:145;
-                if(note.isEmpty()||note.equals("对齐电口"))note=liquid?"对齐管线":"对齐输送线";
+                if(note.isEmpty()||note.equals("电力接口已对上"))note=liquid?"管道已对齐":"传送带已对齐";
             }else if(near.isAir()&&!liquid&&c.lane==0) {
                 // One belt or an accessible three-cell service aisle, never a direct
                 // inventory-to-inventory connection pretending to be a conveyor.

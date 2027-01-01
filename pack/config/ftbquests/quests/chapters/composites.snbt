@@ -10,7 +10,7 @@
 		{
 			id: "5CC402D0E717A1D7"
 			x: -4.43d
-			y: -2.88d
+			y: -3.64d
 			width: 2.15d
 			height: 0.68d
 			position_locked: true
@@ -23,7 +23,7 @@
 		{
 			id: "46D4E8DE456F5ECA"
 			x: 0.0d
-			y: -2.88d
+			y: -3.64d
 			width: 6.4d
 			height: 0.68d
 			position_locked: true
@@ -36,7 +36,7 @@
 		{
 			id: "3890B37B1D673733"
 			x: 4.43d
-			y: -2.88d
+			y: -3.64d
 			width: 2.15d
 			height: 0.68d
 			position_locked: true
@@ -147,7 +147,7 @@
 		}
 		{
 			id: "5292B02EF2861F74"
-			x: -3.2d
+			x: -2.8d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -292,7 +292,7 @@
 		}
 		{
 			id: "77A12145851535C6"
-			x: 0.0d
+			x: -0.4d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -329,7 +329,7 @@
 		{
 			id: "2CC268875023F598"
 			x: 0.0d
-			y: -1.52d
+			y: -1.14d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:drive_module" }
@@ -417,7 +417,7 @@
 		}
 		{
 			id: "3F38484906E87DDB"
-			x: 1.6d
+			x: 1.2d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -453,7 +453,7 @@
 		}
 		{
 			id: "2EB0C13269ECA864"
-			x: 3.2d
+			x: 2.8d
 			y: 1.52d
 			size: 1.16d
 			shape: "diamond"
@@ -512,13 +512,41 @@
 			optional: true
 		}
 		{
+			id: "40CCF412680B1EC7"
+			x: -0.4d
+			y: -2.28d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["4B062628625D28C7", "2E1BB07DEA0A874B"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "3C0575D35AD64896"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d09"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "7E5375D408529C56"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
 			id: "764170056521EC40"
-			x: 4.8d
+			x: 3.2d
 			y: 0.0d
 			size: 1.24d
 			shape: "gear"
 			icon: { id: "frontier:superconductor" }
-			dependencies: ["3F38484906E87DDB"]
+			dependencies: ["3F38484906E87DDB", "40CCF412680B1EC7"]
 			progression_mode: "flexible"
 			tasks: [
 				{

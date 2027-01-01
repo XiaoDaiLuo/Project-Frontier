@@ -10,7 +10,8 @@ import static dev.frontier.haul.Yard.require;
 
 final class Site {
     final BlockPos pos;
-    final UUID team, stamp;
+    final UUID stamp;
+    UUID team;
     final boolean head;
     final Direction face;
     final long generation;

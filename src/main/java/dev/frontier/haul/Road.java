@@ -66,7 +66,7 @@ final class Road {
         for (var rail : track.layout()) {
             var p = block(rail.pos());
             var m = yard.marks.get(p);
-            require(m!=null && m.team().equals(home.team) && m.matches(rail),"broken",p.toShortString());
+            require(m!=null && IndustryLedger.same(m.team(),home.team) && m.matches(rail),"broken",p.toShortString());
             rails.put(p,rail);
             index(p);
         }
@@ -80,8 +80,8 @@ final class Road {
             for (int c=0; c<=track.cars(); c++) {
                 var p = block(track.station(s,c,right));
                 var site = yard.sites.get(p);
-                require(site!=null && site.team.equals(home.team) && site.head==(c==0)
-                        && site.face==(c==0?forward:side.getOpposite()) && site.generation==home.generation
+                require(site!=null && IndustryLedger.same(site.team,home.team) && site.head==(c==0)
+                        && site.face==(c==0?forward:side.getOpposite())
                         && site.road==null && site.bound==restoring && (s!=0 || c!=0 || site==home),"site",p.toShortString(),c);
                 if (restoring) require(stations.size()<stamps.size()
                         && site.stamp.equals(NbtUtils.loadUUID(stamps.get(stations.size()))),"stale");
@@ -104,14 +104,11 @@ final class Road {
         var result = new LinkedHashMap<Long,Long>();
         for (var e : footprint.entrySet()) {
             BlockPos p = e.getValue().getFirst();
-            require(home.team.equals(IndustryLedger.claim(yard.level,p)),"area",p.toShortString());
+            require(IndustryLedger.owns(yard.level,p,home.team),"area",p.toShortString());
             long epoch = IndustryLedger.claimEpoch(yard.level,p);
             require(epoch>0,"area",p.toShortString());
             result.put(e.getKey(),epoch);
             for (var cell : e.getValue()) {
-                var m = yard.marks.get(cell);
-                var site = stations.get(cell);
-                require((m==null || m.epoch()==epoch) && (site==null || site.claim==epoch),"area",cell.toShortString());
                 require(yard.level.getWorldBorder().isWithinBounds(cell) && !yard.level.isOutsideBuildHeight(cell),"area",cell.toShortString());
                 if (supports.contains(cell))
                     require(!RemoteWorks.protectDrops(yard.level,cell),"occupied",cell.toShortString());
@@ -123,14 +120,16 @@ final class Road {
             var key = new ChunkPos(external).toLong();
             if (result.containsKey(key)) continue;
             long epoch = IndustryLedger.claimEpoch(yard.level,external);
-            require(epoch>0 && home.team.equals(IndustryLedger.claim(yard.level,external)),"area",external.toShortString());
+            require(epoch>0 && IndustryLedger.owns(yard.level,external,home.team),"area",external.toShortString());
             result.put(key,epoch);
         }
         return result;
     }
 
     void credentials() {
-        require(home.generation==IndustryLedger.epoch(yard.server,home.team) && yard.inspected(this),"stale");
+        // Players change teams in the middle of a tick. Follow the land before judging it.
+        yard.regroup();
+        require(yard.inspected(this),"stale");
         Consist.check(yard.server,home.team,train.cars(),home.ks);
         for (long key : claims.keySet()) {
             var p = new ChunkPos(key).getWorldPosition();
@@ -138,9 +137,7 @@ final class Road {
         }
     }
     boolean claimValid(BlockPos pos) {
-        long epoch = claims.getOrDefault(ChunkPos.asLong(pos),0L);
-        return epoch>0 && home.team.equals(IndustryLedger.claim(yard.level,pos))
-                && epoch==IndustryLedger.claimEpoch(yard.level,pos);
+        return claims.getOrDefault(ChunkPos.asLong(pos),0L)>0 && IndustryLedger.owns(yard.level,pos,home.team);
     }
 
     void inspectLoaded() {

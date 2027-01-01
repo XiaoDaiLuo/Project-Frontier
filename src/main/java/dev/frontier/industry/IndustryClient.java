@@ -33,38 +33,39 @@ public final class IndustryClient {
         if(watts!=null){
             hint="§e"+watts+" FE/t  §8·  §b"+Catalog.list(key).size()+" 道工艺";
             details=switch(key){
-                case "quench"->"正下方保留熔岩源，输液管另接水。";
-                case "retort","refinery"->"物料和液体分开输送，记得接走副产物。";
-                case "uplink","collider"->"建议独立供电，先检查线路额定容量。";
-                default->"点进度条查看 JEI，点 + 固定工艺并补料。";
+                case "quench"->"正下方要有熔岩源，另接水管供水。";
+                case "greenhouse"->"放一株种苗，接水和电。每批用 1 份矿物肥料，种苗可取回。";
+                case "retort","refinery"->"固体走传送带，液体走输液管，记得运走副产物。";
+                case "uplink","collider"->"耗电大，建议单独供电，先确认线路够用。";
+                default->"选工艺，放入原料并接电。换工艺从下批生效。";
             };
         }else if(Industry.LINES.containsKey(key)){
             var block=Industry.LINES.get(key).get();
             hint="§b"+switch(key){
-                case "pump"->"静止水源正上方 · 240 FE / 桶 · 每秒 1 桶";
-                case "tank"->"容量 64 桶 · 支持便携液罐和水桶";
-                case "depot"->"同维度货运 · 用航线芯片先记收货站";
-                case "splitter"->"前 / 右 / 左轮流出货，跳过堵塞出口";
+                case "pump"->"放在静止水源正上方 · 每秒 1 桶，每桶 240 FE";
+                case "tank"->"能存 64 桶 · 可用便携液罐和水桶装取";
+                case "depot"->"同维度远程送货 · 先拿航线芯片点收货站";
+                case "splitter"->"轮流往前、右、左送货，堵住的口跳过";
                 case "merger"->"从背后和两侧收货，向前合流";
-                case "sorter"->"样品右击设过滤 · 匹配品右转，其余直行";
-                case "meter"->"拿样品堆右击，背面集齐整批后放行";
-                case "manifold"->"背面进液，前 / 左 / 右均分";
-                case "pipe"->"从背面抽液，箭头朝向下游";
+                case "sorter"->"拿物品右击设筛选目标 · 同样的货向右，其余直走";
+                case "meter"->"拿一叠物品右击设数量，凑够一批才放行";
+                case "manifold"->"背面进液，平均分给前、左、右";
+                case "pipe"->"从背面抽液，箭头指向送出方向";
                 default->"每 "+block.speed+" 刻最多 "+block.batch+" 件 · "+(1200*block.batch/block.speed)+" 件/分";
             };
             details=switch(key){
-                case "depot"->"两站都要加载，发货收取 800 FE 加每件 40 FE。";
-                case "tank","pipe","manifold"->"拆前回收液体。管线扳手右击设出液面。";
-                case "meter","sorter"->"双手清空后潜行右击重设，红石信号暂停。";
-                default->"管线扳手点选输出面，潜行右击反向。";
+                case "depot"->"两站都要加载。每次发货耗 800 FE，每件加 40 FE。";
+                case "tank","pipe","manifold"->"拆前先抽走液体。管线扳手右击设出液面。";
+                case "meter","sorter"->"两手空着潜行右击可清除设置，红石信号暂停。";
+                default->"用管线扳手点出货面，潜行右击设为反方向。";
             };
         }else hint=switch(key){
-            case "wrench"->"§b点管带表面设定出口，潜行右击反向。";
-            case "dispatch_chip"->"§b先点收货站，再点发货站。潜行右击重写。";
-            case "process_card"->"§b右击记录固定工艺，再点同种机器复制。";
-            case "drive_module"->"§e加工速度 ×2 · 瞬时功耗 ×3";
+            case "wrench"->"§b点传送带或管道的侧面设出口，潜行右击反向。";
+            case "dispatch_chip"->"§b先右击收货站，再右击发货站。潜行右击可改记录。";
+            case "process_card"->"§b右击机器记下固定工艺，再右击同类机器套用。";
+            case "drive_module"->"§e速度 2 倍 · 耗电功率 3 倍";
             case "efficiency_module"->"§b加工速度不变 · 省电 40%";
-            case "ark"->"§b按 H 查看发射坪，手持方舟右击充满电的控制座。";
+            case "ark"->"§b按 H 看发射坪图解，拿着方舟右击充满电的控制座。";
             default->null;
         };
         if(hint!=null)tips.add(net.minecraft.network.chat.Component.literal(hint));

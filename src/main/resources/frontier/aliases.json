@@ -250,20 +250,26 @@
   "coupon_armature",
   "Eccentric Ring",
   "frontier:coupon_armature",
+  "jixieyangpin",
+  "jxyp",
   "pianxinshihuan",
   "pxsh",
   "shihuan",
   "xinshihuan",
-  "偏心试环"
+  "偏心试环",
+  "机械样品"
  ],
  [
   "coupon_crimp",
   "Crimp Impression",
   "frontier:coupon_crimp",
+  "sgyyyp",
+  "shougongyayinyangpin",
   "touyayin",
   "xiantouyayin",
   "xtyy",
   "yayin",
+  "手工压印样品",
   "线头压印"
  ],
  [
@@ -271,10 +277,13 @@
   "Fracture Coupon",
   "duankou",
   "frontier:coupon_fracture",
+  "jcyp",
+  "jichuyangpin",
   "kuangduankou",
   "shuangkuangduankou",
   "skdk",
-  "双矿断口"
+  "双矿断口",
+  "基础样品"
  ],
  [
   "coupon_grating",
@@ -285,18 +294,24 @@
   "duiguangzhachi",
   "frontier:coupon_grating",
   "guangshanchi",
+  "jingmiyangpin",
+  "jmyp",
   "shanchi",
-  "对光栅尺"
+  "对光栅尺",
+  "精密样品"
  ],
  [
   "coupon_quench",
   "Quench Coupon",
   "chaoshipian",
   "frontier:coupon_quench",
+  "gaonengyangpin",
+  "gnyp",
   "scsp",
   "shichaoshipian",
   "shipian",
-  "失超试片"
+  "失超试片",
+  "高能样品"
  ],
  [
   "coupon_radiator",
@@ -307,6 +322,9 @@
   "mianshikuai",
   "shemianshikuai",
   "shikuai",
+  "xingjiyangpin",
+  "xjyp",
+  "星际样品",
   "辐射面试块"
  ],
  [
@@ -314,8 +332,11 @@
   "Immersion Seal",
   "fengban",
   "frontier:coupon_seal",
+  "huaxueyangpin",
+  "hxyp",
   "jfb",
   "jinfengban",
+  "化学样品",
   "浸封板"
  ],
  [
@@ -326,7 +347,10 @@
   "frontier:coupon_travel",
   "hcbc",
   "huichengbiaochi",
-  "回程标尺"
+  "zdhyp",
+  "zidonghuayangpin",
+  "回程标尺",
+  "自动化样品"
  ],
  [
   "crude_oil",
@@ -660,6 +684,28 @@
   "tfgz",
   "tongfenggezha",
   "通风格栅"
+ ],
+ [
+  "greenhouse",
+  "Industrial Greenhouse",
+  "dapeng",
+  "dp",
+  "farm",
+  "frontier:greenhouse",
+  "gongyedapeng",
+  "gongyewenshi",
+  "gydp",
+  "gyws",
+  "nc",
+  "nongchang",
+  "wenshi",
+  "ws",
+  "yewenshi",
+  "农场",
+  "大棚",
+  "工业大棚",
+  "工业温室",
+  "温室"
  ],
  [
   "guarded_ramp",

@@ -1,6 +1,7 @@
 package dev.frontier.industry;
 
 import dev.frontier.client.FrontierUi;
+import dev.frontier.client.InventoryScroll;
 import dev.frontier.research.ResearchClient;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -28,13 +29,14 @@ final class PlanArchiveScreen extends Screen {
     private Reply reply;
     private int x,y,w,h,side,lane,right,step,count,scroll,slot,tab,other=-1;
     private int waiting,age,cooldown;
+    private InventoryScroll bar;
     private boolean started;
     private String warning="";
     private List<String> hover;
     private List<String> keys=List.of();
 
     PlanArchiveScreen(PlannerScreen parent,Spec spec){
-        super(Component.literal("八港备产"));
+        super(Component.literal("清单存档"));
         this.parent=parent;this.spec=spec;
     }
     @Override protected void init(){
@@ -42,6 +44,7 @@ final class PlanArchiveScreen extends Screen {
         x=(width-w)/2;y=(height-h)/2;side=Math.clamp(w/3,93,150);
         lane=x+side+9;right=x+w-8;
         step=Math.max(12,(h-96)/SLOTS);count=Math.max(1,(h-136)/15);
+        bar=new InventoryScroll(right-8,y+87,count*15,count);
         if(!started){started=true;request(OPEN);}
         scroll=Math.min(scroll,Math.max(0,keys.size()-count));
     }
@@ -71,13 +74,13 @@ final class PlanArchiveScreen extends Screen {
     private void apply(Reply answer){
         waiting=0;age=0;cooldown=4;reply=answer;
         warning=switch(answer.status()){
-            case LOCKED->"本队需解锁 S3 八港备产。";
+            case LOCKED->"本队要先解锁备料清单存档（S3）。";
             case STALE->"队伍、权限或版本已变，请刷新。";
-            case INVALID->"规划参数或协议版本不符。";
-            case DAMAGED->"存档版本或数据异常，已停止写入。";
-            case FORBIDDEN->"仅本队管理员可写，请刷新。";
+            case INVALID->"参数或版本对不上，请重新打开本页。";
+            case DAMAGED->"存档数据异常，已停止保存。";
+            case FORBIDDEN->"只有本队管理员能保存，请刷新。";
             case BUSY->"请求过快，请稍后刷新。";
-            case OFFLINE->"现场已失效，请回中控台重新打开。";
+            case OFFLINE->"现场数据已过期，请回中控台重新打开。";
             default->"";
         };
         if(answer.token()==0){keys=List.of();return;}
@@ -138,7 +141,7 @@ final class PlanArchiveScreen extends Screen {
     }
     private List<String> describe(Card c){
         return List.of("§6"+title(c),mode(c)+" · "+c.rows().size()+" 项",
-            (c.version()==0?"本次预览":"快照 v"+c.version())+" · 主世界刻 "+c.tick(),"不含个人库存、仓库或交付用电。");
+            (c.version()==0?"本次预览":"快照 v"+c.version())+" · 时间刻 "+c.tick(),"不含个人库存、仓库或交付用电。");
     }
     private void slots(GuiGraphics g,int mx,int my){
         for(int i=0;i<SLOTS;i++){
@@ -158,55 +161,50 @@ final class PlanArchiveScreen extends Screen {
         int wide=right-lane,col=wide/3;
         String[] tabs={"本次","已存","比较"};
         for(int i=0;i<3;i++)key(g,mx,my,lane+i*col,y+51,col-2,tabs[i],tab==i,!asking(),
-            i==CURRENT?"本次服务器核算":i==SLOT?"读取左侧已存快照":"对比本次或另一张同类快照与左侧版本");
+            i==CURRENT?"服务器这次算出的清单":i==SLOT?"读取左侧已存快照":"拿本次或另一张同类快照和左边选中的比");
         Card card=shown();
         if(card==null||tab==DIFF&&!compare()){
-            String reason=tab==DIFF?"先选已存快照，再切换同类对照。":tab==SLOT?"这个位置还没有快照。":"本次无可保存的清单。";
+            String reason=tab==DIFF?"先选一张已存快照，再切换比较对象。":tab==SLOT?"这个位置还没有快照。":"本次无可保存的清单。";
             text(g,reason,lane+3,y+77,wide-4,SOFT);
             return;
         }
-        String topic=tab==DIFF?(other<0?"本次":"#"+(other+1))+" − #"+(slot+1)+"　正数需多备":
+        String topic=tab==DIFF?(other<0?"本次":"#"+(other+1))+" − #"+(slot+1)+"　正数表示要多备":
             mode(card)+" · "+title(card);
         text(g,topic,lane+2,y+73,wide-2,GOLD);
         if(hit(mx,my,lane,y+70,wide,14))hover=describe(card);
         for(int i=0;i<count&&i+scroll<keys.size();i++){
             String id=keys.get(i+scroll);
             int top=y+87+i*15;
-            boolean over=hit(mx,my,lane,top,wide-3,14);
-            g.fill(lane,top,right-4,top+14,over?ACTIVE:i%2==0?BASE:PLATE);
+            boolean over=!bar.dragging()&&hit(mx,my,lane,top,wide-9,14);
+            g.fill(lane,top,right-9,top+14,over?ACTIVE:i%2==0?BASE:PLATE);
             long value=card.rows().getOrDefault(id,0L);
             long old=tab==DIFF?saved(slot).rows().getOrDefault(id,0L):0;
             long change=value-old;
             String amount=(tab==DIFF&&change>0?"+":"")+qty(id,change);
-            text(g,name(id),lane+4,top+3,wide-font.width(amount)-15,LIGHT);
-            right(g,amount,right-8,top+3,tab!=DIFF?SEA:change>0?GOLD:change<0?SEA:SOFT);
+            text(g,name(id),lane+4,top+3,wide-font.width(amount)-20,LIGHT);
+            right(g,amount,right-12,top+3,tab!=DIFF?SEA:change>0?GOLD:change<0?SEA:SOFT);
             if(over)hover=tab==DIFF?List.of("§6"+name(id),"#"+(slot+1)+" 原需 "+qty(id,old),
-                (other<0?"本次":"#"+(other+1))+" 需要 "+qty(id,value),"§7差额 "+amount+" · 负数表示少备"):
+                (other<0?"本次":"#"+(other+1))+" 需要 "+qty(id,value),"§7差额 "+amount+" · 负数表示可少备"):
                 List.of("§6"+name(id),qty(id,value),id);
         }
-        if(keys.size()>count){
-            int h=count*15,n=Math.max(5,h*count/keys.size());
-            int top=y+87+(h-n)*scroll/(keys.size()-count);
-            g.fill(right-2,y+87,right,y+87+h,EDGE);
-            g.fill(right-2,top,right,top+n,SEA);
-        }
+        if(keys.size()>count){syncBar();bar.draw(g,mx,my);}
     }
     private String status(){
         if(asking())return "确认覆盖 #"+(slot+1)+" v"+saved(slot).version()+"？旧快照将被替换。";
-        if(reply.status()==SAVED)return "已保存 · 团队版次 v"+reply.board().revision();
-        if(reply.status()==TOO_MANY)return "超过 40 项，切换原料或分港分阶段保存。";
-        if(reply.status()==EMPTY)return "本次没有物料缺口。";
-        if(spec.kind()==READ)return "投影与子工序仅可读档，请返回整单保存。";
-        if(spec.kind()==STUDY)return "科研整单含已交 · 不扣库存，不代交。";
-        return reply.manager()?"清单按件和 mB，原料按整批。电力另计。":"成员可读取和比较，管理员可保存。";
+        if(reply.status()==SAVED)return "已保存 · 队伍版本 v"+reply.board().revision();
+        if(reply.status()==TOO_MANY)return "超过 40 项存不下，请切换原料，或按港口、阶段分开存。";
+        if(reply.status()==EMPTY)return "本次没有要备的材料。";
+        if(spec.kind()==READ)return "投影和子材料页只能读取，请回整单页保存。";
+        if(spec.kind()==STUDY)return "研究整单含已交部分 · 不扣库存，不代交。";
+        return reply.manager()?"清单按件数和 mB 记，原料按整批算，用电另算。":"成员可读取和比较，管理员可保存。";
     }
     private void body(GuiGraphics g,int mx,int my){
         Card preview=reply.preview();
         String label=preview!=null?"本次  "+title(preview):"本队 8 张快照 · 每张最多 40 项";
         text(g,label,x+10,y+32,w-98,LIGHT);
         if(preview!=null&&hit(mx,my,x+8,y+27,w-98,17))hover=describe(preview);
-        key(g,mx,my,right-82,y+28,40,"清单",!spec.raw(),spec.kind()!=READ&&!asking(),"目标成品、直交和制样原料","天穹现场仅计打开菜单所示阶段的剩余量。");
-        key(g,mx,my,right-40,y+28,40,"原料",spec.raw(),spec.kind()!=READ&&!asking(),"按 J 上游整批核算，含采掘和取水。");
+        key(g,mx,my,right-82,y+28,40,"清单",!spec.raw(),spec.kind()!=READ&&!asking(),"要做的成品，以及交货和做样品的原料","天穹现场只算打开页面时那个阶段还差的量。");
+        key(g,mx,my,right-40,y+28,40,"原料",spec.raw(),spec.kind()!=READ&&!asking(),"按生产规划的算法往上算到原料，含采矿和取水。");
         slots(g,mx,my);list(g,mx,my);
         int foot=y+h-43;
         g.fill(x+8,foot-4,right,foot-3,EDGE);
@@ -215,11 +213,11 @@ final class PlanArchiveScreen extends Screen {
         int t=y+h-23;
         if(asking()){
             key(g,mx,my,right-122,t,49,"取消",false,true);
-            key(g,mx,my,right-70,t,70,"确认覆盖",true,true,"将本次快照写入 #"+(slot+1)+"。","上一版不能撤回。");
+            key(g,mx,my,right-70,t,70,"确认覆盖",true,true,"将本次快照写入 #"+(slot+1)+"。","原来的内容无法找回。");
         }else{
             if(tab==DIFF)key(g,mx,my,right-132,t,62,"切换对照",false,saved(slot)!=null,"依次切到本次和其他同类快照。","左侧选中的快照为基准，只读比较。");
             key(g,mx,my,right-67,t,67,saved(slot)==null?"存到 #"+(slot+1):"替换 #"+(slot+1),false,
-                reply.manager()&&preview!=null&&tab==CURRENT,"只保存上方本次预览。先切到「本次」。","科研整单含已交，不扣库存，不代交。");
+                reply.manager()&&preview!=null&&tab==CURRENT,"保存本次预览，需队伍管理员。按钮灰时先切到「本次」。");
         }
         text(g,"不计背包或仓库 · 不代交",x+10,t+4,w-153,SOFT);
     }
@@ -228,13 +226,13 @@ final class PlanArchiveScreen extends Screen {
         g.fill(0,0,width,height,0x99041218);
         FrontierUi.panel(g,x,y,w,h);
         FrontierUi.header(g,x+2,y+2,w-4,21);
-        text(g,"S3  八港备产 · 队伍快照",x+10,y+8,w-102,GOLD);
-        key(g,mx,my,right-83,y+5,40,"刷新",false,waiting==0,"向服务端重新核对版本与权限。");
+        text(g,"备料清单存档 · 队伍快照",x+10,y+8,w-102,GOLD);
+        key(g,mx,my,right-83,y+5,40,"刷新",false,waiting==0,"向服务器重新核对版本和权限。");
         key(g,mx,my,right-40,y+5,40,"返回",false,true);
         if(waiting!=0)text(g,"正在核对本队快照…",x+14,y+45,w-28,SOFT);
         else if(!warning.isEmpty()||reply==null){
             text(g,warning,x+14,y+45,w-28,GOLD);
-            key(g,mx,my,x+14,y+64,77,"查看科研",false,true,"打开 S3 研究条件。");
+            key(g,mx,my,x+14,y+64,77,"查看科研",false,true,"查看解锁条件（S3）。");
         }else body(g,mx,my);
         if(hover!=null)g.renderComponentTooltip(font,hover.stream().map(s->(Component)Component.literal(s)).toList(),mx,my);
     }
@@ -265,16 +263,32 @@ final class PlanArchiveScreen extends Screen {
             if(tab==DIFF&&!compare())nextOther();else rows();
             return true;
         }
+        syncBar();
+        if(keys.size()>count&&bar.press(mx,my)){scroll=bar.first();return true;}
         if(tab==DIFF&&saved(slot)!=null&&hit(mx,my,right-132,t,62,16))nextOther();
         if(tab==CURRENT&&hit(mx,my,right-67,t,67,16))request(SAVE);
         return true;
     }
+    private void syncBar(){
+        bar.rows(keys.size());if(bar.first()!=scroll)bar.reset(scroll);
+    }
+    @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){
+        if(button==0&&bar.dragging()){bar.drag(my);scroll=bar.first();return true;}
+        return super.mouseDragged(mx,my,button,dx,dy);
+    }
+    @Override public boolean mouseReleased(double mx,double my,int button){
+        if(button==0&&bar.dragging()){bar.release();return true;}
+        return super.mouseReleased(mx,my,button);
+    }
     @Override public boolean mouseScrolled(double x,double y,double h,double v){
-        scroll=Math.clamp(scroll-(int)Math.signum(v)*2,0,Math.max(0,keys.size()-count));return true;
+        if(waiting==0&&!asking()){syncBar();bar.wheel(v*2);scroll=bar.first();}
+        return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
         if(key==GLFW.GLFW_KEY_ESCAPE&&asking()){request(OPEN);return true;}
-        if(IndustryClient.PLAN.matches(key,scan)){onClose();return true;}
+        if(PlannerScreen.closes(IndustryClient.PLAN,key,scan,mods)||PlannerScreen.closes(minecraft.options.keyInventory,key,scan,mods)){
+            onClose();return true;
+        }
         return super.keyPressed(key,scan,mods);
     }
 }

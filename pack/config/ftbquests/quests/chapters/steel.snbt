@@ -31,7 +31,7 @@
 			text_on_image: true
 			text_shadow: false
 			text_inset: 18
-			click_action: "open_quest:0DFA64B65CA57784"
+			click_action: "open_quest:06272A715A9B3EFD"
 		}
 		{
 			id: "2FA11B8550183E90"
@@ -49,7 +49,7 @@
 		{
 			id: "3153D4B9A78F0509"
 			x: -4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -62,7 +62,7 @@
 		{
 			id: "35AB1D2B22826E0D"
 			x: 0.0d
-			y: 2.72d
+			y: 3.48d
 			width: 6.4d
 			height: 0.56d
 			position_locked: true
@@ -75,7 +75,7 @@
 		{
 			id: "0230E79071B991E5"
 			x: 4.43d
-			y: 2.72d
+			y: 3.48d
 			width: 2.15d
 			height: 0.56d
 			position_locked: true
@@ -88,13 +88,98 @@
 	]
 	quests: [
 		{
-			id: "0DFA64B65CA57784"
+			id: "06272A715A9B3EFD"
 			x: -4.8d
+			y: 1.14d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["2D399FD818D2487F", "5125B76A533CDF9C"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "228AE651E6ADEE88"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d01"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "740187E0C2F2092A"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
+			id: "0A1B7A9FD3BE6E85"
+			x: -3.2d
+			y: 0.76d
+			size: 0.9d
+			shape: "hexagon"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["06272A715A9B3EFD"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "5F7235811BBD01E6"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/m1"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "5D58E0D182A857DB"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+			optional: true
+		}
+		{
+			id: "4421EC2089B93CB4"
+			x: -1.2d
+			y: 1.9d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["06272A715A9B3EFD"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "5F443058AD810D9E"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d02"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "14E9564A2B3C4C67"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
+			id: "0DFA64B65CA57784"
+			x: -4.4d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:kiln" }
-			dependencies: ["2D399FD818D2487F"]
+			dependencies: ["06272A715A9B3EFD"]
 			progression_mode: "flexible"
 			tasks: [
 				{
@@ -118,8 +203,8 @@
 		}
 		{
 			id: "1F8DEF559F7EAB44"
-			x: -3.2d
-			y: 0.0d
+			x: -2.8d
+			y: -0.38d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:steel_ingot" }
@@ -147,8 +232,8 @@
 		}
 		{
 			id: "786C6F5B46AF858E"
-			x: -3.2d
-			y: 1.52d
+			x: -3.6d
+			y: 2.28d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:graphite" }
@@ -234,7 +319,7 @@
 		}
 		{
 			id: "526A813C844225EB"
-			x: -1.6d
+			x: -1.2d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -253,6 +338,13 @@
 			]
 			rewards: [
 				{
+					id: "3A5E0A39F1BEB2E4"
+					type: "item"
+					item: { id: "minecraft:glass" }
+					count: 8
+					team_reward: true
+				}
+				{
 					id: "17BDDC82BD1A3D7D"
 					type: "item"
 					item: { id: "minecraft:iron_ingot" }
@@ -262,73 +354,13 @@
 			]
 		}
 		{
-			id: "574BA03293E5560C"
-			x: -1.6d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "frontier:silicon" }
-			dependencies: ["786C6F5B46AF858E"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "01C46A6679DA781E"
-					disable_toast: true
-					type: "item"
-					item: { id: "frontier:silicon" }
-					count: 4
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "067A02FE77A61B64"
-					type: "xp"
-					xp: 10
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "60BFF707EEB5D981"
-			x: 0.0d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "frontier:valve" }
-			dependencies: ["526A813C844225EB"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "46DF5544F047D5DD"
-					disable_toast: true
-					type: "item"
-					item: { id: "frontier:valve" }
-					count: 2
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "20D48DA0D59F7950"
-					type: "item"
-					item: { id: "minecraft:glass" }
-					count: 8
-					team_reward: true
-				}
-			]
-			optional: true
-		}
-		{
 			id: "0D64F8CE92124E27"
 			x: 0.0d
-			y: 0.0d
+			y: -0.38d
 			size: 1.0d
 			shape: "circle"
 			icon: { id: "frontier:rotor" }
-			dependencies: ["526A813C844225EB"]
+			dependencies: ["526A813C844225EB", "4421EC2089B93CB4"]
 			progression_mode: "flexible"
 			tasks: [
 				{
@@ -353,7 +385,7 @@
 		{
 			id: "6CD8E64D09C99857"
 			x: 0.0d
-			y: 1.52d
+			y: 2.28d
 			size: 0.9d
 			shape: "hexagon"
 			icon: { id: "frontier:coupler" }
@@ -382,7 +414,7 @@
 		}
 		{
 			id: "776D81A4DE82A768"
-			x: 1.6d
+			x: 2.0d
 			y: -1.52d
 			size: 0.9d
 			shape: "hexagon"
@@ -412,7 +444,7 @@
 		}
 		{
 			id: "1879F2FEB03BAA8F"
-			x: 1.6d
+			x: 2.0d
 			y: 0.0d
 			size: 1.0d
 			shape: "circle"
@@ -456,13 +488,41 @@
 			]
 		}
 		{
+			id: "7671E25F2022980D"
+			x: 1.2d
+			y: 1.14d
+			size: 1.0d
+			shape: "circle"
+			icon: { id: "frontier:trial_bench" }
+			dependencies: ["4421EC2089B93CB4", "526A813C844225EB"]
+			progression_mode: "flexible"
+			tasks: [
+				{
+					id: "4A0A3687C5A098F9"
+					disable_toast: true
+					type: "advancement"
+					advancement: "frontier:study/d03"
+					criterion: ""
+				}
+			]
+			rewards: [
+				{
+					id: "3BB174A5D44FF044"
+					type: "xp"
+					xp: 10
+					team_reward: false
+					auto: "no_toast"
+				}
+			]
+		}
+		{
 			id: "0228E655DF1AA659"
 			x: 3.2d
-			y: 0.0d
+			y: 0.38d
 			size: 1.24d
 			shape: "gear"
 			icon: { id: "frontier:loom" }
-			dependencies: ["1879F2FEB03BAA8F"]
+			dependencies: ["1879F2FEB03BAA8F", "7671E25F2022980D"]
 			progression_mode: "flexible"
 			tasks: [
 				{
@@ -479,7 +539,14 @@
 					id: "3EB33BB3BC958FB2"
 					type: "item"
 					item: { id: "minecraft:redstone" }
-					count: 12
+					count: 20
+					team_reward: true
+				}
+				{
+					id: "72237EDF4E8F02BE"
+					type: "item"
+					item: { id: "minecraft:iron_ingot" }
+					count: 3
 					team_reward: true
 				}
 				{
@@ -500,7 +567,7 @@
 		}
 		{
 			id: "71C316770C6C466C"
-			x: 3.2d
+			x: 3.6d
 			y: 1.52d
 			size: 0.9d
 			shape: "hexagon"
@@ -530,8 +597,8 @@
 		}
 		{
 			id: "0A3658C746B2069B"
-			x: 4.8d
-			y: 0.0d
+			x: 4.0d
+			y: -0.76d
 			size: 1.16d
 			shape: "diamond"
 			icon: { id: "minecraft:hopper" }
@@ -574,117 +641,6 @@
 					id: "373F5DD29B381BEA"
 					type: "xp"
 					xp: 15
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "110B92CB0ED27171"
-			x: 4.8d
-			y: -1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:observer" }
-			dependencies: ["0228E655DF1AA659"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "53C6260EAEC455D0"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:observer" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "22168426A775EB4A"
-					type: "item"
-					item: { id: "minecraft:redstone" }
-					count: 8
-					team_reward: true
-				}
-				{
-					id: "298C1753C9DF5FB2"
-					type: "xp"
-					xp: 14
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "77D4E6D58DD16578"
-			x: 4.8d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:minecart" }
-			dependencies: ["71C316770C6C466C"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "6EF1D137B2D29FDF"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:minecart" }
-					count: 1
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "2AE1CE812008D9C0"
-					type: "item"
-					item: { id: "minecraft:powered_rail" }
-					count: 4
-					team_reward: true
-				}
-				{
-					id: "53F57352899AD8B4"
-					type: "xp"
-					xp: 12
-					team_reward: false
-					auto: "no_toast"
-				}
-			]
-			optional: true
-		}
-		{
-			id: "180CE0830BD3A703"
-			x: 1.6d
-			y: 1.52d
-			size: 0.9d
-			shape: "hexagon"
-			icon: { id: "minecraft:piston" }
-			dependencies: ["0228E655DF1AA659"]
-			progression_mode: "flexible"
-			tasks: [
-				{
-					id: "703B24B38DD918BF"
-					disable_toast: true
-					type: "item"
-					item: { id: "minecraft:piston" }
-					count: 4
-					consume_items: false
-				}
-			]
-			rewards: [
-				{
-					id: "2CD1249EE25C57B6"
-					type: "item"
-					item: { id: "minecraft:iron_ingot" }
-					count: 3
-					team_reward: true
-				}
-				{
-					id: "500988C23B5F5037"
-					type: "xp"
-					xp: 10
 					team_reward: false
 					auto: "no_toast"
 				}

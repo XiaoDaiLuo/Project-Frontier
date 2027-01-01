@@ -90,18 +90,30 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
             case 0->signing?(first?new Control(index,"确认开工",MINT):new Control(BACK,"返回",RIM))
                 :(first?new Control(PLAN,"规划整单",RIM):new Control(CHOOSE,"签订合同",GOLD));
             case 4->first?null:new Control(11,"领取纪念章",GOLD);
-            case 2->first?new Control(10,"继续",MINT):emptyRun()?new Control(12,"撤回空单",RIM):new Control(13,"申请作废",ALERT);
+            case 2->first?new Control(10,"继续",MINT):emptyRun()?new Control(12,"撤销合同",RIM):new Control(13,"作废合同",ALERT);
             default->first?null:new Control(10,"暂停收货",RIM);
         };
     }
     private String phase(){
         return switch(menu.phase()){
-            case 1->menu.ticks()>Charter.PERIOD?"等待补交":"收货 · "+((Charter.PERIOD-menu.ticks()+19)/20)+" 秒";
+            case 1->menu.ticks()>Charter.PERIOD?"等你补货":"收货 · "+((Charter.PERIOD-menu.ticks()+19)/20)+" 秒";
             case 2->"手动暂停";
-            case 3->"红石或区块暂停";
+            case 3->menu.waitingChunks()?"周边未加载":"红石暂停";
             case 4->"验收通过";
             default->signing?"确认签约":"选择合同";
         };
+    }
+    private String shortage(){
+        StringBuilder missing=new StringBuilder();
+        for(int i=0;i<plan.size();i++){
+            Supply entry=plan.get(i);
+            int n=entry.volume()-received(i);
+            if(n<=0)continue;
+            if(!missing.isEmpty())missing.append("、");
+            missing.append(entry.name()).append(" ").append(n).append(entry.unit());
+        }
+        if(missing.isEmpty())return "本轮已收齐，等待结算";
+        return (menu.ticks()>Charter.PERIOD?"本轮超时，可继续补货。":"")+"还缺 "+missing;
     }
     @Override protected void renderBg(GuiGraphics g,float dt,int x,int y){
         focus();hint.clear();
@@ -111,14 +123,17 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
         framePanel(g,w,h);
         g.renderItem(board,8,6);text(g,"联运验收台",28,10,GOLD);
         int color=phase==1&&menu.ticks()>Charter.PERIOD?ALERT:phase==1||phase==4?MINT:phase==0?FAINT:GOLD;
-        text(g,current.title()+"  /  "+current.rounds()+" 轮 · 每轮 30 秒",l,10,LIGHT);
-        right(g,phase(),r,10,color);
-        if(inside(r-78,5,78,19))tips("§e"+phase(),switch(phase){
-            case 1->"按游戏刻计时，迟交可补，已收货物保留。";
-            case 2->"收货和计时已同步暂停。";
-            case 3->"检查红石信号和邻近区块是否加载。";
-            case 4->"领奖需背包有空位。";
-            default->"从左侧选择合同，指向图标可查整单用量。";
+        String status=phase(),headline=current.title()+"  /  "+current.rounds()+" 轮 · 每轮 30 秒";
+        int labelWidth=r-l-font.width(status)-8;
+        if(font.width(headline)>labelWidth)headline=current.title()+" · 每轮 30 秒";
+        text(g,font.plainSubstrByWidth(headline,labelWidth),l,10,LIGHT);
+        right(g,status,r,10,color);
+        if(inside(r-78,5,78,19))tips("§e"+status,switch(phase){
+            case 1->"按游戏时间计时，超时可以继续补货，已收的货不退。";
+            case 2->"收货和计时都已暂停。";
+            case 3->menu.waitingChunks()?"请加载验收台周围两格涉及的区块":"移除附近红石信号即可恢复";
+            case 4->"领奖前背包要有空位。";
+            default->"在左边选合同，鼠标指向图标可看整份合同要多少货。";
         });
         box(g,8,24,w-16,1,RIM);
         for(int i=0;i<badges.length;i++){
@@ -130,11 +145,11 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
             text(g,c.title(),31,mid-4,i==index?LIGHT:FAINT);
             String mark=best<0?"—":l<96?Integer.toString(best):best+"/"+c.rounds();
             right(g,mark,l-12,mid-4,best<0?RIM:best==c.rounds()?GOLD:MINT);
-            if(over)tips("§e"+badges[i].getHoverName().getString(),best<0?"本台还没有交付记录":"本台最佳准点  "+best+" / "+c.rounds(),
-                "共 "+c.rounds()+" 轮，最快 "+(c.rounds()/2)+" 分钟",phase==0?"§7单击查看备料表":"§7本次合同结束后可换单");
+            if(over)tips("§e"+badges[i].getHoverName().getString(),best<0?"这台还没有交过货":"本台最好准点轮数  "+best+" / "+c.rounds(),
+                "共 "+c.rounds()+" 轮，最快 "+(c.rounds()/2)+" 分钟",phase==0?"§7单击查看要备多少货":"§7本合同结束后才能换");
         }
         boolean idle=phase==0;
-        text(g,idle?"整单备料":"完成  "+menu.rounds()+" / "+current.rounds()+" 轮",l,31,LIGHT);
+        text(g,idle?"整单用量":"完成  "+menu.rounds()+" / "+current.rounds()+" 轮",l,31,LIGHT);
         right(g,idle?"最快 "+current.rounds()/2+" 分钟":"准点 "+menu.punctual()+" 轮",r,31,MINT);
         for(int i=0;i<current.rounds();i++){
             int start=l+(r-l+2)*i/current.rounds(),size=l+(r-l+2)*(i+1)/current.rounds()-start-2;
@@ -144,24 +159,24 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
         int qtyEnd=r-(w<376?72:93);
         text(g,"收货项目",l,54,FAINT);
         right(g,idle?(w<376?"每轮":"每轮   /   合计"):"已收 / 本轮",qtyEnd,54,FAINT);
-        right(g,"准点均速",r,54,FAINT);
+        right(g,"按时所需速度",r,54,FAINT);
         for(int i=0;i<plan.size();i++)supply(g,i,l,r,qtyEnd,idle);
         String note=current.note();
-        if(menu.abandoning())note="5 秒内确认才会作废。已交付的物资和本单进度将全部丢失，历史纪录保留。";
-        else if(signing)note="开工后从六面自动收货，交付不可退。每轮只收当轮所需，满 30 秒结算。缺料可补交，红石信号暂停。";
-        else if(phase==4)note="纪念章已备好。请在背包里留一格，领走后可摆在展厅。再次接单可刷新本台的准点纪录。";
-        else if(phase==3)note="计时和收货已暂停。移除邻近红石信号，并确认本台周围两格已加载。";
-        else if(phase==2)note="计时和收货已暂停。继续可保留进度。"+(emptyRun()?"空单可以直接撤回。":"若作废，已交物资不会退回。");
-        else if(phase==1&&menu.ticks()>Charter.PERIOD)note="本轮已超时。补齐短缺的项目会立即进入下一轮或完成合同，准点数不增加。";
+        if(menu.abandoning())note="5 秒内确认作废。已交的货和本次进度全部丢失，历史纪录保留。";
+        else if(signing)note="开工后六面自动收货，只收本轮所需，交出不退。超时可补货，红石可暂停。";
+        else if(phase==4)note="背包留一个空位，领取纪念章。";
+        else if(phase==3)note=menu.waitingChunks()?"周围两格内有区块未加载，计时和收货已暂停。":"移除附近的红石信号即可继续收货。";
+        else if(phase==2)note=emptyRun()?"尚未交货，可以撤销合同。":"进度已保留。作废合同后，已交的货不退。";
+        else if(phase==1)note=shortage();
         lines(g,note,l,h-68,r-l,menu.abandoning()?ALERT:signing?GOLD:FAINT);
         for(int slot=0;slot<2;slot++){
             int bx=buttonX(slot),by=controlsY(),bw=buttonWidth();
             Control action=control(slot);
             if(action==null){
-                text(g,idle?"指向图标看用量":phase==4?"可重复接单":"可迟交补足",bx,by+6,FAINT);continue;
+                continue;
             }
             boolean over=inside(bx,by,bw,19);
-            if(over&&action.id()==PLAN)tips("§e整单备料和机器数量","按 J 也可以打开规划，查看需要的上游产能。","§7指向材料图标可查用量，单击材料行查来源。");
+            if(over&&action.id()==PLAN)tips("§e整单用量和机器数量","§7指向材料图标查用量，单击材料行查来源。");
             int bs=action.col()==GOLD?3:action.col()==MINT?2:action.col()==ALERT?4:(over?1:0);
             dev.frontier.client.FrontierUi.button(g,bx,by,bw,19,over&&bs==0?1:bs);
             text(g,action.label(),bx+(bw-font.width(action.label()))/2,by+6,action.col()==GOLD?INK:LIGHT);
@@ -191,10 +206,10 @@ public final class DispatchScreen extends AbstractContainerScreen<DispatchMenu> 
             box(g,l,y+h-2,(int)((long)cap*Math.min(got,vol)/vol),2,rule);
         }
         if(over&&mx<l+60){
-            tips("§e"+v.name(), "每轮  "+vol+v.unit()+"    整单  "+total+v.unit(),"§b准点均速  "+speed);
+            tips("§e"+v.name(), "每轮  "+vol+v.unit()+"    整单  "+total+v.unit(),"§b按时所需速度  "+speed);
             if(!idle)tips("本轮还缺 "+Math.max(0,vol-got)+v.unit());
-            if(!energy&&recipes!=null)tips("§7单击查看 JEI 来源");
-            if(energy)tips("§7接入供电端子，功率还需覆盖上游设备。");
+            if(!energy&&recipes!=null)tips("§7单击在 JEI 里看做法");
+            if(energy)tips("§7请接供电端子，生产机器另需供电。");
         }
     }
     @Override public void render(GuiGraphics g,int x,int y,float elapsed){

@@ -1,5 +1,6 @@
 package dev.frontier.sky;
 
+import dev.frontier.core.IndustryLedger;
 import dev.frontier.grid.ClaimAccess;
 import java.util.ArrayList;
 import java.util.List;
@@ -89,7 +90,7 @@ public final class SkyReceiver {
     }
     static boolean locate(ServerPlayer actor, UUID project, int index) {
         var seat=ReceiverLedger.get(actor.serverLevel()).find(project,index);
-        if (seat==null || !seat.installed() || !seat.owner().equals(SkySite.team(actor))) return false;
+        if (seat==null || !seat.installed() || !IndustryLedger.same(seat.owner(),SkySite.team(actor))) return false;
         actor.closeContainer();
         location(actor,seat);
         return true;
@@ -106,8 +107,8 @@ public final class SkyReceiver {
                 data==null || !data.copyTag().hasUUID("FrontierFlight")) return;
         int count=ReceiverLedger.get(w).recover(actor.getUUID(),data.copyTag().getUUID("FrontierFlight"),
             destination,seat->location(actor,seat));
-        actor.sendSystemMessage(Component.literal(count>0?"§b退役工程 · 当前队伍保有 "+count+" 台受电器。已安装设备的坐标可点击复制。":
-            "§e未找到可接续的退役受电器。请核对原登记人、飞行记录与队伍。"));
+        actor.sendSystemMessage(Component.literal(count>0?"§b已拆工程 · 本队还有 "+count+" 台受电器。点已装设备的坐标可以复制。":
+            "§e没找到能找回的受电器。请确认你是原登记人，且飞行记录和队伍都对。"));
     }
 
     /** Server-side confirmation guard. Never add this live ticket to menu telemetry. */
@@ -128,7 +129,7 @@ public final class SkyReceiver {
     private static boolean grant(ServerPlayer actor, UUID project, UUID team, int index, boolean replace) {
         var level = actor.serverLevel();
         if (!level.getServer().isSameThread() || actor.isSpectator() || !actor.mayBuild()
-                || team == null || !team.equals(SkySite.team(actor))) return false;
+                || team == null || !IndustryLedger.same(team,SkySite.team(actor))) return false;
         int slot = actor.getInventory().getFreeSlot();
         if (slot < 0) return false;
         var seat = ReceiverLedger.get(level).issue(project, team, index, replace);
@@ -160,7 +161,7 @@ public final class SkyReceiver {
         if (!n.hasUUID("SkyProject") || !n.hasUUID("Receipt") || !n.contains("Receiver", Tag.TAG_INT)) return null;
         var seat = ReceiverLedger.get(actor.serverLevel()).find(n.getUUID("SkyProject"), n.getInt("Receiver"));
         return seat == null || seat.busy || seat.installed() || !seat.key().equals(n.getUUID("Receipt"))
-            || !seat.owner().equals(SkySite.team(actor)) ? null : seat;
+            || !IndustryLedger.same(seat.owner(),SkySite.team(actor)) ? null : seat;
     }
 
     private static boolean refuse(ServerPlayer actor, String message) {
@@ -173,12 +174,12 @@ public final class SkyReceiver {
                 || !actor.canInteractWithBlock(base, 1.0) || level.restoringBlockSnapshots
                 || !level.capturedBlockSnapshots.isEmpty()) return false;
         var seat = authenticate(actor, stack);
-        if (seat == null) return refuse(actor, "请使用本队当前有效的受电器，旧凭据在补领或放置后失效。");
+        if (seat == null) return refuse(actor, "这件受电器物品已作废（补领或放置后旧的就失效），请用本队最新的那件。");
         var core = base.south();
         BlockPos support = base.below();
         if (level.isOutsideBuildHeight(support) || !level.hasChunkAt(support) || !ClaimAccess.canEdit(actor, support)
                 || !level.getBlockState(support).isFaceSturdy(level, support, Direction.UP))
-            return refuse(actor, "请点坚实地面的上表面，落点为底座中心。");
+            return refuse(actor, "请点结实地面的顶面，点的位置就是底座中心。");
         if (!SkySite.owns(level, core, seat.owner())) return refuse(actor, "请选择本队领地或无主区域。");
         var body = new ArrayList<SkySite.Unit>(ReceiverBlock.USED.length);
         for (int part : ReceiverBlock.USED) {
@@ -198,7 +199,7 @@ public final class SkyReceiver {
             if (!result.good()) return refuse(actor, result.text());
             if (!(level.getBlockEntity(core) instanceof ReceiverUnit unit)) {
                 removePieces(level, core);
-                return refuse(actor, "受电器未能接通，已保留凭据。");
+                return refuse(actor, "受电器没装上，物品还在。");
             }
             seat.attach(level, core);
             unit.install(seat);
@@ -208,7 +209,7 @@ public final class SkyReceiver {
             seat.busy = false;
         }
         level.playSound(null, core, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, .9f, .82f);
-        actor.displayClientMessage(Component.literal("§b轨道受电器已就位 · 南侧或底面接线 · 2,048 FE/t"), true);
+        actor.displayClientMessage(Component.literal("§b轨道受电器已装好：南侧或底面接线，输出 2,048 FE/t"), true);
         return true;
     }
 
@@ -222,18 +223,18 @@ public final class SkyReceiver {
     private static boolean permitted(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer actor) {
         if (actor.level() != level || !level.getServer().isSameThread() || !actor.canInteractWithBlock(pos, 1.0)
                 || !ClaimAccess.canEdit(actor, pos)) return false;
-        if (!actor.isShiftKeyDown()) return refuse(actor, "潜行空手右击任一构件可回收整机，需背包留一格。");
+        if (!actor.isShiftKeyDown()) return refuse(actor, "潜行空手右击它任意部分可整台收回，背包要留一格。");
         BlockPos core = ReceiverBlock.core(pos, state);
         if (!level.hasChunkAt(core) || !level.shouldTickBlocksAt(core)) return refuse(actor, "请先加载受电器所在区块。");
         if (!(level.getBlockEntity(core) instanceof ReceiverUnit unit)) return true;
         var seat = unit.binding(level);
-        if (seat == null || !seat.owner().equals(SkySite.team(actor)) || !SkySite.owns(level, core, seat.owner()))
-            return refuse(actor, "需要原团队成员在本队领地或无主区域回收。");
+        if (seat == null || !IndustryLedger.same(seat.owner(),SkySite.team(actor)) || !SkySite.owns(level, core, seat.owner()))
+            return refuse(actor, "要由原队成员在本队领地或无主区域里收回。");
         if (actor.getInventory().getFreeSlot() < 0) return refuse(actor, "背包已满，请先留一个空格。");
         for (int part : ReceiverBlock.USED) {
             BlockPos p = ReceiverBlock.at(core, part);
             if (!level.shouldTickBlocksAt(p) || !ClaimAccess.canEdit(actor, p) || !ClaimAccess.sameClaim(level, core, p))
-                return refuse(actor, "请确保整机已加载，且所有构件的领地与权限一致。");
+                return refuse(actor, "请确认整台受电器都已加载，各部分领地和权限一致。");
         }
         return true;
     }
@@ -258,7 +259,7 @@ public final class SkyReceiver {
             seat.busy = unit.removing = false;
         }
         level.playSound(null, core, SoundEvents.COPPER_BREAK, SoundSource.BLOCKS, .9f, 1.12f);
-        actor.displayClientMessage(Component.literal("§b受电器已回到背包，可在分厂重新展开。"), true);
+        actor.displayClientMessage(Component.literal("§b受电器已收回背包，可以换个地方再放。"), true);
         return true;
     }
 
@@ -303,12 +304,12 @@ public final class SkyReceiver {
                 var tag = data.copyTag();
                 if (tag.hasUUID("SkyProject") && tag.contains("Receiver", Tag.TAG_INT)) {
                     lines.add(Component.literal("§b枢纽 " + tag.getUUID("SkyProject").toString().substring(0, 8)
-                        + " · 受电席位 " + (tag.getInt("Receiver") + 1) + " / 8"));
+                        + " · 受电器编号 " + (tag.getInt("Receiver") + 1) + " / 8"));
                 }
             }
-            lines.add(Component.literal("§7点击底座中心 · 3×3×3 · 南侧或下方接线"));
-            lines.add(Component.literal("§b2,048 FE/t · 无需加载母厂所在区块"));
-            lines.add(Component.literal("§7本队专用 · 潜行空手右击回收 · 补领后旧凭据失效"));
+            lines.add(Component.literal("§7点地面放置（点处为底座中心），占 3×3×3，南侧或下方接线"));
+            lines.add(Component.literal("§b2,048 FE/t，母厂区块不加载也供电"));
+            lines.add(Component.literal("§7仅本队可用。潜行空手右击收回；补领后旧的作废。"));
         }
     }
 }

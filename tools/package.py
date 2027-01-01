@@ -17,7 +17,10 @@ from stablezip import Archive
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = 'docs/1.2首测说明.md'
+BACKUP_CONFIG = 'config/ftbbackups3-server.snbt'
+PROFILE_IMAGE = 'profileImage/frontier.png'
 SHARED_CONFIG = {
+    BACKUP_CONFIG,
     'config/ftbchunks-world.snbt', 'config/ftbteams-server.snbt', 'config/terralith.json',
     'config/inventorysorter-server.toml', 'config/spark/config.json',
     'defaultconfigs/ftbessentials-server.snbt'}
@@ -62,7 +65,7 @@ def validate_core(core, version):
         for name in names:
             if (name.endswith('.class') and not name.startswith('dev/frontier/')
                     or name.lower().endswith(('.jar', '.log', '.py', '.java', '.key', '.env', '.pem'))
-                    or re.search(r'(?i)(frontierqa|(?:^|/)(?:qa12|qa111|run|tests?|logs|world|\.cache)/)', name)):
+                    or re.search(r'(?i)(frontierqa|(?:^|/)(?:qa12|qa126|qa111|run|tests?|logs|world|\.cache)/)', name)):
                 raise ValueError(f'Unexpected core entry: {name}')
         if 'dev/frontier/Frontier.class' not in names:
             raise ValueError('Frontier entry point missing')
@@ -79,10 +82,19 @@ def manifest(version, mods):
             raise ValueError(f'Duplicate mods.lock.json {key}')
     if any(type(m[k]) != int or m[k] <= 0 for m in mods for k in ('projectID', 'fileID')):
         raise ValueError('CurseForge requires positive numeric IDs')
+    sides = {m['key']: m['side'] for m in mods}
+    if sides.get('dh') != 'client' or sides.get('ftbBackups') != 'both':
+        raise ValueError('Expected client-only Distant Horizons and shared FTB Backups 3')
     return {'name': 'Project Frontier - 拓境工业', 'author': 'Frontier Workshop', 'version': version,
-            'manifestType': 'minecraftModpack', 'manifestVersion': 1, 'overrides': 'overrides',
+            'manifestType': 'minecraftModpack', 'manifestVersion': 1, 'overrides': 'overrides', 'image': PROFILE_IMAGE,
             'minecraft': {'version': server.MC, 'modLoaders': [{'id': 'neoforge-' + server.NF, 'primary': True}]},
             'files': [{'projectID': m['projectID'], 'fileID': m['fileID'], 'required': True} for m in mods]}
+
+
+def client_note(root, version, mods):
+    # Local overrides add Frontier and Dango CE to CurseForge's JAR count.
+    jars = sum(m['name'].endswith('.jar') for m in mods) + 2
+    return server.render(root / 'distribution/CLIENT-zh.md', version, FILES=len(mods), JARS=jars)
 
 
 def content(root, mods, core):
@@ -96,6 +108,7 @@ def content(root, mods, core):
     shared = SHARED_CONFIG | chapters | {QUESTS + f for f in ('chapter_groups.snbt', 'data.snbt', 'lang/zh_cn.snbt')}
     common = {name: pack / name for name in sorted(shared)}
     client = {name: pack / name for name in sorted(extra)}
+    client['icon.png'] = root / 'src/main/resources/frontier.png'
     if re.search(r'(?im)^lastServer:[ \t]*\S', client['options.txt'].read_text('utf8')):
         raise ValueError('Remove the personal server address from options.txt')
     if json.loads(client['config/dangomusicce/settings.json'].read_bytes()) != {'DynamicIsland': {'enabled': False}}:
@@ -117,6 +130,8 @@ def write_client(path, meta, mods, common, extra, core, readme):
                 f'docs/DangoMusicCE/{escape(dango.SOURCE)}</li>')
     with Archive(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:
         z.writestr('manifest.json', json.dumps(meta, ensure_ascii=False, indent=2) + '\n')
+        # CurseForge reads the manifest image. Prism searches overrides/icon.png on local import.
+        z.write(extra['icon.png'], PROFILE_IMAGE)
         z.writestr('modlist.html', '<!doctype html><meta charset="utf-8"><h1>拓境工业 · Project Frontier '
                    + meta['version'] + '</h1><ul>\n' + listing + '</ul>')
         for name, source in (common | extra).items():
@@ -126,6 +141,7 @@ def write_client(path, meta, mods, common, extra, core, readme):
     with zipfile.ZipFile(path) as z:
         assert z.testzip() is None and len(z.namelist()) == len(set(z.namelist()))
         assert json.loads(z.read('manifest.json')) == meta
+        assert z.read(meta['image']) == z.read('overrides/icon.png') == extra['icon.png'].read_bytes()
         assert {n for n in z.namelist() if n.endswith('.jar')} == {
             'overrides/mods/' + dango.PLAYER, 'overrides/mods/' + core.name}
         assert z.read('overrides/mods/' + core.name) == core.read_bytes()
@@ -194,13 +210,12 @@ def main(argv=None):
     print(f'Frontier {version} | {stage}', flush=True)
     pinned = server.dependencies(ROOT, mods, include_server=not args.client)
     common, extra = content(ROOT, mods, core)
-    readme = server.render(
-        ROOT / 'distribution/CLIENT-zh.md', version, FILES=len(mods))
+    readme = client_note(ROOT, version, mods)
     if not args.client:
         dist = ROOT / 'distribution'
         server.settings(dist, version, pinned, False)
         print('Compiler', server.javac())
-        for path in [dist / 'FrontierSetup.java', dist / 'DistantHorizons.toml', ROOT / 'src/main/resources/frontier.png']:
+        for path in [dist / 'FrontierSetup.java', ROOT / 'src/main/resources/frontier.png']:
             if not path.is_file():
                 raise FileNotFoundError(path)
     print('Verified', len(mods), 'CurseForge entries,', len(pinned),

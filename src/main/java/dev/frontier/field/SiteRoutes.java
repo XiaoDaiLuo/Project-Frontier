@@ -104,10 +104,10 @@ final class SiteRoutes {
     }
 
     private static String local(ServerLevel world, SiteGrid.Plot site, Seam ore) {
-        var sites = SeamLayout.near(world.getSeed(), site.x(), site.z(), ore);
+        var sites = SeamFeature.survey(world, site.x(), site.z(), ore, 1);
         if (sites.isEmpty()) return "—";
-        var best = sites.getFirst();
-        return best.x() + ", " + best.z();
+        var best = sites.getFirst().pos();
+        return best.getX() + ", " + best.getZ();
     }
 
     private static boolean ready(ServerPlayer p) {

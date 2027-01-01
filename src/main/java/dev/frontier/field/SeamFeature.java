@@ -1,7 +1,13 @@
 package dev.frontier.field;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
@@ -9,6 +15,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -27,60 +34,62 @@ final class SeamFeature extends Feature<NoneFeatureConfiguration> {
         SeamLayout.Site site = SeamLayout.at(level.getSeed(), c.origin().getX() >> 5, c.origin().getZ() >> 5);
         if (site == null || (site.x() >> 4) != (c.origin().getX() >> 4) || (site.z() >> 4) != (c.origin().getZ() >> 4)) return false;
         BlockState node = Field.DEPOSITS.get(site.seam()).get().defaultBlockState().setValue(DepositBlock.GRADE, site.grade());
-        BlockPos submerged = null;
-        BlockPos lavaRock = null;
-        for (int r = 0; r <= 3; r++) {
-            for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
-                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+        SeamLanding landing = new SeamLanding();
+        var structures = GroundFeature.structures(level);
+        for (int dz = -SeamLanding.EDGE; dz <= SeamLanding.EDGE; dz++)
+            for (int dx = -SeamLanding.EDGE; dx <= SeamLanding.EDGE; dx++) {
                 int x = site.x() + dx, z = site.z() + dz;
                 int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
                 int floor = Math.max(level.getMinBuildHeight() + 4, y - 32);
+                boolean occupied = false;
                 for (; y >= floor && y < level.getMaxBuildHeight() - 2; y--) {
                     BlockPos p = new BlockPos(x, y, z);
                     BlockState state = level.getBlockState(p);
-                    if (state.isAir() || state.is(BlockTags.LEAVES) || state.is(Blocks.SNOW) || !state.getFluidState().isEmpty()) continue;
-                    // Structures, logs and protected terrain must not be replaced.
-                    // A volcanic plain can be wider than the entire seven-block search.
-                    // Keep ordinary deposits stable. Only use the alternate substrate if
-                    // the original search fails to find an open, dry cell.
-                    if (volcanicRock(state)) {
-                        if (lavaRock == null && !state.hasBlockEntity() &&
-                            dryOpening(level.getBlockState(p.above())) &&
-                            dryOpening(level.getBlockState(p.above(2)))) {
-                            lavaRock = p;
-                        }
+                    if (state.isAir() || state.is(BlockTags.LEAVES) || state.is(Blocks.SNOW)) continue;
+                    if (state.is(BlockTags.LOGS) || state.is(BlockTags.SLABS)) { occupied = true; continue; }
+                    if ((!natural(state) && !volcanicRock(state)) || !state.getFluidState().isEmpty()
+                            || GroundFeature.protectedAt(structures, p)) break;
+                    if (!supported(level, p.below()) || !supported(level, p.below(2))) break;
+                    BlockState above = level.getBlockState(p.above());
+                    if (occupied) {
+                        landing.set(dx, dz, y, SeamLanding.OCCUPIED);
                         break;
                     }
-                    if (!natural(state)) break;
-                    // Powder snow does not contribute to OCEAN_FLOOR. Surface the vein
-                    // at its upper edge so an alpine district is not left without ore.
-                    int rise = 0;
-                    while (rise < 12 && p.getY() < level.getMaxBuildHeight() - 3 && level.getBlockState(p.above()).is(Blocks.POWDER_SNOW)) {
-                        p = p.above();
-                        rise++;
-                    }
-                    if (!open(level.getBlockState(p.above())) || !open(level.getBlockState(p.above(2)))) break;
-                    if (!level.getFluidState(p.above()).isEmpty()) {
-                        if (submerged == null) submerged = p;
-                        break; // A nearby bank is better than the seabed.
-                    }
-                    return level.setBlock(p, node, Block.UPDATE_CLIENTS);
+                    if (!open(above) || !open(level.getBlockState(p.above(2)))) break;
+                    int type = !above.getFluidState().isEmpty() ? SeamLanding.SUBMERGED
+                        : volcanicRock(state) ? SeamLanding.VOLCANIC : SeamLanding.LAND;
+                    landing.set(dx, dz, y, type);
+                    break;
                 }
             }
-        }
-        BlockPos last = lavaRock != null ? lavaRock : submerged;
-        return last != null && level.setBlock(last, node, Block.UPDATE_CLIENTS);
+        var best = landing.best(shelf(level, site));
+        if (best == null) return false;
+        BlockPos p = new BlockPos(site.x() + best.x(), best.y(), site.z() + best.z());
+        return level.setBlock(p, node, Block.UPDATE_CLIENTS);
+    }
+
+    // The four corners read the same pre-decoration height at their shared centre.
+    // Never ask the server for another chunk or prime a missing heightmap.
+    private static int shelf(WorldGenLevel level, SeamLayout.Site site) {
+        if (!(level instanceof WorldGenRegion region)) return GroundProfile.SKIP;
+        int x = (site.x() + 32) & ~63, z = (site.z() + 32) & ~63;
+        var chunk = region.getChunk(x >> 4, z >> 4);
+        if (chunk instanceof ImposterProtoChunk || !chunk.hasPrimedHeightmap(Heightmap.Types.OCEAN_FLOOR_WG))
+            return GroundProfile.SKIP;
+        return chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, 0, 0);
     }
 
     static boolean volcanicRock(BlockState state) {
         return state.is(Blocks.BASALT) || state.is(Blocks.SMOOTH_BASALT);
     }
 
-    private static boolean dryOpening(BlockState state) {
-        return state.getFluidState().isEmpty() && open(state);
+    private static boolean supported(WorldGenLevel level, BlockPos p) {
+        BlockState state = level.getBlockState(p);
+        return !state.hasBlockEntity() && state.getFluidState().isEmpty()
+            && state.isFaceSturdy(level, p, Direction.UP);
     }
 
-    private static boolean natural(BlockState state) {
+    static boolean natural(BlockState state) {
         return !state.hasBlockEntity() && (state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD)
             || state.is(BlockTags.SAND) || state.is(BlockTags.TERRACOTTA) || state.is(Blocks.GRAVEL)
             || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.CLAY) || state.is(Blocks.SANDSTONE)
@@ -92,6 +101,31 @@ final class SeamFeature extends Feature<NoneFeatureConfiguration> {
         return !state.hasBlockEntity() && (state.isAir() || state.is(Blocks.SNOW) || state.is(BlockTags.LEAVES)
             || state.getFluidState().is(FluidTags.WATER)
             || (state.getFluidState().isEmpty() && state.canBeReplaced()));
+    }
+
+    /** Merge predictions with verified legacy nodes nearby. No reads from disk. */
+    static List<Reading> survey(ServerLevel level, int x, int z, Seam filter, int limit) {
+        List<Reading> readings = new ArrayList<>();
+        var found = new HashSet<BlockPos>();
+        long seed = level.getSeed();
+        for (SeamLayout.Site site : SeamLayout.near(seed, x, z, filter)) {
+            if (!level.getWorldBorder().isWithinBounds(new BlockPos(site.x(), 0, site.z()))) continue;
+            Reading reading = read(level, site);
+            if (reading != null && found.add(reading.pos)) readings.add(reading);
+            if (readings.size() == limit + 4) break;
+        }
+        for (int dz = -8; dz <= 8; dz++) for (int dx = -8; dx <= 8; dx++) {
+            var site = SeamLayout.legacyAt(seed, (x >> 5) + dx, (z >> 5) + dz);
+            if (site == null || (filter != null && site.seam() != filter)) continue;
+            Reading old = read(level, site);
+            if (old != null && old.confirmed && found.add(old.pos)
+                    && level.getWorldBorder().isWithinBounds(old.pos)) readings.add(old);
+        }
+        readings.sort(Comparator.comparingLong(r -> {
+            long dx = r.pos.getX() - (long)x, dz = r.pos.getZ() - (long)z;
+            return dx * dx + dz * dz;
+        }));
+        return readings.subList(0, Math.min(readings.size(), limit));
     }
 
     /**

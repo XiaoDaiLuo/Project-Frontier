@@ -44,6 +44,7 @@ final class Yard {
     private final Set<Long> deferredEnds = new HashSet<>();
     private BlockPos editing;
     boolean resync;
+    private int grouped = -1, scanned;
 
     static final class Failure extends RuntimeException {
         private static final long serialVersionUID = 1L;
@@ -168,7 +169,7 @@ final class Yard {
 
     CompoundTag section(UUID team, String key) {
         var index = IndustryLedger.global(server,"haul");
-        var account = IndustryLedger.account(server,team,"haul");
+        var account = IndustryLedger.pages(server,team,"haul");
         if (!index.contains(team.toString())) {
             index.putBoolean(team.toString(),true);
             IndustryLedger.dirty(server);
@@ -199,7 +200,7 @@ final class Yard {
     void sign(ServerPlayer player, Station.Shell shell) {
         var p = shell.getBlockPos();
         var team = IndustryLedger.team(player);
-        if (team==null || shell.stamp==null || quarantine.contains(p) || !team.equals(IndustryLedger.claim(level,p))
+        if (team==null || shell.stamp==null || quarantine.contains(p) || !IndustryLedger.owns(level,p,team)
                 || !ClaimAccess.canEdit(player,p) || !IndustryLedger.member(player,team)) return;
         Site old = sites.get(p);
         if (old!=null) {
@@ -244,19 +245,18 @@ final class Yard {
                 && (manage ? IndustryLedger.manager(player,site.team) : IndustryLedger.member(player,site.team)),"rights");
         require(!IndustryLedger.personal(player,"haul").getBoolean("Review"),"stale");
         require(!quarantine.contains(site.pos) && sites.get(site.pos)==site
-                && site.team.equals(IndustryLedger.claim(level,site.pos))
-                && site.generation==IndustryLedger.epoch(server,site.team)
+                && IndustryLedger.owns(level,site.pos,site.team)
                 && level.getBlockEntity(site.pos) instanceof Station.Shell shell && site.stamp.equals(shell.stamp)
                 && site.matches(shell.getBlockState()),"stale");
         require(IndustryLedger.unlocked(server,site.team,"M5"),"m5");
     }
 
     void checkPermit(Site site) {
-        require(site.claim>0 && site.claim==IndustryLedger.claimEpoch(level,site.pos),"area",site.pos.toShortString());
+        require(site.claim>0 && IndustryLedger.owns(level,site.pos,site.team),"area",site.pos.toShortString());
     }
 
     /** An epoch change requires a manager at the affected line. Never rebind a
-     * lost station to a new physical shell, or a team to a new generation. */
+     * lost station to a new physical shell. */
     void recertify(ServerPlayer actor, BlockPos origin) {
         var team = IndustryLedger.team(actor);
         require(team!=null && actor.isAlive() && !actor.isSpectator() && IndustryLedger.manager(actor,team)
@@ -266,7 +266,7 @@ final class Yard {
         Beam.check(actor,team,origin);
         Road road = occupied.get(origin);
         if (road!=null) {
-            require(road.home.team.equals(team) && road.home.generation==IndustryLedger.epoch(server,team)
+            require(IndustryLedger.same(road.home.team,team)
                     && quarantine.stream().noneMatch(p->occupied.get(p)==road),"stale");
             road.inspectLoaded();
         }
@@ -277,7 +277,7 @@ final class Yard {
             var chunk = level.getChunkSource().getChunkNow(x,z);
             if (chunk==null) continue;
             BlockPos p = new ChunkPos(key).getWorldPosition().atY(origin.getY());
-            if (!level.shouldTickBlocksAt(p) || !team.equals(IndustryLedger.claim(level,p))
+            if (!level.shouldTickBlocksAt(p) || !IndustryLedger.owns(level,p,team)
                     || !ClaimAccess.canEdit(actor,p)) continue;
             long epoch = IndustryLedger.claimEpoch(level,p);
             if (epoch<=0) continue;
@@ -285,14 +285,14 @@ final class Yard {
                 if (occupied.get(at)!=road || quarantine.contains(at)) continue;
                 var m = marks.get(at);
                 var site = sites.get(at);
-                if (m!=null && team.equals(m.team()) && m.epoch()!=epoch) {
+                if (m!=null && IndustryLedger.same(team,m.team()) && m.epoch()!=epoch) {
                     var s = chunk.getBlockState(at);
                     require(ClaimAccess.canEdit(actor,at) && s.is(Haul.BEAM.get()) && s.getValue(Beam.SHAPE)==m.shape()
                             && s.getValue(Beam.PART)==m.part() && (s.getValue(Beam.FACE)==m.facing()
                             || s.getValue(Beam.END) && s.getValue(Beam.FACE).getAxis()==m.facing().getAxis()),"broken",at.toShortString());
-                    mark(at,new Beam.Mark(team,m.facing(),m.shape(),m.part(),epoch));
-                } else if (site!=null && site.road==road && team.equals(site.team) && site.claim!=epoch) {
-                    require(site.generation==IndustryLedger.epoch(server,team) && ClaimAccess.canEdit(actor,at)
+                    mark(at,new Beam.Mark(m.team(),m.facing(),m.shape(),m.part(),epoch));
+                } else if (site!=null && site.road==road && IndustryLedger.same(team,site.team) && site.claim!=epoch) {
+                    require(ClaimAccess.canEdit(actor,at)
                             && site.matches(chunk.getBlockState(at)) && chunk.getBlockEntity(at)
                             instanceof Station.Shell shell && site.stamp.equals(shell.stamp),"stale");
                     site.claim = epoch;
@@ -458,7 +458,7 @@ final class Yard {
     void checkLimits(Road next) {
         int lines = 1, stops = next.track.stations(), cells = next.track.rails().size();
         var chunks = new HashSet<>(next.claims.keySet());
-        for (var line : roads.values()) if (line.home.team.equals(next.home.team)) {
+        for (var line : roads.values()) if (IndustryLedger.same(line.home.team,next.home.team)) {
             lines++;
             stops += line.track.stations();
             cells += line.track.rails().size();
@@ -470,7 +470,7 @@ final class Yard {
     boolean servicePipe(BlockPos p, UUID team) {
         var pipe = p.above();
         var tank = pipe.above();
-        return ClientChunks.loaded(level,pipe) && level.shouldTickBlocksAt(pipe) && team.equals(IndustryLedger.claim(level,pipe))
+        return ClientChunks.loaded(level,pipe) && level.shouldTickBlocksAt(pipe) && IndustryLedger.owns(level,pipe,team)
                 && RemoteWorks.managed(level,pipe) && RemoteWorks.managed(level,tank)
                 && level.getBlockState(pipe).is(Industry.LINES.get("pipe").get())
                 && level.getBlockState(tank).is(Industry.LINES.get("tank").get());
@@ -480,9 +480,77 @@ final class Yard {
         return road.damaged.isEmpty() && (arriving.isEmpty() || Collections.disjoint(road.footprint.keySet(),arriving));
     }
 
+    /** The land decides who runs a line. A whole line moves at once, inside the one saved ledger. */
+    void regroup() {
+        int now = server.getTickCount();
+        if (grouped==IndustryLedger.changes() && (now%100!=0 || scanned==now)) return;
+        grouped = IndustryLedger.changes();
+        scanned = now;
+        for (Road road : roads.values()) {
+            UUID land = holder(road.home.pos,road.home.team);
+            if (land==null || !road.claims.keySet().stream()
+                    .allMatch(k->IndustryLedger.owns(level,new ChunkPos(k).getWorldPosition(),land))) continue;
+            // Preflight every persisted row before moving the first one. A disputed station or an
+            // existing destination row must not split a train between ledgers or overwrite its cargo.
+            if (!canTransfer(road,land) || !transfer(road.home.team,land,"Roads",road.id.toString())) continue;
+            for (Site site : road.stations.values()) hand(site,land);
+            for (BlockPos p : road.rails.keySet()) if (marks.containsKey(p)) hand(p,land);
+        }
+        for (Site site : sites.values()) if (site.road==null && !site.bound && !quarantine.contains(site.pos)) {
+            UUID land = holder(site.pos,site.team);
+            if (land!=null) hand(site,land);
+        }
+        for (BlockPos p : List.copyOf(marks.keySet())) if (!occupied.containsKey(p) && !quarantine.contains(p)) {
+            UUID land = holder(p,marks.get(p).team());
+            if (land!=null) hand(p,land);
+        }
+    }
+    /** The present holder of this ground, or null if nothing needs to move. */
+    private UUID holder(BlockPos p, UUID filed) {
+        UUID land = IndustryLedger.claim(level,p);
+        return land==null || IndustryLedger.UNKNOWN_CLAIM.equals(land) || land.equals(filed) ? null : land;
+    }
+    private boolean canTransfer(Road road, UUID land) {
+        if (!canTransfer(road.home.team,land,"Roads",road.id.toString())) return false;
+        for (var cells : road.footprint.values()) for (var p : cells)
+            if (quarantine.contains(p) || occupied.get(p) != road) return false;
+        for (var site : road.stations.values()) {
+            if (site.disputed || sites.get(site.pos) != site || site.road != road
+                    || !canTransfer(site.team,land,"Sites",Long.toString(site.pos.asLong()))) return false;
+        }
+        for (var p : road.rails.keySet()) {
+            var m = marks.get(p);
+            if (m == null || !canTransfer(m.team(),land,"Beams",Long.toString(p.asLong()))) return false;
+        }
+        return true;
+    }
+    // These are physical page keys. Two aliases of the same live team can have distinct saved rows.
+    private boolean canTransfer(UUID from, UUID to, String page, String key) {
+        return section(from,page).contains(key,Tag.TAG_COMPOUND)
+                && (from.equals(to) || !section(to,page).contains(key));
+    }
+    private boolean transfer(UUID from, UUID to, String page, String key) {
+        if (!canTransfer(from,to,page,key)) return false;
+        if (from.equals(to)) return true;
+        var old = section(from,page);
+        section(to,page).put(key,old.getCompound(key));
+        old.remove(key);
+        IndustryLedger.dirty(server);
+        return true;
+    }
+    private void hand(Site site, UUID land) {
+        if (!site.disputed && transfer(site.team,land,"Sites",Long.toString(site.pos.asLong()))) site.team = land;
+    }
+    private void hand(BlockPos p, UUID land) {
+        var m = marks.get(p);
+        if (transfer(m.team(),land,"Beams",Long.toString(p.asLong())))
+            marks.put(p,new Beam.Mark(land,m.facing(),m.shape(),m.part(),m.epoch()));
+    }
+
     static void prepare(ServerTickEvent.Pre e) {
         var yard = WORLDS.get(e.getServer().overworld());
         if (yard==null) return;
+        yard.regroup();
         yard.inspectChunks();
         int lines=0, stops=0, cells=0;
         Set<Long> all = new HashSet<>();

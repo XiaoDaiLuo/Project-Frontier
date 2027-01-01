@@ -3,6 +3,7 @@ package dev.frontier.field;
 import dev.frontier.core.IndustryLedger;
 import dev.frontier.grid.ClaimAccess;
 import dev.frontier.vault.Vault;
+import dev.frontier.vault.VaultCounts;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -135,13 +136,16 @@ public final class RouterItem extends Item {
     static Component coordinates(BlockPos pos) {
         return Component.literal(pos.getX()+" "+pos.getY()+" "+pos.getZ());
     }
+    static Component bill(Routing.Plan plan,boolean creative) {
+        return label("bill",plan.needed(),creative?"∞":VaultCounts.compact(plan.available()),plan.matched());
+    }
     static Component reason(Routing.Plan plan) {
         if ("expired".equals(plan.error())) return label("expired");
         if ("same".equals(plan.error())) return label("same");
         if ("far".equals(plan.error())) return label("far",plan.path().length(),RoutePath.LIMIT);
         if (plan.error()!=null) return label("error",label(plan.error()),coordinates(plan.firstBad()));
         if (!plan.canBuild()) return label("short",plan.needed(),plan.available());
-        return label("bill",plan.needed(),plan.available()==Integer.MAX_VALUE ? "∞" : plan.available(),plan.matched());
+        return bill(plan,plan.mark()!=null&&plan.mark().sourceId()==-1);
     }
     private static void warn(ServerPlayer p, Component text) {
         p.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(),SoundSource.PLAYERS,.45f,.8f);

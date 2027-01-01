@@ -51,7 +51,9 @@ public final class Vault {
         return VaultRules.stage(k->IndustryLedger.unlocked(server,team,k));
     }
     static CompoundTag publicPage(MinecraftServer server,UUID team){
-        return IndustryLedger.account(server,team,"vault");
+        var page=IndustryLedger.account(server,team,"vault");
+        if(Stock.migrateTeam(page))IndustryLedger.dirty(server);
+        return page;
     }
     static boolean main(Player p){return p.level().dimension()==Level.OVERWORLD;}
     static boolean live(ServerPlayer p){
@@ -67,12 +69,12 @@ public final class Vault {
                 source==2&&main(player)&&shared.size.total()>0&&(rights&right)==right);
         }
         int burst(int source){
-            return Math.min(Stock.credit(mine.data),source==2?Stock.credit(shared.data):BURST);
+            // Legacy client snapshots use this field as an upper bound on the available stack.
+            return source==1||source==2?Integer.MAX_VALUE:0;
         }
         int available(int source,String id,int right){
             if(!allow(source,right)||!applicable(right,id)||!main(player)&&right!=CONSTRUCT&&right!=TAKE)return 0;
-            int n=stock(source).spendable(id);
-            return (right==CONSTRUCT||right==TAKE)?Math.min(n,burst(source)):n;
+            return stock(source).spendable(id);
         }
         void dirty(){IndustryLedger.dirty(server);}
     }
@@ -82,7 +84,9 @@ public final class Vault {
         UUID team=IndustryLedger.team(player);
         if(team==null)return null;
         var stage=stage(server,team);
-        var mine=new Stock(IndustryLedger.personal(player,"vault"),stage.mine());
+        var personal=IndustryLedger.personal(player,"vault");
+        if(Stock.migratePersonal(personal))IndustryLedger.dirty(server);
+        var mine=new Stock(personal,stage.mine());
         var shared=new Stock(publicPage(server,team),stage.team());
         boolean manager=IndustryLedger.manager(player,team);
         long revision=IndustryLedger.revision(server,team);
@@ -93,20 +97,15 @@ public final class Vault {
         CompoundTag grant=page.getCompound("grants").getCompound(player.toString());
         return grant.getLong("revision")==revision?grant.getInt("rights")&ALL:0;
     }
+    /** Rows written before a party was formed or joined. Every use still checks who signed them. */
     static void checkRevision(Access a){
         var data=a.shared.data;
         if(data.getLong("revision")==a.revision)return;
         for(String field:List.of("grants","auto","ports")){
             var rows=data.getCompound(field);
             for(String key:List.copyOf(rows.getAllKeys())){
-                var row=rows.getCompound(key);
-                if(row.getLong("revision")==a.revision)continue;
-                if(field.equals("ports"))row.putBoolean("paused",true);else rows.remove(key);
+                rows.getCompound(key).putLong("revision",a.revision);
             }
-        }
-        if(data.contains("revision")){
-            data.putLong("priorRevision",data.getLong("revision"));
-            data.putLong("teamChanged",a.server.overworld().getGameTime());
         }
         data.putLong("revision",a.revision);a.dirty();
     }
@@ -143,6 +142,13 @@ public final class Vault {
 
     public static boolean loaded(Player p){return p instanceof ServerPlayer sp?access(sp)!=null:VaultSync.loaded(p);}
     public static int source(Player p){return p==null?0:VaultSync.source(p);}
+    public static int researchSource(ServerPlayer p){return p==null?0:VaultSync.researchSource(p);}
+    /** A public-vault quote survives neither revocation nor regrant.
+     * Study permission is independent of the right to build with items. */
+    public static long researchAcl(ServerPlayer p){
+        var a=access(p);
+        return a!=null&&a.allow(2,STUDY)?a.shared.data.getLong("acl"):-1;
+    }
     public static int buildAvailable(Player p,Item item){return preview(p,source(p),item,"build");}
     public static int preview(Player p,int source,Item item,String use){
         return p instanceof ServerPlayer sp?available(sp,source,item,use):VaultSync.preview(p,source,item,right(use));
@@ -155,13 +161,12 @@ public final class Vault {
     /** Held items occupy their original capacity. No object returned here is valid for another operation. */
     public static final class Hold implements AutoCloseable {
         private final Access access;
-        private final int source,n;
+        private final int source;
         private final UUID owner,id;
         private final long serial;
-        private final boolean build;
         private boolean closed;
-        private Hold(Access a,int source,int n,long serial,boolean build){
-            this.access=a;this.source=source;this.n=n;this.build=build;this.serial=serial;
+        private Hold(Access a,int source,long serial){
+            this.access=a;this.source=source;this.serial=serial;
             owner=source==1?a.player.getUUID():a.team;
             id=a.stock(source).identity();
         }
@@ -176,15 +181,11 @@ public final class Vault {
             if(!access.server.isSameThread())throw new IllegalStateException("Vault operation off main thread");
             closed=true;
             if(!access.stock(source).finish(serial,paid))throw new IllegalStateException("Unresolved vault hold "+serial);
-            if(build&&!paid){
-                Stock.restore(access.mine.data,n);
-                if(source==2)Stock.restore(access.shared.data,n);
-            }
             access.dirty();
         }
     }
     public static Hold reserve(ServerPlayer player,int source,Item item,int count,String use){
-        if(count<=0||count>2048)return null;
+        if(count<=0||item==null||use==null)return null;
         Access a=access(player);
         String id=key(item);
         int right=right(use);
@@ -193,12 +194,8 @@ public final class Vault {
         if(right==CONSTRUCT&&source!=source(player))return null;
         long serial=a.stock(source).lock(id,count,use,player.getUUID());
         if(serial==0)return null;
-        if(right==CONSTRUCT){
-            Stock.charge(a.mine.data,count);
-            if(source==2)Stock.charge(a.shared.data,count);
-        }
         a.dirty();
-        return new Hold(a,source,count,serial,right==CONSTRUCT);
+        return new Hold(a,source,serial);
     }
     public static boolean take(ServerPlayer p,int source,Item item,int count,String use){
         var hold=reserve(p,source,item,count,use);
@@ -217,7 +214,8 @@ public final class Vault {
         }else if(source==2&&IndustryLedger.active(server,owner)){
             stock=new Stock(publicPage(server,owner),stage(server,owner).team());
         }else return false;
-        if(!stock.data.hasUUID("id")||!accountId.equals(stock.data.getUUID("id"))||!stock.add(key(item),count))return false;
+        if(!stock.data.hasUUID("id")||!accountId.equals(stock.data.getUUID("id"))
+            &&(source!=2||!stock.data.getCompound("former").getBoolean(accountId.toString()))||!stock.add(key(item),count))return false;
         IndustryLedger.dirty(server);
         return true;
     }
@@ -259,11 +257,11 @@ public final class Vault {
         return publicPage(s,team).getCompound("auto").getCompound(line(bench,code,item)).getInt("left");
     }
     static boolean authorized(MinecraftServer s,UUID team,CompoundTag row,int rights){
-        if(!row.hasUUID("by")||row.getLong("revision")!=IndustryLedger.revision(s,team))return false;
+        if(!row.hasUUID("by"))return false;
         UUID by=row.getUUID("by");
         if(!IndustryLedger.member(s,by,team))return false;
         if(IndustryLedger.manager(s,by,team))return true;
-        return (granted(publicPage(s,team),by,row.getLong("revision"))&rights)==rights;
+        return (granted(publicPage(s,team),by,IndustryLedger.revision(s,team))&rights)==rights;
     }
     public static int autoPay(MinecraftServer s,UUID team,BlockPos bench,String code,Item item,int missing){
         if(missing<=0||item==null||!accepts(item.getDefaultInstance())||remaining(s,team,bench,code,item)<=0||!IndustryLedger.online(s,team))return 0;
@@ -274,8 +272,7 @@ public final class Vault {
         var row=page.getCompound("auto").getCompound(k);
         if(!authorized(s,team,row,STUDY|AUTO))return 0;
         UUID claim=IndustryLedger.claim(s.overworld(),bench);
-        if(row.getBoolean("wild")?claim!=null:!team.equals(claim)||row.getLong("claim")<=0
-            ||row.getLong("claim")!=IndustryLedger.claimEpoch(s.overworld(),bench))return 0;
+        if(claim!=null&&!IndustryLedger.same(team,claim))return 0;
         var stock=new Stock(page,stage.team());
         int n=Math.min(stock.automatic(s.overworld().getGameTime(),k,missing,stage.pay()),stock.spendable(key(item)));
         IndustryLedger.dirty(s);
@@ -288,5 +285,11 @@ public final class Vault {
         return input?UploadPort.transfer(level,team,station,side,key,amount,simulate):0;
     }
     public static List<String> offers(ServerLevel level,UUID team,BlockPos station,Direction side){return List.of();}
+    /** The land under a delegated port has a new holder. Its settings come along. */
+    public static void follow(MinecraftServer server,BlockPos pos,UUID team,UUID serial){
+        String key=Long.toString(pos.asLong());
+        if(!publicPage(server,team).getCompound("ports").contains(key))
+            IndustryLedger.fetch(server,team,"vault","ports",key,"serial",serial);
+    }
     public static void remoteTick(ServerLevel level,UUID team,BlockPos station){UploadPort.remoteTick(level,team,station);}
 }

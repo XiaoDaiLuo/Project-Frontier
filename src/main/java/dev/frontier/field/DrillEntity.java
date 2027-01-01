@@ -74,7 +74,6 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
     private String denied() {
         if (!turbo && !saving()) return binding.transfer() ? "" : "binding";
         if (!(level instanceof ServerLevel server) || !binding.running()) return "binding";
-        if (!turbo && !binding.attended()) return "binding";
         if (!turbo) return Technology.has(server.getServer(), binding.team(), "B3") ? "" : "B3";
         if (!Technology.has(server.getServer(), binding.team(), "D04")) return "D04";
         return cut == Seam.PRISM && !Technology.has(server.getServer(), binding.team(), "D11") ? "D11" : "";
@@ -90,7 +89,7 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
             if (!player.getUUID().equals(confirming) || level.getGameTime() > confirmUntil) {
                 confirming = player.getUUID();
                 confirmUntil = level.getGameTime() + 80;
-                player.displayClientMessage(Component.literal("4 秒内再次操作放弃本批，已耗电不返还"), true);
+                player.displayClientMessage(Component.literal("4 秒内再操作一次就放弃这一批，用掉的电不退"), true);
                 return;
             }
             progress = 0;
@@ -104,8 +103,7 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
             improve = !improve;
         }
         dirty();
-        player.displayClientMessage(Component.literal("B3 · 下批 " + (improve ? "20 FE/t" : "24 FE/t")
-                + (improve && !binding.claimed() ? " · 野外试用一批" : "")), true);
+        player.displayClientMessage(Component.literal("B3 · 下批耗电 " + (improve ? "20 FE/t" : "24 FE/t")), true);
     }
     public String stateKey() {
         if (cut == null) return "missing";
@@ -228,7 +226,6 @@ public final class DrillEntity extends BlockEntity implements dev.frontier.indus
                 if (output.isEmpty()) output = new ItemStack(ore, cut.count);
                 else output.grow(cut.count);
                 progress = 0;
-                if (batchImprove && !binding.claimed()) improve = false;
                 batchImprove = false;
                 setChanged();
             } else dirty();

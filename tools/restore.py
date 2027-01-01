@@ -52,7 +52,9 @@ class Asset:
 def client_assets(root, mods=None):
     if mods is None:
         mods = json.loads(safe_path(root, 'mods.lock.json').read_bytes())
-    if (len(mods) != 28 or sum(m['side'] == 'both' for m in mods) != 20
+    sides = {row['key']: row['side'] for row in mods}
+    if (sides.get('dh') != 'client' or sides.get('ftbBackups') != 'both'
+            or len(mods) != 29 or sum(m['side'] == 'both' for m in mods) != 20
             or sum(m['key'] == 'shaders' for m in mods) != 1
             or any(len({m[key] for m in mods}) != len(mods) for key in ('key', 'projectID', 'fileID'))):
         raise ValueError('Incomplete or duplicate CurseForge lock')

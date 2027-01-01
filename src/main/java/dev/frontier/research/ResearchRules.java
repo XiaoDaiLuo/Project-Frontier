@@ -11,6 +11,12 @@ public final class ResearchRules {
                          int b, int make, int read, int power) {
         public String item(int port) { return port == 0 ? first : second; }
         public int units(int port) { return port == 0 ? a : b; }
+        /** Older saves may have sample tickets. Never spend one against partly paid ingredients. */
+        public int legacyAvailable(int waiting,int stock,int heldA,int heldB) {
+            if(stock<=0)return 0;
+            int committed=Math.max(Math.ceilDiv(heldA,a),Math.ceilDiv(heldB,b));
+            return Math.min(stock,Math.max(0,waiting-committed));
+        }
         public boolean chuck() { return !"XB".contains(code); }
         public boolean head() { return "PHS".contains(code); }
     }

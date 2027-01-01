@@ -21,6 +21,8 @@
     "frontier:gantry",
     "frontier:girder",
     "frontier:grating",
+    "frontier:greenhouse",
+    "frontier:greenhouse_shell",
     "frontier:guarded_ramp",
     "frontier:hearth_generator",
     "frontier:freight_container",

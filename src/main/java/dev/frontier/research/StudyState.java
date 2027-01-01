@@ -37,19 +37,53 @@ public final class StudyState {
     /** The same sparse, immutable values used by ProductionPlan.Study. Never expose raw account tags. */
     public static Map<String,Integer> paid(ServerPlayer player){
         var viewer=identity(player);
-        return viewer==null?Map.of():payments(player,viewer);
+        return viewer==null?Map.of():payments(player,viewer,grants(player,viewer));
     }
     public static Set<String> unlocks(ServerPlayer player){
         var viewer=identity(player);
         return viewer==null?Set.of():grants(player,viewer);
     }
-    private static Map<String,Integer> payments(ServerPlayer player,Identity viewer){
-        var root=IndustryLedger.account(player.getServer(),viewer.team,"research");
-        Map<String,Integer> result=new LinkedHashMap<>();
-        for(var row:Bill.ROWS){
-            int value=root.getInt(row.field());
-            if(value>0&&value<=row.limit())result.put(row.key(),value);
+    private static Map<String,Integer> payments(ServerPlayer player,Identity viewer,Set<String> grants){
+        var book=new ResearchBook(player.getServer(),viewer.team);
+        // Index the same locks as ResearchBook.busy once for the whole bill. A
+        // read-only preview must not allocate an empty benches table in the save.
+        var stations=book.root.getCompound("benches");
+        var busy=new HashMap<String,Integer>();
+        for(String id:stations.getAllKeys()){
+            var row=stations.getCompound(id);
+            int batch=row.getInt("batch");
+            if(batch>0)busy.merge(row.getString("owner")+"/"+row.getString("kind"),batch,Integer::sum);
         }
+        Map<String,Integer> result=new LinkedHashMap<>();
+        for(var n:ResearchRules.ALL){
+            boolean done=grants.contains(n.code());
+            n.goods().forEach((id,count)->{
+                int credit=done?count:book.paid(n,id);
+                if(credit>0&&credit<=count)result.put(n.code()+"/"+id,credit);
+            });
+            n.samples().forEach((key,count)->{
+                if(n.owner(key)!=n)return;
+                String line=n.code()+"/"+key;
+                int tested=done?count:book.paid(n,key);
+                if(tested<0||tested>count)tested=0;
+                if(tested>0)result.put(line,tested);
+                if(tested==count)return;
+                var sample=ResearchRules.SAMPLES.get(key);
+                int left=count-tested,waiting=Math.max(0,left-busy.getOrDefault(line,0));
+                for(int side=0;side<2;side++){
+                    // Unread samples already on a bench or paid in part reduce
+                    // material demand without being reported to JEI as complete.
+                    int credit=left*sample.units(side)-ResearchInputs.due(book,n,sample,side,waiting);
+                    if(credit>0)result.put(line+"/"+side,credit);
+                }
+            });
+        }
+        // Legacy stock is shared across levels. The planner must allocate it
+        // once per combined bill, never once per project in the snapshot.
+        Bill.STOCK.forEach((key,limit)->{
+            int count=Math.min(limit,book.stock(key));
+            if(count>0)result.put("spare/"+key,count);
+        });
         return Map.copyOf(result);
     }
     private static Set<String> grants(ServerPlayer player,Identity viewer){
@@ -65,28 +99,42 @@ public final class StudyState {
     public static Set<String> unlocks(){var v=current();return v==null?Set.of():v.unlocks;}
 
     record Values(Map<String,Integer> paid,Set<String> unlocks){}
-    /** Ordered by the bundled catalogue. Bitset + unsigned shorts, never user-supplied strings. */
+    /** Fixed-size, ordered by the bundled catalogue. No transmitted keys or variable-length counts. */
     static final class Bill {
-        record Row(String key,int limit,String field){}
+        record Row(String key,int limit){
+            int bits(){return Integer.SIZE-Integer.numberOfLeadingZeros(limit);}
+        }
         static final List<String> CODES=ResearchRules.ALL.stream().map(ResearchRules.Node::code).toList();
+        static final Map<String,Integer> STOCK=stockLimits();
         static final List<Row> ROWS=rows();
-        static final int BYTES=4+(CODES.size()+7)/8+ROWS.size()*2;
+        static final int BYTES=4+(CODES.size()+7)/8+(ROWS.stream().mapToInt(Row::bits).sum()+7)/8;
         static final int SCHEMA=Objects.hash(CODES,ROWS);
         static final int CAP=512;
         static {if(BYTES>CAP)throw new IllegalStateException("Update study packet bounds");}
+        private static Map<String,Integer> stockLimits(){
+            var limits=new LinkedHashMap<String,Integer>();
+            for(var n:ResearchRules.ALL)n.samples().forEach((k,count)->{
+                if(n.owner(k)==n)limits.merge(k,count,Integer::sum);
+            });
+            return Collections.unmodifiableMap(limits);
+        }
         private static List<Row> rows(){
             List<Row> list=new ArrayList<>();
             for(var n:ResearchRules.ALL){
                 n.goods().forEach((id,count)->add(list,n.code()+"/"+id,count));
                 n.samples().forEach((k,count)->{
-                    if(n.owner(k)==n)add(list,n.code()+"/"+k,count);
+                    if(n.owner(k)!=n)return;
+                    String line=n.code()+"/"+k;
+                    add(list,line,count);
+                    for(int i=0;i<2;i++)add(list,line+"/"+i,count*ResearchRules.SAMPLES.get(k).units(i));
                 });
             }
+            STOCK.forEach((key,count)->add(list,"spare/"+key,count));
             return List.copyOf(list);
         }
         private static void add(List<Row> rows,String key,int price){
             if(price<1||price>65535)throw new IllegalStateException("Invalid study cost "+key);
-            rows.add(new Row(key,price,"paid:"+key));
+            rows.add(new Row(key,price));
         }
         static byte[] encode(Values values){
             var body=ByteBuffer.allocate(BYTES).putInt(SCHEMA);
@@ -95,7 +143,16 @@ public final class StudyState {
                 for(int j=0;j<8&&i+j<CODES.size();j++)if(values.unlocks.contains(CODES.get(i+j)))flags|=1<<j;
                 body.put((byte)flags);
             }
-            for(var r:ROWS)body.putShort((short)(int)values.paid.getOrDefault(r.key,0));
+            // Each field needs at most 16 bits. At most 7 bits carry over.
+            int pending=0,bits=0;
+            for(var row:ROWS){
+                int count=values.paid.getOrDefault(row.key,0);
+                if(count<0||count>row.limit)throw new IllegalArgumentException("Invalid study credit "+row.key);
+                pending|=count<<bits;
+                bits+=row.bits();
+                while(bits>=8){body.put((byte)pending);pending>>>=8;bits-=8;}
+            }
+            if(bits>0)body.put((byte)pending);
             return body.array();
         }
         static Values decode(byte[] bytes){
@@ -111,11 +168,17 @@ public final class StudyState {
                 }
             }
             Map<String,Integer> paid=new LinkedHashMap<>();
+            int pending=0,bits=0;
             for(var row:ROWS){
-                int n=Short.toUnsignedInt(body.getShort());
+                int width=row.bits();
+                while(bits<width){pending|=Byte.toUnsignedInt(body.get())<<bits;bits+=8;}
+                int n=pending&((1<<width)-1);
+                pending>>>=width;
+                bits-=width;
                 if(n>row.limit)return null;
                 if(n>0)paid.put(row.key,n);
             }
+            if(pending!=0)return null;
             return new Values(Map.copyOf(paid),Set.copyOf(grants));
         }
     }
@@ -142,7 +205,8 @@ public final class StudyState {
             var viewer=identity(p);
             sessions.put(p,new Session(now,viewer));
             if(viewer==null){PacketDistributor.sendToPlayer(p,new Reply(q.ticket,NONE,new byte[0]));return;}
-            var body=Bill.encode(new Values(payments(p,viewer),grants(p,viewer)));
+            var unlocked=grants(p,viewer);
+            var body=Bill.encode(new Values(payments(p,viewer,unlocked),unlocked));
             PacketDistributor.sendToPlayer(p,new Reply(q.ticket,viewer.team,body));
         });
         net.playToClient(Reply.ID,Reply.CODEC,(r,ctx)->StudyClient.receive(r.ticket,r.team,r.body));

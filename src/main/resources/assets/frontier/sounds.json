@@ -71,6 +71,16 @@
       }
     ]
   },
+  "machine.greenhouse": {
+    "sounds": [
+      {
+        "name": "frontier:machine/quench",
+        "pitch": 0.8,
+        "attenuation_distance": 24,
+        "stream": false
+      }
+    ]
+  },
   "machine.quench": {
     "sounds": [
       {

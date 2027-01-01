@@ -32,12 +32,19 @@ public final class VaultClient {
         InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_UNKNOWN,"key.categories.frontier");
     private static InputConstants.Key openingKey,closingKey;
     private static WeakReference<Screen> returnedTo;
+    private record OrderTarget(String item,int missing,boolean shared,Screen parent,long expires){}
+    private static OrderTarget orderTarget;
     public static void questButton(Runnable open){quests=open;}
-    public static void open(){
+    public static void open(){openOrder("",0,false);}
+    /** Navigation only. The server rechecks every withdrawal when the user requests it. */
+    public static void openOrder(String item,int missing,boolean shared){
         var mc=Minecraft.getInstance();
+        orderTarget=null;
         if(mc.player!=null&&mc.player.containerMenu.getCarried().isEmpty()&&!(mc.screen instanceof VaultScreen)
-            &&!(mc.player.containerMenu instanceof VaultCraftMenu))
+            &&!(mc.player.containerMenu instanceof VaultCraftMenu)){
+            if(missing>0&&!item.isEmpty())orderTarget=new OrderTarget(item,missing,shared,mc.screen,mc.player.tickCount+100L);
             PacketDistributor.sendToServer(new VaultSync.Request(0,VaultSync.OPEN,0,"",0,0));
+        }
     }
     @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){e.register(KEY);}
     @SubscribeEvent public static void menus(RegisterMenuScreensEvent e){
@@ -45,6 +52,10 @@ public final class VaultClient {
         e.register(VaultCraftMenu.type(),VaultCraftScreen::new);
     }
     @SubscribeEvent public static void key(ClientTickEvent.Post e){
+        if(orderTarget!=null){
+            var mc=Minecraft.getInstance();
+            if(mc.player==null||mc.player.tickCount>orderTarget.expires||mc.screen!=orderTarget.parent)orderTarget=null;
+        }
         if(!KEY.consumeClick())return;
         while(KEY.consumeClick()){} // One request per tick, even when multiple repeats were queued.
         if(Minecraft.getInstance().screen==null){
@@ -63,7 +74,7 @@ public final class VaultClient {
             case CONTROL->(mods&(Minecraft.ON_OSX?GLFW.GLFW_MOD_SUPER:GLFW.GLFW_MOD_CONTROL))!=0;
         };
     }
-    static boolean closeKey(Screen screen,int key,int scan,int mods){
+    public static boolean closeKey(Screen screen,int key,int scan,int mods){
         var mc=Minecraft.getInstance();
         if(mc.screen!=screen||!(matches(mc.options.keyInventory,key,scan,mods)||matches(KEY,key,scan,mods)))return false;
         var input=InputConstants.getKey(key,scan);
@@ -76,7 +87,7 @@ public final class VaultClient {
     private static boolean sideButton(KeyMapping binding,int button){
         return binding.matchesMouse(button)&&binding.getKeyModifier().isActive(KeyConflictContext.IN_GAME);
     }
-    static boolean closeMouse(Screen screen,int button){
+    public static boolean closeMouse(Screen screen,int button){
         if(button<GLFW.GLFW_MOUSE_BUTTON_4||screen.getFocused() instanceof EditBox field&&field.canConsumeInput())return false;
         var mc=Minecraft.getInstance();
         if(mc.screen!=screen||!(sideButton(mc.options.keyInventory,button)||sideButton(KEY,button)))return false;
@@ -131,16 +142,20 @@ public final class VaultClient {
     }
     @SubscribeEvent public static void disconnected(ClientPlayerNetworkEvent.LoggingOut e){
         openingKey=closingKey=null;returnedTo=null;
-        inventoryButton=null;VaultSync.receive(null,new CompoundTag());
+        inventoryButton=null;orderTarget=null;VaultSync.receive(null,new CompoundTag());
     }
     static void receive(Player p,CompoundTag tag){
-        VaultSync.receive(p,tag);
+        tag=VaultSync.receive(p,tag);
         var mc=Minecraft.getInstance();
         if(mc.screen instanceof VaultScreen screen){
             if(!tag.contains("token"))screen.onClose();
             else screen.refresh(tag);
         }else if(tag.getBoolean("open")&&p==mc.player&&!(p.containerMenu instanceof VaultCraftMenu)){
             var vault=new VaultScreen(tag,p.containerMenu);
+            var target=orderTarget;
+            orderTarget=null;
+            if(target!=null&&mc.screen==target.parent&&p.tickCount<=target.expires)
+                vault.focusOrder(target.item,target.missing,target.shared);
             // Resolve the parent when the reply arrives. A hotkey or a closed container can
             // leave us in-world, where pushGuiLayer alone would keep mouse look enabled.
             if(mc.screen==null)mc.setScreen(vault);

@@ -37,12 +37,12 @@ final class Goods {
 
     static int max(String key) {
         Item item = ITEMS.get(key);
-        if (item == null) throw new IllegalArgumentException("物品须留在现场 " + key);
+        if (item == null) throw new IllegalArgumentException("这种物品不能托管，要留在现场 " + key);
         return item.getDefaultMaxStackSize();
     }
 
     static ItemStack stack(String key, int count) {
-        if (count < 1 || count > max(key)) throw new IllegalArgumentException("数量不合法 " + key);
+        if (count < 1 || count > max(key)) throw new IllegalArgumentException("数量不对 " + key);
         return new ItemStack(ITEMS.get(key), count);
     }
 

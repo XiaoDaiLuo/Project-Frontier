@@ -1,6 +1,7 @@
 package dev.frontier.industry;
 
 import dev.frontier.grid.ClaimAccess;
+import dev.frontier.grid.Wiring;
 import java.util.ArrayList;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -69,11 +70,11 @@ final class MillPorts {
             epoch=level instanceof ServerLevel w && w.getServer().isSameThread() && w.hasChunkAt(station)
                 && w.getBlockEntity(station) instanceof MillUnit unit?unit.integrity().epoch:null;
         }
-        MillUnit host() {
+        MillUnit host(boolean power) {
             if(!(level instanceof ServerLevel world) || !world.getServer().isSameThread())return null;
-            if(!world.shouldTickBlocksAt(station)||!world.hasChunkAt(station)
-                    || !world.shouldTickBlocksAt(neighbor)||!world.hasChunkAt(neighbor)
-                    || !ClaimAccess.sameClaim(world,station,neighbor))return null;
+            if(!world.shouldTickBlocksAt(station)||!world.hasChunkAt(station)||!world.hasChunkAt(point))return null;
+            if(!(power && Wiring.liveTap(world,point,neighbor)) && (!world.shouldTickBlocksAt(neighbor)
+                    || !world.hasChunkAt(neighbor)||!ClaimAccess.sameClaim(world,station,neighbor)))return null;
             if(!(world.getBlockEntity(station) instanceof MillUnit unit)
                     || (epoch!=null && epoch!=unit.integrity().epoch) || !design.matches(world.getBlockState(station),design.core,face,mirror)
                     || !unit.integrity().ready(world))return null;
@@ -81,9 +82,9 @@ final class MillPorts {
             if(epoch==null)epoch=unit.integrity().epoch;
             return unit;
         }
-        IItemHandler items(){var host=host();return host==null?null:host.internalItems();}
-        IFluidHandler fluid(){var host=host();return host==null?null:host.internalFluid();}
-        IEnergyStorage power(){var host=host();return host==null?null:host.internalPower();}
+        IItemHandler items(){var host=host(false);return host==null?null:host.internalItems();}
+        IFluidHandler fluid(){var host=host(false);return host==null?null:host.internalFluid();}
+        IEnergyStorage power(){var host=host(true);return host==null?null:host.internalPower();}
     }
     private record Hatch(Link link,boolean input,int count,int base) implements IItemHandler {
         private IItemHandler view(int slot){return slot<0||slot>=count?null:link.items();}

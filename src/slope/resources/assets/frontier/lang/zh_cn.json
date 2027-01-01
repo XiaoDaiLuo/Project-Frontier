@@ -1,5 +1,5 @@
 {
-  "field.frontier.route.creative": "创造免料",
+  "field.frontier.route.creative": "创造模式不耗材料",
   "field.frontier.route.stale": "起点已失效，右击清除后重新选点",
   "field.frontier.route.expired": "起点已失效，请确认施工来源后重新选起点。",
   "block.frontier.belt_slope_cap": "斜坡带上端",
@@ -8,7 +8,7 @@
   "frontier.slope.flat": "平带",
   "frontier.slope.keys": "%1$s 转向 · Ctrl + %1$s 坡度 · Alt + %1$s 竖井 · 潜行 + %1$s 自动",
   "frontier.slope.tip": "每段坡带占上下两格，消耗一件。潜行持扳手右击可反向。",
-  "frontier.slope.blocked": "坡道需上下两格可放，并对准同属的物料口。",
-  "frontier.slope.full": "请为带材和货物腾出背包空间。",
+  "frontier.slope.blocked": "坡带上下两格都要能放，并对准同一类的接口。",
+  "frontier.slope.full": "请先在背包里腾出空间放传送带和货物。",
   "frontier.slope.turn": "点击侧面改变坡向，潜行右击反向。"
 }

@@ -9,6 +9,9 @@ import java.util.function.Predicate;
 public final class SiteGrid {
     private SiteGrid() {}
     static final int STEP = 1536, HALF = 512, RINGS = 32;
+    static int district(int coordinate) {
+        return STEP * Math.floorDiv(coordinate + STEP / 2, STEP);
+    }
     public record Plot(int x, int z) {
         public boolean contains(int px, int pz) {
             return Math.abs((long)px * 2 + 1 - 2L * x) < HALF * 2
